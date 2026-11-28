@@ -4,10 +4,7 @@ from typing import Any, Dict, Optional, Union
 from wcmatch.pathlib import Path
 
 import demisto_sdk.commands.common.content.errors as exc
-from demisto_sdk.commands.common.constants import (
-    CI_INJECTED_KEYS,
-    IS_CONTENT_PRIVATE_KEY,
-)
+from demisto_sdk.commands.common.constants import CI_INJECTED_KEYS
 from demisto_sdk.commands.common.tools import get_id
 
 from .general_object import GeneralObject
@@ -24,7 +21,8 @@ class DictionaryBasedObject(GeneralObject):
 
     def _contains_ci_injected_keys(self) -> bool:
         # The raw check avoids parsing every file on create-artifacts.
-        if IS_CONTENT_PRIVATE_KEY.encode() not in self._path.read_bytes():
+        raw_content = self._path.read_bytes()
+        if not any(key.encode() in raw_content for key in CI_INJECTED_KEYS):
             return False
         data = self.to_dict()
         return isinstance(data, dict) and not CI_INJECTED_KEYS.isdisjoint(data)

@@ -261,6 +261,7 @@ class ContentItemParser(BaseContentParser, metaclass=ParserMetaclass):
 
     @property
     def is_content_private(self) -> bool:
+        """True when the CI marked the item as content-private; read from the raw data."""
         return get_value(self.raw_data, IS_CONTENT_PRIVATE_KEY, False) is True
 
     def get_marketplaces(self, data: dict) -> List[MarketplaceVersions]:

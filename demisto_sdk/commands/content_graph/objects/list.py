@@ -6,7 +6,6 @@ import demisto_client
 from pydantic import Field
 
 from demisto_sdk.commands.common.constants import (
-    IS_CONTENT_PRIVATE_KEY,
     MarketplaceVersions,
 )
 from demisto_sdk.commands.common.handlers import JSON_Handler
@@ -51,8 +50,7 @@ class List(ContentItem, content_type=ContentType.LIST):  # type: ignore[call-arg
         **kwargs,
     ) -> dict:
         if kwargs.get("unify_only"):
-            data = dict(self.data)
-            data.pop(IS_CONTENT_PRIVATE_KEY, None)
+            data = self._data_without_build_flags()
         else:
             data = super().prepare_for_upload(current_marketplace)
         if self.is_unified:

@@ -72,7 +72,8 @@ def test_dump_strips_ci_injected_keys_and_copies_other_files_as_is(tmp_path):
     plain = tmp_path / "plain.yml"
     plain.write_text("id:   b\n# a comment\n")
 
-    assert yaml.load(YAMLObject(flagged).dump(tmp_path / "out")[0].open()) == {
-        "id": "a"
-    }
-    assert YAMLObject(plain).dump(tmp_path / "out")[0].read_text() == plain.read_text()
+    dumped = YAMLObject(flagged).dump(tmp_path / "out")[0]
+    dumped_content = yaml.load(dumped.open())
+    assert dumped_content == {"id": "a"}
+    copied = YAMLObject(plain).dump(tmp_path / "out")[0]
+    assert copied.read_text() == plain.read_text()

@@ -4232,7 +4232,7 @@ def get_all_repo_pack_ids() -> list:
     return [path.name for path in (Path(get_content_path()) / PACKS_DIR).iterdir()]
 
 
-def remove_ci_injected_keys(raw_data):
+def remove_ci_injected_keys(raw_data: Any) -> Any:
     """Returns the data without the CI-injected keys (non-dict data is returned as is)."""
     if not isinstance(raw_data, dict):
         return raw_data

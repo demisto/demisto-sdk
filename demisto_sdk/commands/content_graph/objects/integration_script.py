@@ -5,7 +5,6 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 from demisto_sdk.commands.common.constants import (
-    IS_CONTENT_PRIVATE_KEY,
     NATIVE_IMAGE_FILE_NAME,
     Auto,
     MarketplaceVersions,
@@ -20,7 +19,6 @@ from demisto_sdk.commands.common.native_image import (
     ScriptIntegrationSupportedNativeImages,
 )
 from demisto_sdk.commands.content_graph.common import (
-    EXCLUDE_FROM_TIGHTLY_COUPLED_KEY,
     ContentType,
     lazy_property,
     replace_marketplace_references,
@@ -113,10 +111,8 @@ class IntegrationScript(ContentItem):
         **kwargs,
     ) -> dict:
         if kwargs.get("unify_only"):
-            # ``super().prepare_for_upload`` is bypassed, so strip the SDK-only and CI-injected flags here, on a copy (``self.data`` may be shared).
-            data = dict(self.data)
-            data.pop(EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, None)
-            data.pop(IS_CONTENT_PRIVATE_KEY, None)
+            # ``super().prepare_for_upload`` is bypassed, so strip the SDK-only and CI-injected flags here.
+            data = self._data_without_build_flags()
         else:
             data = super().prepare_for_upload(current_marketplace)
         if self.content_type != ContentType.SCRIPT or (

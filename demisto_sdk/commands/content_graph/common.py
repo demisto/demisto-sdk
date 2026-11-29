@@ -120,6 +120,7 @@ class ContentType(StrEnum):
     AGENTIX_ACTION_TEST = "AgentixActionTest"
     AGENTIX_SKILL = "AgentixSkill"
     KNOWLEDGE = "Knowledge"
+    JOB_CENTER = "JobCenter"
     CONNECTOR = "Connector"
 
     @property
@@ -160,6 +161,8 @@ class ContentType(StrEnum):
             return "classifier-mapper"
         elif self == ContentType.KNOWLEDGE:
             return "agentixknowledgecollection"
+        elif self == ContentType.JOB_CENTER:
+            return "jobcenter"
         return self.lower()
 
     # def __hash__(self) -> int:
@@ -179,6 +182,8 @@ class ContentType(StrEnum):
             return "classifier"
         elif self == ContentType.KNOWLEDGE:
             return "agentixknowledgecollection"
+        elif self == ContentType.JOB_CENTER:
+            return "jobcenter"
         return self.lower()
 
     @property

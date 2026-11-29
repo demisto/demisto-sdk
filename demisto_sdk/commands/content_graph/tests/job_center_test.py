@@ -1,0 +1,266 @@
+import zipfile
+from pathlib import Path
+from typing import List
+
+import pytest
+from packaging.version import Version
+
+from demisto_sdk.commands.common.constants import (
+    JOB_CENTERS_DIR,
+    FileType,
+    MarketplaceVersions,
+)
+from demisto_sdk.commands.common.tools import find_type, get_json, get_yaml
+from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.content_graph.objects.job_center import JobCenter
+from demisto_sdk.commands.content_graph.objects.pack import Pack as PackModel
+from demisto_sdk.commands.content_graph.parsers.content_item import (
+    ContentItemParser,
+)
+from demisto_sdk.commands.content_graph.parsers.job_center import JobCenterParser
+from demisto_sdk.commands.content_graph.parsers.pack import PackParser
+from demisto_sdk.commands.upload.constants import (
+    CONTENT_TYPES_EXCLUDED_FROM_UPLOAD,
+    CONTENT_TYPES_NOT_SUPPORTED_IN_UPLOAD,
+)
+from demisto_sdk.commands.upload.exceptions import (
+    NotIndivitudallyUploadableException,
+)
+from TestSuite.repo import Repo
+
+JOB_CENTER_NAME = "CaseFollowup"
+
+JOB_CENTER_YML = {
+    "id": "job-case-followup",
+    "version": -1,
+    "name": "Case Followup",
+    "system": True,
+    "locked": False,
+    "fromversion": "8.10.0",
+    "toversion": "99.99.99",
+    "supportedModules": ["agentix"],
+    "jobType": "agent_to_entity",
+    "jobName": "Case Followup",
+    "uniquenessKey": "case-followup",
+    "metadata": {"agent_id": "followup-agent", "prompt_id": "followup-prompt"},
+    "entityType": "case",
+    "entityId": "<case-id>",
+    "assignee": "analyst@example.com",
+    "status": "ENABLED",
+    "triggerType": "interval",
+    "triggerSpec": {"intervalMinutes": 30, "count": 6},
+    "queuePolicy": "skip",
+}
+
+
+def _create_job_center(repo: Repo):
+    pack = repo.create_pack("JobCenterPack")
+    pack.pack_metadata.update({"marketplaces": ["platform"]})
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / JOB_CENTER_NAME
+    item_dir.mkdir(parents=True)
+    item_path = item_dir / f"{JOB_CENTER_NAME}.yml"
+    pack._create_yaml_based(JOB_CENTER_NAME, item_dir, JOB_CENTER_YML)
+    return pack, item_path
+
+
+def test_job_center_content_type_naming():
+    """
+    Given:
+        - The JobCenter content type.
+    Then:
+        - Its folder, server/metadata names and RN header are wired correctly,
+          and it does not collide with the legacy XSOAR Job type.
+    """
+    assert ContentType.JOB_CENTER.as_folder == JOB_CENTERS_DIR
+    assert ContentType.JOB_CENTER.server_name == "jobcenter"
+    assert ContentType.JOB_CENTER.metadata_name == "jobcenter"
+    assert (
+        ContentType.convert_header_to_content_type(ContentType.JOB_CENTER.as_rn_header)
+        == ContentType.JOB_CENTER
+    )
+    assert (
+        ContentType.by_path(Path(f"Packs/P/{JOB_CENTERS_DIR}/X/X.yml"))
+        == ContentType.JOB_CENTER
+    )
+    assert ContentType.by_path(Path("Packs/P/Jobs/job-x.json")) == ContentType.JOB
+
+
+def test_job_center_parser_and_model(repo: Repo):
+    """
+    Given:
+        - A pack with a Job Center item whose id/version are at the YAML root.
+    When:
+        - Parsing it with the content-graph parser and building the model.
+    Then:
+        - The parser/model expose the correct id, version, type and marketplaces.
+    """
+    _, item_path = _create_job_center(repo)
+
+    parser = ContentItemParser.from_path(item_path)
+    assert isinstance(parser, JobCenterParser)
+    assert parser.object_id == "job-case-followup"
+    assert parser.structure_errors == []
+
+    model = JobCenter.from_orm(parser)
+    assert model.object_id == "job-case-followup"
+    assert model.version == -1
+    assert model.name == "Case Followup"
+    assert model.content_type == ContentType.JOB_CENTER
+    assert model.marketplaces == [MarketplaceVersions.PLATFORM]
+    assert model.fromversion == "8.10.0"
+
+
+def test_job_center_pack_dump(repo: Repo, tmp_path: Path):
+    """
+    Given:
+        - A pack with a Job Center item.
+    When:
+        - Dumping the pack for the platform marketplace (upload flow).
+    Then:
+        - The item is dumped as JobCenters/jobcenter-<name>.yml with every
+          root key preserved, and it is listed in the pack metadata.
+    """
+    pack, _ = _create_job_center(repo)
+    pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
+    assert [i.object_id for i in pack_model.content_items.job_center] == [
+        "job-case-followup"
+    ]
+
+    pack_model.dump(tmp_path, MarketplaceVersions.PLATFORM)
+
+    dumped = tmp_path / JOB_CENTERS_DIR / f"jobcenter-{JOB_CENTER_NAME}.yml"
+    assert dumped.exists()
+    data = get_yaml(dumped)
+    for key, value in JOB_CENTER_YML.items():
+        assert data[key] == value, key
+    assert "commonfields" not in data
+
+    metadata = get_json(tmp_path / "metadata.json")
+    assert metadata["contentItems"]["jobcenter"][0]["id"] == "job-case-followup"
+
+
+def test_job_center_find_type(repo: Repo):
+    """
+    Given:
+        - A Job Center YAML item.
+    When:
+        - Running find_type on it, and JobCenter.match on non-matching inputs.
+    Then:
+        - FileType.JOB_CENTER is returned, and match rejects other shapes.
+    """
+    _, item_path = _create_job_center(repo)
+    assert find_type(str(item_path)) == FileType.JOB_CENTER
+
+    assert JobCenter.match(JOB_CENTER_YML, item_path)
+    assert not JobCenter.match(JOB_CENTER_YML, Path("Packs/P/Jobs/X/X.yml"))
+    assert not JobCenter.match(
+        {"commonfields": {"id": "x"}, "id": "x", "jobType": "y"}, item_path
+    )
+    assert not JobCenter.match({"id": "x", "name": "y"}, item_path)
+
+
+def test_job_center_strict_object_requires_root_id_and_name(repo: Repo):
+    """
+    Given:
+        - A Job Center item missing the root `id` and `name`.
+    When:
+        - Parsing it.
+    Then:
+        - Structure errors are reported for exactly those fields, while unknown
+          keys are ignored by the permissive stub.
+    """
+    pack = repo.create_pack("JobCenterPack")
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / JOB_CENTER_NAME
+    item_dir.mkdir(parents=True)
+    yml = {k: v for k, v in JOB_CENTER_YML.items() if k not in ("id", "name")}
+    pack._create_yaml_based(JOB_CENTER_NAME, item_dir, yml)
+
+    parser = JobCenterParser(
+        item_dir / f"{JOB_CENTER_NAME}.yml",
+        [MarketplaceVersions.PLATFORM],
+        pack_supported_modules=[],
+    )
+    assert {error.field_name for error in parser.structure_errors} == {
+        ("id",),
+        ("name",),
+    }
+
+
+def test_job_center_upload_constants():
+    """
+    Then:
+        - JobCenter is neither excluded from upload nor flagged as unsupported.
+    """
+    assert ContentType.JOB_CENTER not in CONTENT_TYPES_EXCLUDED_FROM_UPLOAD
+    assert ContentType.JOB_CENTER not in CONTENT_TYPES_NOT_SUPPORTED_IN_UPLOAD
+
+
+def test_job_center_not_individually_uploadable(repo: Repo, mocker):
+    """
+    Given:
+        - A Job Center item.
+    When:
+        - Uploading it on its own, and uploading its pack item-by-item (no zip)
+          to the platform marketplace.
+    Then:
+        - NotIndivitudallyUploadableException is raised (must be uploaded zipped),
+          and the client is never called.
+    """
+    pack, item_path = _create_job_center(repo)
+    client = mocker.MagicMock()
+
+    item = JobCenter.from_orm(
+        JobCenterParser(item_path, [MarketplaceVersions.PLATFORM], [])
+    )
+    with pytest.raises(NotIndivitudallyUploadableException, match="zipped"):
+        item.upload(
+            client=client,
+            marketplace=MarketplaceVersions.PLATFORM,
+            target_demisto_version=Version("8.12.0"),
+        )
+
+    pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
+    with pytest.raises(NotIndivitudallyUploadableException):
+        pack_model.upload(
+            client=client,
+            marketplace=MarketplaceVersions.PLATFORM,
+            target_demisto_version=Version("8.12.0"),
+            destination_zip_dir=Path(pack.path).parent,
+            zip=False,
+        )
+    client.assert_not_called()
+    assert not client.mock_calls
+
+
+def test_job_center_zipped_pack_upload(repo: Repo, tmp_path: Path, mocker):
+    """
+    Given:
+        - A pack with a Job Center item.
+    When:
+        - Uploading the pack zipped to the platform marketplace (client mocked).
+    Then:
+        - The uploaded pack zip contains JobCenters/jobcenter-<name>.yml.
+    """
+    pack, _ = _create_job_center(repo)
+    pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
+
+    uploaded_names: List[str] = []
+
+    def _capture(file: str, **_kwargs):
+        with zipfile.ZipFile(file) as zipped_pack:
+            uploaded_names.extend(zipped_pack.namelist())
+        return None  # None == uploaded successfully
+
+    client = mocker.MagicMock()
+    client.upload_content_packs.side_effect = _capture
+
+    pack_model.upload(
+        client=client,
+        marketplace=MarketplaceVersions.PLATFORM,
+        target_demisto_version=Version("8.12.0"),
+        destination_zip_dir=tmp_path,
+        zip=True,
+    )
+
+    client.upload_content_packs.assert_called_once()
+    assert f"{JOB_CENTERS_DIR}/jobcenter-{JOB_CENTER_NAME}.yml" in uploaded_names

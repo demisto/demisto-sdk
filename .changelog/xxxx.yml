@@ -1,0 +1,4 @@
+changes:
+- description: Added support for the JobCenter content item.
+  type: feature
+pr_number: 'xxxx'

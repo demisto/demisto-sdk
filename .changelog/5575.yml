@@ -1,0 +1,4 @@
+changes:
+- description: Added support for the `aiTaskName` and `content` AI prompt fields in playbook tasks. The **validate** command now accepts them, and the **format** command, **validate --fix** and the contribution flow keep the `aiTaskId`, `aiTaskName` and `content` fields unchanged. Also added the `aiTask` task type to the legacy playbook schema.
+  type: feature
+pr_number: 5575

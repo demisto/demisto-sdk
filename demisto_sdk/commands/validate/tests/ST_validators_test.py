@@ -6,6 +6,7 @@ from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.parsers import (
     IntegrationParser,
     ModelingRuleParser,
+    PlaybookParser,
     ScriptParser,
 )
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
@@ -137,6 +138,38 @@ def test_SchemaValidator_extra_field(pack: Pack):
         == "Structure error (value_error.extra) in field EXTRA_FIELD of integration_0.yml:"
         " The field EXTRA_FIELD is extra and extra fields not permitted"
     )
+
+
+def test_SchemaValidator_playbook_ai_task_prompt_fields(pack: Pack):
+    """
+    Given:
+        - A playbook with an AI task carrying aiTaskId, aiTaskName and content.
+    When:
+        - Executing the SchemaValidator (ST110) on the playbook.
+    Then:
+        - Ensure no structure errors are returned for the AI prompt fields.
+    """
+    playbook = pack.create_playbook(yml=load_yaml("playbook.yml"))
+    task = playbook.yml.read_dict()["tasks"]["0"]
+    task["type"] = "aiTask"
+    task["task"].update(
+        {
+            "aiTaskId": "prompt-id",
+            "aiTaskName": "My Prompt",
+            "content": {
+                "userprompt": "Summarize the alert",
+                "promptConfig": {"temperature": 0.5},
+                "args": [{"name": "alert_id"}],
+            },
+        }
+    )
+    playbook.yml.update({"tasks": {"0": task}})
+    playbook_parser = PlaybookParser(
+        Path(playbook.path), list(MarketplaceVersions), pack_supported_modules=[]
+    )
+
+    results = SchemaValidator().obtain_invalid_content_items([playbook_parser])
+    assert not results
 
 
 def test_SchemaValidator_prompt_config_valid_model_tier(pack: Pack):

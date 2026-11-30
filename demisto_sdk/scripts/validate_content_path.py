@@ -28,6 +28,7 @@ from demisto_sdk.commands.common.constants import (
     INCIDENT_TYPES_DIR,
     INDICATOR_FIELDS_DIR,
     INDICATOR_TYPES_DIR,
+    JOB_CENTERS_DIR,
     JOBS_DIR,
     KNOWLEDGE_DIR,
     LAYOUT_RULES_DIR,
@@ -259,6 +260,13 @@ class InvalidKnowledgeFileName(InvalidPathException):
     )
 
 
+class InvalidJobCenterFileName(InvalidPathException):
+    message = (
+        "JobCenter files must be placed in a subfolder under JobCenters, "
+        "e.g. `JobCenters/{JobName}/{JobName}.yml`"
+    )
+
+
 class ExemptedPath(Exception, ABC):
     message: ClassVar[str]
 
@@ -360,6 +368,9 @@ def _validate_depth_one(
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
 
+    if first_level_folder == JOB_CENTERS_DIR:
+        raise InvalidJobCenterFileName
+
     if first_level_folder not in DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES:
         # Packs/MyPack/SomeFolderThatShouldntHaveFilesDirectly/<file>
         raise InvalidDepthOneFile
@@ -444,6 +455,11 @@ def _validate_depth_two(
         path.stem == path.parent.name and path.suffix == ".yml"
     ):
         raise InvalidKnowledgeFileName
+
+    elif first_level_folder == JOB_CENTERS_DIR and not (
+        path.stem == path.parent.name and path.suffix == ".yml"
+    ):
+        raise InvalidJobCenterFileName
 
 
 def _validate_image_file_name(image_name: str):

@@ -8,10 +8,12 @@ from packaging.version import Version
 from demisto_sdk.commands.common.constants import (
     JOB_CENTERS_DIR,
     FileType,
+    GitStatuses,
     MarketplaceVersions,
 )
+from demisto_sdk.commands.common.legacy_git_tools import git_path
 from demisto_sdk.commands.common.tools import find_type, get_json, get_yaml
-from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.content_graph.common import ContentType, RelationshipType
 from demisto_sdk.commands.content_graph.objects.job_center import JobCenter
 from demisto_sdk.commands.content_graph.objects.pack import Pack as PackModel
 from demisto_sdk.commands.content_graph.parsers.content_item import (
@@ -19,6 +21,16 @@ from demisto_sdk.commands.content_graph.parsers.content_item import (
 )
 from demisto_sdk.commands.content_graph.parsers.job_center import JobCenterParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
+from demisto_sdk.commands.format import update_generic
+from demisto_sdk.commands.format.format_constants import SUCCESS_RETURN_CODE
+from demisto_sdk.commands.format.format_module import (
+    FILE_TYPE_AND_LINKED_CLASS,
+    run_format_on_file,
+)
+from demisto_sdk.commands.format.update_job_center import (
+    JOB_CENTER_DEFAULT_FROMVERSION,
+    JobCenterFormat,
+)
 from demisto_sdk.commands.upload.constants import (
     CONTENT_TYPES_EXCLUDED_FROM_UPLOAD,
     CONTENT_TYPES_NOT_SUPPORTED_IN_UPLOAD,
@@ -26,9 +38,13 @@ from demisto_sdk.commands.upload.constants import (
 from demisto_sdk.commands.upload.exceptions import (
     NotIndivitudallyUploadableException,
 )
+from demisto_sdk.commands.validate.tools import should_skip_rn_check
 from TestSuite.repo import Repo
 
 JOB_CENTER_NAME = "CaseFollowup"
+JOB_CENTER_SCHEMA_PATH = (
+    f"{git_path()}/demisto_sdk/commands/common/schemas/jobcenter.yml"
+)
 
 JOB_CENTER_YML = {
     "id": "job-case-followup",
@@ -264,3 +280,188 @@ def test_job_center_zipped_pack_upload(repo: Repo, tmp_path: Path, mocker):
 
     client.upload_content_packs.assert_called_once()
     assert f"{JOB_CENTERS_DIR}/jobcenter-{JOB_CENTER_NAME}.yml" in uploaded_names
+
+
+def test_job_center_agent_dependency(repo: Repo):
+    """
+    Given:
+        - A Job Center item whose metadata references an agent and a prompt.
+    When:
+        - Parsing it.
+    Then:
+        - An optional USES_BY_ID relationship to the agent (AgentixAgent) is created,
+          and no relationship is created for the prompt.
+    """
+    _, item_path = _create_job_center(repo)
+    parser = JobCenterParser(item_path, [MarketplaceVersions.PLATFORM], [])
+
+    relationships = parser.relationships.get(RelationshipType.USES_BY_ID, [])
+    assert [
+        (r["target"], r["target_type"], r["mandatorily"]) for r in relationships
+    ] == [("followup-agent", ContentType.AGENTIX_AGENT, False)]
+    assert all(
+        rel_type == RelationshipType.USES_BY_ID or not rels
+        for rel_type, rels in parser.relationships.items()
+    )
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        pytest.param(None, id="no metadata"),
+        pytest.param("not-a-dict", id="metadata not a dict"),
+        pytest.param({"prompt_id": "followup-prompt"}, id="no agent_id"),
+        pytest.param({"agent_id": 5}, id="agent_id not a str"),
+        pytest.param({"agent_id": ""}, id="empty agent_id"),
+    ],
+)
+def test_job_center_agent_dependency_skipped(repo: Repo, metadata):
+    """
+    Given:
+        - A Job Center item whose metadata has no usable `agent_id`.
+    When:
+        - Parsing it.
+    Then:
+        - No dependency relationship is created.
+    """
+    pack = repo.create_pack("JobCenterPack")
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / JOB_CENTER_NAME
+    item_dir.mkdir(parents=True)
+    yml = {k: v for k, v in JOB_CENTER_YML.items() if k != "metadata"}
+    if metadata is not None:
+        yml["metadata"] = metadata
+    pack._create_yaml_based(JOB_CENTER_NAME, item_dir, yml)
+
+    parser = JobCenterParser(
+        item_dir / f"{JOB_CENTER_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    )
+    assert not parser.relationships.get(RelationshipType.USES_BY_ID)
+
+
+def test_job_center_format_preserves_all_keys(repo: Repo, mocker):
+    """
+    Given:
+        - A full Job Center YAML (root id/version, no commonfields).
+    When:
+        - Running the jobcenter formatter on it.
+    Then:
+        - Every key and value survives, root version stays -1,
+          and no commonfields is added.
+    """
+    mocker.patch.object(update_generic, "get_remote_file", return_value={})
+    _, item_path = _create_job_center(repo)
+
+    formatter = JobCenterFormat(
+        input=str(item_path), path=JOB_CENTER_SCHEMA_PATH, assume_answer=True
+    )
+    assert formatter.run_format() == SUCCESS_RETURN_CODE
+
+    data = get_yaml(item_path)
+    assert data == JOB_CENTER_YML
+    assert "commonfields" not in data
+    assert data["version"] == -1
+
+
+def test_job_center_format_sets_defaults(repo: Repo, mocker):
+    """
+    Given:
+        - A Job Center YAML without fromversion, with a non-default version,
+          an unknown key, and extra metadata keys.
+    When:
+        - Running the jobcenter formatter on it.
+    Then:
+        - fromversion defaults to 8.10.0, version is reset to -1 at the root,
+          the unknown root key is removed, and extra metadata keys are kept.
+    """
+    mocker.patch.object(update_generic, "get_remote_file", return_value={})
+    pack = repo.create_pack("JobCenterPack")
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / JOB_CENTER_NAME
+    item_dir.mkdir(parents=True)
+    yml = {k: v for k, v in JOB_CENTER_YML.items() if k != "fromversion"}
+    yml["version"] = 3
+    yml["unknownKey"] = "drop-me"
+    yml["metadata"] = {**JOB_CENTER_YML["metadata"], "extra": {"nested": 1}}
+    pack._create_yaml_based(JOB_CENTER_NAME, item_dir, yml)
+    item_path = item_dir / f"{JOB_CENTER_NAME}.yml"
+
+    formatter = JobCenterFormat(
+        input=str(item_path), path=JOB_CENTER_SCHEMA_PATH, assume_answer=True
+    )
+    assert formatter.run_format() == SUCCESS_RETURN_CODE
+
+    data = get_yaml(item_path)
+    assert data["fromversion"] == JOB_CENTER_DEFAULT_FROMVERSION == "8.10.0"
+    assert data["version"] == -1
+    assert "unknownKey" not in data
+    assert "commonfields" not in data
+    assert data["metadata"]["extra"] == {"nested": 1}
+
+
+def test_job_center_format_module_mapping():
+    """
+    Then:
+        - The jobcenter file type is formatted by JobCenterFormat.
+    """
+    assert FILE_TYPE_AND_LINKED_CLASS[FileType.JOB_CENTER.value] is JobCenterFormat
+
+
+def test_job_center_schema_validates_example(repo: Repo):
+    """
+    Given:
+        - The full Job Center example YAML.
+    When:
+        - Validating it against the jobcenter.yml pykwalify schema.
+    Then:
+        - It is valid.
+    """
+    from pykwalify.core import Core
+
+    _, item_path = _create_job_center(repo)
+    Core(source_file=str(item_path), schema_files=[JOB_CENTER_SCHEMA_PATH]).validate(
+        raise_exception=True
+    )
+
+
+@pytest.mark.parametrize("git_status", [GitStatuses.MODIFIED, GitStatuses.ADDED, None])
+def test_job_center_should_skip_rn_check(repo: Repo, git_status):
+    """
+    Given:
+        - A Job Center item with any git status.
+    When:
+        - Running should_skip_rn_check.
+    Then:
+        - The RN check is skipped (like other Agentix items).
+    """
+    _, item_path = _create_job_center(repo)
+    item = JobCenter.from_orm(
+        JobCenterParser(item_path, [MarketplaceVersions.PLATFORM], [])
+    )
+    item.git_status = git_status
+    assert should_skip_rn_check(item) is True
+
+
+def test_job_center_run_format_on_file_skips_legacy_validate(repo: Repo, mocker):
+    """
+    Given:
+        - A Job Center item.
+    When:
+        - Running format through run_format_on_file with validation requested
+          (the `demisto-sdk format` default).
+    Then:
+        - Format succeeds without errors (the legacy validate, which does not
+          support jobcenter, is skipped like for Agentix items).
+    """
+    mocker.patch.object(update_generic, "get_remote_file", return_value={})
+    _, item_path = _create_job_center(repo)
+
+    info, errors, skipped = run_format_on_file(
+        str(item_path),
+        FileType.JOB_CENTER.value,
+        from_version="",
+        interactive=False,
+        no_validate=False,
+        assume_answer=True,
+    )
+    assert info
+    assert not errors
+    assert get_yaml(item_path) == JOB_CENTER_YML

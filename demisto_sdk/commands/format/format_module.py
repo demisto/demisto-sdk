@@ -46,6 +46,7 @@ from demisto_sdk.commands.format.update_indicatorfields import IndicatorFieldJSO
 from demisto_sdk.commands.format.update_indicatortype import IndicatorTypeJSONFormat
 from demisto_sdk.commands.format.update_integration import IntegrationYMLFormat
 from demisto_sdk.commands.format.update_job import JobJSONFormat
+from demisto_sdk.commands.format.update_job_center import JobCenterFormat
 from demisto_sdk.commands.format.update_layout import LayoutBaseFormat
 from demisto_sdk.commands.format.update_lists import ListsFormat
 from demisto_sdk.commands.format.update_mapper import MapperJSONFormat
@@ -109,6 +110,7 @@ FILE_TYPE_AND_LINKED_CLASS = {
     "agentixagent": GenericAgentixFormat,
     "agentixskill": GenericAgentixFormat,
     "knowledge": GenericAgentixFormat,
+    "jobcenter": JobCenterFormat,
 }
 
 UNFORMATTED_FILES = [
@@ -402,7 +404,8 @@ def run_format_on_file(
     if file_type not in CONTENT_ITEMS_WITH_GRAPH and "graph" in kwargs:
         # relevant only for incidentfield/layouts/mappers
         del kwargs["graph"]
-    if "agentix" in file_type:
+    if "agentix" in file_type or file_type == FileType.JOB_CENTER.value:
+        # The legacy validate does not support these types; use the updater default.
         del kwargs["no_validate"]
     updater_class = FILE_TYPE_AND_LINKED_CLASS.get(file_type)
     if not updater_class:  # fail format so long as xsiam entities dont have formatters

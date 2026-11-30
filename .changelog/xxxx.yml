@@ -1,4 +1,4 @@
 changes:
-- description: Added support for the JobCenter content item.
+- description: Added support for the JobCenter content item, including **upload**, **format**, content path validation, an optional dependency on the referenced AgentixAgent, and skipping release notes checks.
   type: feature
 pr_number: 'xxxx'

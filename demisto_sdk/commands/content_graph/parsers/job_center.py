@@ -23,6 +23,22 @@ class JobCenterParser(YAMLContentItemParser, content_type=ContentType.JOB_CENTER
         super().__init__(
             path, pack_marketplaces, pack_supported_modules, git_sha=git_sha
         )
+        self.connect_to_dependencies()
+
+    def connect_to_dependencies(self) -> None:
+        """Registers the job's agent (`metadata.agent_id`) as an optional dependency.
+
+        The dependency is non-mandatory so that a job referencing an agent from
+        another pack does not make that pack a mandatory dependency.
+        """
+        metadata = self.yml_data.get("metadata")
+        if not isinstance(metadata, dict):
+            return
+        agent_id = metadata.get("agent_id")
+        if agent_id and isinstance(agent_id, str):
+            self.add_dependency_by_id(
+                agent_id, ContentType.AGENTIX_AGENT, is_mandatory=False
+            )
 
     @cached_property
     def field_mapping(self):

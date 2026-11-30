@@ -15,8 +15,7 @@ class AgentixFlowParser(AgentixBaseParser, content_type=ContentType.AGENTIX_FLOW
     An AgentixFlow lives at ``Packs/<PackName>/AgentixFlows/<FlowName>/<FlowName>.yml``.
     Unlike the other Agentix types, the item has a top-level ``id`` and
     ``version`` (no ``commonfields`` block). Only the YAML is parsed; the
-    companion ``<FlowName>_flow.json`` and ``src/`` code are packaged at dump
-    time by ``AgentixFlow.dump``.
+    ``src/`` code is zipped at dump time by ``AgentixFlow.dump``.
     """
 
     @cached_property

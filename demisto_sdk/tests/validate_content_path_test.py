@@ -756,7 +756,6 @@ def test_agentix_skill_file_at_depth_one_invalid():
     "rel_path",
     [
         "TestFlow/TestFlow.yml",
-        "TestFlow/TestFlow_flow.json",
         "TestFlow/src/graph.py",
         "TestFlow/src/nodes/triage.py",
     ],
@@ -764,8 +763,8 @@ def test_agentix_skill_file_at_depth_one_invalid():
 def test_agentix_flow_file_valid(rel_path: str):
     """
     Given:
-        A valid agentix flow file: the YAML, the companion ``<F>_flow.json``,
-        or LangGraph code under ``src/`` (subfolders allowed).
+        A valid agentix flow file: the YAML, or LangGraph code under ``src/``
+        (subfolders allowed).
     When:
         Running validate_path
     Then:
@@ -780,7 +779,7 @@ def test_agentix_flow_file_valid(rel_path: str):
         ("TestFlow/graph.py", InvalidAgentixFlowFileName),
         ("TestFlow/other.json", InvalidAgentixFlowFileName),
         ("TestFlow/TestFlow.json", InvalidAgentixFlowFileName),
-        ("TestFlow/Other_flow.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow_flow.json", InvalidAgentixFlowFileName),
         ("TestFlow/TestFlow.zip", InvalidSuffix),
         ("TestFlow/src/a.zip", InvalidSuffix),
         ("TestFlow.yml", InvalidAgentixFlowFileName),
@@ -789,8 +788,8 @@ def test_agentix_flow_file_valid(rel_path: str):
 def test_agentix_flow_file_invalid(rel_path: str, exception):
     """
     Given:
-        An invalid agentix flow path: code or other JSON next to the YAML, a
-        wrongly named companion JSON, a zip, or a file at depth 1.
+        An invalid agentix flow path: code or a JSON next to the YAML (there
+        is no companion JSON), a zip, or a file at depth 1.
     When:
         Running validate_path
     Then:

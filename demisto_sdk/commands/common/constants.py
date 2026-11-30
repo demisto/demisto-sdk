@@ -1315,11 +1315,10 @@ DOCS_DIRECTORIES = [
 
 TESTS_AND_DOC_DIRECTORIES = TESTS_DIRECTORIES + DOCS_DIRECTORIES
 
-# AgentixFlow companion files, packaged next to the flow YAML at dump time.
-AGENTIX_FLOW_JSON_SUFFIX = "_flow.json"  # <FlowName>_flow.json
+# AgentixFlow code, zipped next to the flow YAML at dump time.
 AGENTIX_FLOW_CODE_DIR = "src"  # <FlowName>/src/**
-AGENTIX_FLOW_ZIP_PATH_KEY = "zip_path"
-AGENTIX_FLOW_LANGGRAPH_VERSION_KEY = "langgraph_version"
+# Set at dump time on the shipped flow YAML to the zip file name.
+AGENTIX_FLOW_ARTIFACT_KEY = "artifact"
 # Matched recursively under src/. Extend later (e.g. "requirements.txt").
 AGENTIX_FLOW_ZIP_INCLUDE_GLOBS = ("*.py",)
 AGENTIX_FLOW_ZIP_EXCLUDE_FILE_GLOBS = ("test_*.py", "*_test.py", "conftest.py", ".*")

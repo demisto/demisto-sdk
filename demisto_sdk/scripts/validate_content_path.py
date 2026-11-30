@@ -12,7 +12,6 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_FLOW_CODE_DIR,
-    AGENTIX_FLOW_JSON_SUFFIX,
     AGENTIX_FLOWS_DIR,
     AGENTIX_SKILLS_DIR,
     AUTHOR_IMAGE_FILE_NAME,
@@ -259,7 +258,6 @@ class InvalidAgentixFlowFileName(InvalidPathException):
     message = (
         "AgentixFlow files must be placed in a subfolder under AgentixFlows, "
         f"e.g. `AgentixFlows/{{FlowName}}/{{FlowName}}.yml`, "
-        f"`AgentixFlows/{{FlowName}}/{{FlowName}}{AGENTIX_FLOW_JSON_SUFFIX}`, "
         f"or code under `AgentixFlows/{{FlowName}}/{AGENTIX_FLOW_CODE_DIR}/`"
     )
 
@@ -456,8 +454,7 @@ def _validate_depth_two(
         raise InvalidAgentixSkillFileName
 
     elif first_level_folder == AGENTIX_FLOWS_DIR and not (
-        (path.stem == path.parent.name and path.suffix == ".yml")
-        or path.name == f"{path.parent.name}{AGENTIX_FLOW_JSON_SUFFIX}"
+        path.stem == path.parent.name and path.suffix == ".yml"
     ):
         raise InvalidAgentixFlowFileName
 

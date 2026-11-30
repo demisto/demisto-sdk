@@ -3,7 +3,7 @@ from typing import Optional
 from demisto_sdk.commands.format.update_generic_agentix import GenericAgentixFormat
 
 # Minimal platform version supporting Job Center jobs.
-JOB_CENTER_DEFAULT_FROMVERSION = "8.10.0"
+JOB_CENTER_DEFAULT_FROMVERSION = "8.15.0"
 
 
 class JobCenterFormat(GenericAgentixFormat):

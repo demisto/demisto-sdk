@@ -52,7 +52,7 @@ JOB_CENTER_YML = {
     "name": "Case Followup",
     "system": True,
     "locked": False,
-    "fromversion": "8.10.0",
+    "fromversion": "8.15.0",
     "toversion": "99.99.99",
     "supportedModules": ["agentix"],
     "jobType": "agent_to_entity",
@@ -123,7 +123,7 @@ def test_job_center_parser_and_model(repo: Repo):
     assert model.name == "Case Followup"
     assert model.content_type == ContentType.JOB_CENTER
     assert model.marketplaces == [MarketplaceVersions.PLATFORM]
-    assert model.fromversion == "8.10.0"
+    assert model.fromversion == "8.15.0"
 
 
 def test_job_center_pack_dump(repo: Repo, tmp_path: Path):
@@ -232,7 +232,7 @@ def test_job_center_not_individually_uploadable(repo: Repo, mocker):
         item.upload(
             client=client,
             marketplace=MarketplaceVersions.PLATFORM,
-            target_demisto_version=Version("8.12.0"),
+            target_demisto_version=Version("8.15.0"),
         )
 
     pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
@@ -240,7 +240,7 @@ def test_job_center_not_individually_uploadable(repo: Repo, mocker):
         pack_model.upload(
             client=client,
             marketplace=MarketplaceVersions.PLATFORM,
-            target_demisto_version=Version("8.12.0"),
+            target_demisto_version=Version("8.15.0"),
             destination_zip_dir=Path(pack.path).parent,
             zip=False,
         )
@@ -273,7 +273,7 @@ def test_job_center_zipped_pack_upload(repo: Repo, tmp_path: Path, mocker):
     pack_model.upload(
         client=client,
         marketplace=MarketplaceVersions.PLATFORM,
-        target_demisto_version=Version("8.12.0"),
+        target_demisto_version=Version("8.15.0"),
         destination_zip_dir=tmp_path,
         zip=True,
     )
@@ -370,7 +370,7 @@ def test_job_center_format_sets_defaults(repo: Repo, mocker):
     When:
         - Running the jobcenter formatter on it.
     Then:
-        - fromversion defaults to 8.10.0, version is reset to -1 at the root,
+        - fromversion defaults to 8.15.0, version is reset to -1 at the root,
           the unknown root key is removed, and extra metadata keys are kept.
     """
     mocker.patch.object(update_generic, "get_remote_file", return_value={})
@@ -390,7 +390,7 @@ def test_job_center_format_sets_defaults(repo: Repo, mocker):
     assert formatter.run_format() == SUCCESS_RETURN_CODE
 
     data = get_yaml(item_path)
-    assert data["fromversion"] == JOB_CENTER_DEFAULT_FROMVERSION == "8.10.0"
+    assert data["fromversion"] == JOB_CENTER_DEFAULT_FROMVERSION == "8.15.0"
     assert data["version"] == -1
     assert "unknownKey" not in data
     assert "commonfields" not in data

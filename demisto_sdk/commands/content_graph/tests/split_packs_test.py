@@ -3567,3 +3567,153 @@ def test_derived_pack_inherits_the_pack_ignore_of_the_original(mocker, repo):
         "the pack level `pack_metadata.json` entry must resolve for the twin too; "
         f"got {derived_model.ignored_errors!r}"
     )
+
+
+# `ContentDTO.resolve_original_pack_ids` - duplicate modeling/parsing rules of Standard Connector packs
+
+
+class TestResolveOriginalPackIds:
+    """A managed pack's modeling/parsing rule that duplicates a vendor pack's rule gets ``original_pack_id`` at dump time."""
+
+    MODELING_RULE_ID = "DupModelingRule"
+    PARSING_RULE_ID = "DupParsingRule"
+
+    @pytest.fixture(autouse=True)
+    def _content_path(self, mocker, repo):
+        from demisto_sdk.commands.common import tools
+
+        mocker.patch.object(tools, "get_content_path", return_value=Path(repo.path))
+
+    @classmethod
+    def _make_pack(cls, repo, name: str, managed: bool = False, manual_value: Optional[str] = None):
+        """A real ``Pack`` model holding one modeling rule and one parsing rule with fixed (shared) ids."""
+        from demisto_sdk.commands.content_graph.common import ORIGINAL_PACK_ID_KEY
+        from demisto_sdk.commands.content_graph.objects.pack import Pack
+        from demisto_sdk.commands.content_graph.parsers.pack import PackParser
+
+        manual = {ORIGINAL_PACK_ID_KEY: manual_value} if manual_value else {}
+        pack = repo.create_pack(name)
+        # A managed pack must declare a ``source`` to be dumped (PA137).
+        pack.pack_metadata.update(
+            {"managed": managed, "source": "standard_connector" if managed else "", "marketplaces": ["platform"]}
+        )
+        common = {"fromversion": "6.8.0", "rules": "", **manual}
+        pack.create_modeling_rule(
+            "DupRule",
+            {"id": cls.MODELING_RULE_ID, "name": cls.MODELING_RULE_ID, "tags": "tag", "schema": "", **common},
+        )
+        pack.create_parsing_rule(
+            "DupRule",
+            {"id": cls.PARSING_RULE_ID, "name": cls.PARSING_RULE_ID, "tags": ["tag"], "samples": "", **common},
+        )
+        return Pack.from_orm(PackParser(Path(pack.path)))
+
+    @staticmethod
+    def _rules(pack) -> list:
+        return [item for item in pack.content_items if item.content_type in (ContentType.MODELING_RULE, ContentType.PARSING_RULE)]
+
+    @classmethod
+    def _resolve(cls, mocker, packs: list) -> MagicMock:
+        """Runs the resolver over ``packs`` and returns the patched module logger."""
+        from demisto_sdk.commands.content_graph.objects.repository import ContentDTO
+
+        mock_logger = mocker.patch("demisto_sdk.commands.content_graph.objects.repository.logger")
+        ContentDTO(packs=packs).resolve_original_pack_ids()
+        return mock_logger
+
+    def test_single_non_managed_candidate_is_set_and_dumped(self, mocker, repo, tmp_path):
+        """Case a: the only same-id rule lives in a non-managed pack, so its id is set and reaches the dumped YAML."""
+        from demisto_sdk.commands.common.constants import MarketplaceVersions
+        from demisto_sdk.commands.common.handlers import YAML_Handler
+        from demisto_sdk.commands.content_graph.common import ORIGINAL_PACK_ID_KEY
+        from demisto_sdk.commands.content_graph.objects.repository import ContentDTO
+
+        vendor = self._make_pack(repo, "VendorPack")
+        standard_connector = self._make_pack(repo, "StandardConnector", managed=True)
+        output_dir = tmp_path / "out"
+
+        # dump() itself must run the resolver, before any pack filtering (only the managed pack is dumped here).
+        ContentDTO(packs=[vendor, standard_connector]).dump(
+            output_dir, MarketplaceVersions.PLATFORM, zip=False, packs_to_dump=["StandardConnector"]
+        )
+
+        assert [rule.original_pack_id for rule in self._rules(standard_connector)] == ["VendorPack", "VendorPack"]
+        assert all(rule.original_pack_id is None for rule in self._rules(vendor)), "the vendor pack is never a target"
+        yaml = YAML_Handler()
+        dumped_files = list((output_dir / "StandardConnector").glob("*Rules/*.yml"))
+        assert {file.parent.name for file in dumped_files} == {"ModelingRules", "ParsingRules"}
+        for dumped_file in dumped_files:
+            assert yaml.load(dumped_file.read_text())[ORIGINAL_PACK_ID_KEY] == "VendorPack"
+
+    def test_dump_without_resolving_leaves_value_unset(self, repo, tmp_path):
+        """Single-pack / user upload flows dump with ``should_resolve_original_pack_ids=False``, so nothing is computed."""
+        from demisto_sdk.commands.common.constants import MarketplaceVersions
+        from demisto_sdk.commands.common.handlers import YAML_Handler
+        from demisto_sdk.commands.content_graph.common import ORIGINAL_PACK_ID_KEY
+        from demisto_sdk.commands.content_graph.objects.repository import ContentDTO
+
+        vendor = self._make_pack(repo, "VendorPack")
+        standard_connector = self._make_pack(repo, "StandardConnector", managed=True)
+        output_dir = tmp_path / "out"
+
+        ContentDTO(packs=[vendor, standard_connector]).dump(
+            output_dir,
+            MarketplaceVersions.PLATFORM,
+            zip=False,
+            packs_to_dump=["StandardConnector"],
+            should_resolve_original_pack_ids=False,
+        )
+
+        assert all(rule.original_pack_id is None for rule in self._rules(standard_connector))
+        yaml = YAML_Handler()
+        dumped_files = list((output_dir / "StandardConnector").glob("*Rules/*.yml"))
+        assert {file.parent.name for file in dumped_files} == {"ModelingRules", "ParsingRules"}
+        for dumped_file in dumped_files:
+            assert ORIGINAL_PACK_ID_KEY not in yaml.load(dumped_file.read_text())
+
+    def test_manual_value_is_preserved(self, mocker, repo):
+        """Case b: a manual YAML value is never recomputed."""
+        vendor = self._make_pack(repo, "VendorPack")
+        standard_connector = self._make_pack(repo, "StandardConnector", managed=True, manual_value="ManualPack")
+
+        self._resolve(mocker, [vendor, standard_connector])
+
+        assert [rule.original_pack_id for rule in self._rules(standard_connector)] == ["ManualPack", "ManualPack"]
+
+    @pytest.mark.parametrize(
+        "other_packs, expected_candidates",
+        [
+            pytest.param([("VendorA", False), ("VendorB", False)], "['VendorA', 'VendorB']", id="multiple-candidates"),
+            pytest.param([("OtherConnector", True)], "['OtherConnector']", id="only-managed-candidate"),
+        ],
+    )
+    def test_ambiguous_candidates_are_not_set_and_warn(self, mocker, repo, other_packs, expected_candidates: str):
+        """Cases c and d: several non-managed candidates, or only a managed one, leave the value unset with a warning."""
+        packs = [self._make_pack(repo, name, managed=managed) for name, managed in other_packs]
+        standard_connector = self._make_pack(repo, "StandardConnector", managed=True)
+
+        mock_logger = self._resolve(mocker, [*packs, standard_connector])
+
+        assert all(rule.original_pack_id is None for rule in self._rules(standard_connector))
+        warnings = [call.args[0] for call in mock_logger.warning.call_args_list]
+        for rule_id in (self.MODELING_RULE_ID, self.PARSING_RULE_ID):
+            assert any(
+                f"'{rule_id}' in managed pack 'StandardConnector'" in warning and expected_candidates in warning
+                for warning in warnings
+            ), f"expected a warning naming {rule_id}, its pack and the candidates {expected_candidates}; got {warnings}"
+
+    def test_derived_twin_is_ignored(self, mocker, repo):
+        """Case e: a twin (sharing the vendor's rule objects) is neither a candidate nor a target, and its shared rules are not mutated."""
+        vendor = self._make_pack(repo, "VendorPack")
+        twin = vendor.copy(update={"object_id": f"VendorPack{DERIVED_PACK_SUFFIX}", "is_derived": True, "managed": True})
+        # A real twin shares the very same item objects as its origin (``content_items`` is excluded from ``copy``).
+        twin.content_items = vendor.content_items
+        assert {id(rule) for rule in self._rules(twin)} == {id(rule) for rule in self._rules(vendor)}, "test premise"
+        standard_connector = self._make_pack(repo, "StandardConnector", managed=True)
+
+        # The twin comes first: if it were indexed it would shadow the vendor's (identical) rule objects.
+        mock_logger = self._resolve(mocker, [twin, vendor, standard_connector])
+
+        assert [rule.original_pack_id for rule in self._rules(standard_connector)] == ["VendorPack", "VendorPack"]
+        assert all(rule.original_pack_id is None for rule in self._rules(twin)), "rules shared with a twin must stay untouched"
+        mock_logger.warning.assert_not_called()

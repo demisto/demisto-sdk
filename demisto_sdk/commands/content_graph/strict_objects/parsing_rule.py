@@ -25,6 +25,7 @@ class _StrictParsingRule(BaseStrictModel):
         None, alias="excludefromtightlycoupled"
     )
     supportedModules: Optional[List[str]] = Field(None, alias="supportedModules")
+    original_pack_id: Optional[str] = None
 
 
 StrictParsingRule = create_model(

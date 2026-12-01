@@ -704,6 +704,59 @@ class TestCreateContentGraph:
 
         assert len(interface.search(object_id="SampleWidget")) == 2
 
+    def test_create_content_graph_duplicate_rules_in_different_packs(
+        self, graph_repo: Repo
+    ):
+        """
+        Given:
+            - A vendor pack VendorPack and a Standard Connector-style pack VendorPackStandardConnector
+              (its path starts with the vendor pack's path), each containing a modeling rule and
+              a parsing rule with the exact same id, name, fromversion and marketplaces.
+        When:
+            - Running create_content_graph().
+        Then:
+            - Make sure both nodes of each rule exist in the graph.
+            - Make sure each rule node has exactly one IN_PACK relationship, to the pack it lives in.
+        """
+        modeling_rule_yml = {
+            "id": "duplicate_modeling_rule",
+            "name": "Duplicate Modeling Rule",
+            "fromversion": "6.8.0",
+            "tags": "tag",
+            "rules": "",
+            "schema": "",
+        }
+        parsing_rule_yml = {
+            "id": "duplicate_parsing_rule",
+            "name": "Duplicate Parsing Rule",
+            "fromversion": "6.8.0",
+            "tags": ["tag"],
+            "rules": "",
+            "samples": "",
+        }
+        packs = [
+            graph_repo.create_pack("VendorPack"),
+            graph_repo.create_pack("VendorPackStandardConnector"),
+        ]
+        for pack in packs:
+            pack.create_modeling_rule(name="DuplicateModelingRule", yml=modeling_rule_yml)
+            pack.create_parsing_rule(name="DuplicateParsingRule", yml=parsing_rule_yml)
+
+        interface = graph_repo.create_graph()
+
+        assert len(interface.search(object_id="duplicate_modeling_rule")) == 2
+        assert len(interface.search(object_id="duplicate_parsing_rule")) == 2
+        for pack in packs:
+            for rule in (pack.modeling_rules[0], pack.parsing_rules[0]):
+                in_pack_relationships = rule.get_graph_object(
+                    interface
+                ).relationships_data[RelationshipType.IN_PACK]
+                assert len(in_pack_relationships) == 1
+                assert (
+                    next(iter(in_pack_relationships)).content_item_to.object_id
+                    == pack.name
+                )
+
     def test_create_content_graph_duplicate_integrations_different_marketplaces(
         self, graph_repo: Repo
     ):

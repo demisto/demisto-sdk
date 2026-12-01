@@ -1,4 +1,6 @@
 changes:
 - description: Added support for the JobCenter content item, including **upload**, **format**, content path validation, an optional dependency on the referenced AgentixAgent, and skipping release notes checks.
   type: feature
-pr_number: 'xxxx'
+- description: JobCenter items are now validated by ST110, BA100, BA105, BA106, BA113, BA118, GR105, BC106 and BC117 and default to fromversion 8.15.0.
+  type: feature
+pr_number: '5576'

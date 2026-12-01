@@ -2,7 +2,12 @@ from functools import cached_property
 from pathlib import Path
 from typing import List, Optional, Set
 
-from demisto_sdk.commands.common.constants import MarketplaceVersions
+from demisto_sdk.commands.common.constants import (
+    FILETYPE_TO_DEFAULT_FROMVERSION,
+    FileType,
+    MarketplaceVersions,
+)
+from demisto_sdk.commands.common.tools import get_value
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.parsers.yaml_content_item import (
     YAMLContentItemParser,
@@ -44,6 +49,16 @@ class JobCenterParser(YAMLContentItemParser, content_type=ContentType.JOB_CENTER
     def field_mapping(self):
         super().field_mapping.update({"object_id": "id"})
         return super().field_mapping
+
+    @property
+    def fromversion(self) -> str:
+        return str(
+            get_value(
+                self.yml_data,
+                self.field_mapping.get("fromversion", ""),
+                FILETYPE_TO_DEFAULT_FROMVERSION[FileType.JOB_CENTER],
+            )
+        )
 
     @property
     def supported_marketplaces(self) -> Set[MarketplaceVersions]:

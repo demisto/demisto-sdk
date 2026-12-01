@@ -6,6 +6,7 @@ from unittest.mock import patch
 from packaging.version import Version
 
 from demisto_sdk.commands.common.constants import (
+    JOB_CENTERS_DIR,
     RELEASE_NOTES_DIR,
     MarketplaceVersions,
 )
@@ -35,6 +36,7 @@ from demisto_sdk.commands.content_graph.objects.indicator_field import Indicator
 from demisto_sdk.commands.content_graph.objects.indicator_type import IndicatorType
 from demisto_sdk.commands.content_graph.objects.integration import Integration
 from demisto_sdk.commands.content_graph.objects.job import Job
+from demisto_sdk.commands.content_graph.objects.job_center import JobCenter
 from demisto_sdk.commands.content_graph.objects.layout import Layout
 from demisto_sdk.commands.content_graph.objects.list import List as ListObject
 from demisto_sdk.commands.content_graph.objects.mapper import Mapper
@@ -57,6 +59,7 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action import (
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
 from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.connector import ConnectorParser
+from demisto_sdk.commands.content_graph.parsers.job_center import JobCenterParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
 from demisto_sdk.commands.content_graph.parsers.parsing_rule import (
     ParsingRuleParser,
@@ -1036,6 +1039,48 @@ def create_agentix_skill_object(
         Path(agentix_skill.path), list(MarketplaceVersions), pack_supported_modules=[]
     )
     return AgentixSkill.from_orm(parser)
+
+
+def create_job_center_object(
+    paths: Optional[List[str]] = None,
+    values: Optional[List[Any]] = None,
+    pack_info: Optional[Dict[str, Any]] = None,
+    job_center_name: str = "TestJobCenter",
+    remove_keys: Optional[List[str]] = None,
+) -> JobCenter:
+    """Create a JobCenter object from a minimal Job Center yml structure.
+
+    Args:
+        paths: Paths of keys to set in the default yml.
+        values: Values to set for those paths.
+        pack_info: Pack metadata to set on the pack holding the item.
+        job_center_name: The item folder and file name.
+        remove_keys: Root keys to remove from the default yml.
+
+    Returns:
+        The JobCenter object.
+    """
+    yml_content: Dict[str, Any] = {
+        "id": "test-job-center",
+        "name": "Test Job Center",
+        "jobType": "agent_to_entity",
+        "fromversion": "8.15.0",
+    }
+    update_keys(yml_content, paths, values)
+    for key in remove_keys or []:
+        yml_content.pop(key, None)
+    pack = REPO.create_pack()
+    if pack_info:
+        pack.set_data(**pack_info)
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / job_center_name
+    item_dir.mkdir(parents=True)
+    pack._create_yaml_based(job_center_name, item_dir, yml_content)
+    parser = JobCenterParser(
+        item_dir / f"{job_center_name}.yml",
+        list(MarketplaceVersions),
+        pack_supported_modules=[],
+    )
+    return JobCenter.from_orm(parser)
 
 
 def create_connector_object(

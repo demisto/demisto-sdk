@@ -2,12 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from demisto_sdk.commands.common.constants import MarketplaceVersions
+from demisto_sdk.commands.common.constants import JOB_CENTERS_DIR, MarketplaceVersions
 from demisto_sdk.commands.content_graph.parsers import (
     IntegrationParser,
     ModelingRuleParser,
     ScriptParser,
 )
+from demisto_sdk.commands.content_graph.parsers.job_center import JobCenterParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
 from demisto_sdk.commands.content_graph.strict_objects.layout_rule import (
     _StrictLayoutRule,
@@ -26,6 +27,7 @@ from demisto_sdk.commands.content_graph.tests.test_tools import load_yaml
 from demisto_sdk.commands.validate.tests.test_tools import (
     REPO,
     create_integration_object,
+    create_job_center_object,
     create_playbook_object,
     create_script_object,
 )
@@ -198,6 +200,40 @@ def test_SchemaValidator_prompt_config_invalid_model_tier(pack: Pack):
     # then
     assert len(results) == 1
     assert "modelTier" in results[0].message
+
+
+def test_SchemaValidator_job_center(pack: Pack):
+    """
+    Given:
+        - A valid JobCenter and a JobCenter missing the root `name`.
+    When:
+        - execute the SchemaValidator (ST110 validation) on both.
+    Then:
+        - Ensure only the item missing `name` fails due to "field required".
+    """
+    valid_item = create_job_center_object()
+    assert SchemaValidator().obtain_invalid_content_items([valid_item]) == []
+
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / "JobCenterNoName"
+    item_dir.mkdir(parents=True)
+    pack._create_yaml_based(
+        "JobCenterNoName",
+        item_dir,
+        {"id": "job-no-name", "jobType": "agent_to_entity", "fromversion": "8.15.0"},
+    )
+    job_center_parser = JobCenterParser(
+        item_dir / "JobCenterNoName.yml",
+        list(MarketplaceVersions),
+        pack_supported_modules=[],
+    )
+
+    results = SchemaValidator().obtain_invalid_content_items([job_center_parser])
+    assert len(results) == 1
+    assert (
+        results[0].message
+        == "Structure error (value_error.missing) in field name of JobCenterNoName.yml:"
+        " The field name is required but missing"
+    )
 
 
 def test_SchemaValidator_prompt_config_without_model_tier(pack: Pack):

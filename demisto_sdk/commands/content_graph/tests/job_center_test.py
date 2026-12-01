@@ -39,6 +39,9 @@ from demisto_sdk.commands.upload.exceptions import (
     NotIndivitudallyUploadableException,
 )
 from demisto_sdk.commands.validate.tools import should_skip_rn_check
+from demisto_sdk.commands.validate.validators.ST_validators.ST110_is_valid_scheme import (
+    SchemaValidator,
+)
 from TestSuite.repo import Repo
 
 JOB_CENTER_NAME = "CaseFollowup"
@@ -205,6 +208,65 @@ def test_job_center_strict_object_requires_root_id_and_name(repo: Repo):
         ("id",),
         ("name",),
     }
+
+
+@pytest.mark.parametrize(
+    "fromversion, expected",
+    [
+        pytest.param(None, "8.15.0", id="absent defaults to 8.15.0"),
+        pytest.param("8.16.0", "8.16.0", id="explicit value kept"),
+    ],
+)
+def test_job_center_parser_default_fromversion(repo: Repo, fromversion, expected):
+    """
+    Given:
+        - A Job Center item with no `fromversion`, or with an explicit one.
+    When:
+        - Parsing it.
+    Then:
+        - An absent fromversion defaults to 8.15.0, and an explicit value wins.
+    """
+    pack = repo.create_pack("JobCenterPack")
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / JOB_CENTER_NAME
+    item_dir.mkdir(parents=True)
+    yml = {k: v for k, v in JOB_CENTER_YML.items() if k != "fromversion"}
+    if fromversion is not None:
+        yml["fromversion"] = fromversion
+    pack._create_yaml_based(JOB_CENTER_NAME, item_dir, yml)
+
+    parser = JobCenterParser(
+        item_dir / f"{JOB_CENTER_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    )
+    assert parser.fromversion == expected
+    assert JobCenter.from_orm(parser).fromversion == expected
+
+
+def test_job_center_missing_name_reported_by_st110(repo: Repo):
+    """
+    Given:
+        - A Job Center item missing the root `name`.
+    When:
+        - Running the ST110 SchemaValidator on its parser (a model cannot be
+          built without `name`, like the other ST110 missing-field tests).
+    Then:
+        - Exactly one "field required" result is returned for `name`.
+    """
+    pack = repo.create_pack("JobCenterPack")
+    item_dir = Path(pack.path) / JOB_CENTERS_DIR / JOB_CENTER_NAME
+    item_dir.mkdir(parents=True)
+    yml = {k: v for k, v in JOB_CENTER_YML.items() if k != "name"}
+    pack._create_yaml_based(JOB_CENTER_NAME, item_dir, yml)
+
+    parser = JobCenterParser(
+        item_dir / f"{JOB_CENTER_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    )
+    results = SchemaValidator().obtain_invalid_content_items([parser])
+    assert len(results) == 1
+    assert (
+        results[0].message
+        == f"Structure error (value_error.missing) in field name of {JOB_CENTER_NAME}.yml:"
+        " The field name is required but missing"
+    )
 
 
 def test_job_center_upload_constants():

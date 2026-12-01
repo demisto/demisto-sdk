@@ -27,6 +27,7 @@ from demisto_sdk.commands.validate.tests.test_tools import (
     create_indicator_field_object,
     create_indicator_type_object,
     create_integration_object,
+    create_job_center_object,
     create_job_object,
     create_layout_object,
     create_list_object,
@@ -350,6 +351,28 @@ def test_CliNameMatchIdValidator_fix(content_item, expected_name, expected_fix_m
     assert content_item.cli_name == expected_name
 
 
+def test_IsFromVersionSufficientAllItemsValidator_job_center():
+    """
+    Given
+        - A JobCenter with fromversion 8.15.0 and one with fromversion 8.12.0.
+    When
+        - Calling the IsFromVersionSufficientAllItemsValidator obtain_invalid_content_items function.
+    Then
+        - No KeyError is raised, the 8.15.0 item passes and the 8.12.0 item fails.
+    """
+    valid_item = create_job_center_object()
+    invalid_item = create_job_center_object(["fromversion"], ["8.12.0"])
+
+    validator = IsFromVersionSufficientAllItemsValidator()
+    assert validator.obtain_invalid_content_items([valid_item]) == []
+    results = validator.obtain_invalid_content_items([invalid_item])
+    assert len(results) == 1
+    assert (
+        results[0].message
+        == "The JobCenter from version field is either missing or insufficient, need at least 8.15.0, current is 8.12.0."
+    )
+
+
 @pytest.mark.parametrize(
     "content_items, expected_number_of_failures, expected_msgs",
     [
@@ -378,6 +401,7 @@ def test_CliNameMatchIdValidator_fix(content_item, expected_name, expected_fix_m
                 create_correlation_rule_object(),
                 create_assets_modeling_rule_object(),
                 create_layout_object(),
+                create_job_center_object(),
             ],
             0,
             [],

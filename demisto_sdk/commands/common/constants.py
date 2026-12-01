@@ -2094,6 +2094,13 @@ XSIAM_AND_AGENTIX_MODULES: set = {
     PlatformSupportedModules.AGENTIX.value,
 }
 
+# The 'xsiam', 'agentix' and 'xti' modules.
+XSIAM_AGENTIX_AND_XTI_MODULES: set = {
+    PlatformSupportedModules.XSIAM.value,
+    PlatformSupportedModules.AGENTIX.value,
+    PlatformSupportedModules.XTI.value,
+}
+
 # The 'xsiam' module only.
 XSIAM_ONLY_MODULES: set = {PlatformSupportedModules.XSIAM.value}
 

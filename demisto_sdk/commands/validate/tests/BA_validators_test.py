@@ -4032,6 +4032,21 @@ def _platform_item(create_func, supported_modules):
             id="incident_field_with_disallowed_module_invalid",
         ),
         pytest.param(
+            [_platform_item(create_indicator_type_object, ["xsiam", "agentix", "xti"])],
+            0,
+            id="indicator_type_with_xti_valid",
+        ),
+        pytest.param(
+            [_platform_item(create_indicator_type_object, ["xsiam", "edr"])],
+            1,
+            id="indicator_type_with_disallowed_module_invalid",
+        ),
+        pytest.param(
+            [_platform_item(create_incident_field_object, ["xsiam", "xti"])],
+            1,
+            id="incident_field_with_xti_invalid",
+        ),
+        pytest.param(
             [_platform_item(create_modeling_rule_object, ["xsiam"])],
             0,
             id="modeling_rule_xsiam_only_valid",
@@ -4061,9 +4076,12 @@ def test_InvalidSupportedModulesValidator_obtain_invalid_content_items(
         - Case 1: Integration allows every module - valid.
         - Case 2: IncidentField with xsiam + agentix (its allowed set) - valid.
         - Case 3: IncidentField with edr (not in its allowed set) - invalid.
-        - Case 4: ModelingRule with xsiam only (its allowed set) - valid.
-        - Case 5: ModelingRule with agentix (not allowed) - invalid.
-        - Case 6: Mixed - one valid, two invalid.
+        - Case 4: IndicatorType with xsiam + agentix + xti (its allowed set) - valid.
+        - Case 5: IndicatorType with edr (not in its allowed set) - invalid.
+        - Case 6: IncidentField with xti (allowed for indicator types only) - invalid.
+        - Case 7: ModelingRule with xsiam only (its allowed set) - valid.
+        - Case 8: ModelingRule with agentix (not allowed) - invalid.
+        - Case 9: Mixed - one valid, two invalid.
     When
     - Calling the InvalidSupportedModulesValidator obtain_invalid_content_items function.
     Then

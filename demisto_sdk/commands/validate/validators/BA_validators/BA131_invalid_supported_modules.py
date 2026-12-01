@@ -4,6 +4,7 @@ from typing import Dict, Iterable, List, Set, Union
 
 from demisto_sdk.commands.common.constants import (
     ALL_SUPPORTED_MODULES,
+    XSIAM_AGENTIX_AND_XTI_MODULES,
     XSIAM_AND_AGENTIX_MODULES,
     XSIAM_ONLY_MODULES,
 )
@@ -90,7 +91,7 @@ ALLOWED_MODULES_BY_TYPE: Dict[type, Set[str]] = {
     IncidentField: XSIAM_AND_AGENTIX_MODULES,
     IncidentType: XSIAM_AND_AGENTIX_MODULES,
     IndicatorField: XSIAM_AND_AGENTIX_MODULES,
-    IndicatorType: XSIAM_AND_AGENTIX_MODULES,
+    IndicatorType: XSIAM_AGENTIX_AND_XTI_MODULES,
     Job: XSIAM_AND_AGENTIX_MODULES,
     Mapper: XSIAM_AND_AGENTIX_MODULES,
     CaseField: XSIAM_AND_AGENTIX_MODULES,

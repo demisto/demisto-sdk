@@ -90,6 +90,11 @@ def test_job_center_content_type_naming():
     assert ContentType.JOB_CENTER.as_folder == JOB_CENTERS_DIR
     assert ContentType.JOB_CENTER.server_name == "jobcenter"
     assert ContentType.JOB_CENTER.metadata_name == "jobcenter"
+    assert ContentType.JOB_CENTER.as_rn_header == "Job Centers"
+    assert (
+        ContentType.convert_header_to_content_type("Job Centers")
+        == ContentType.JOB_CENTER
+    )
     assert (
         ContentType.convert_header_to_content_type(ContentType.JOB_CENTER.as_rn_header)
         == ContentType.JOB_CENTER

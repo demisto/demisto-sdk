@@ -6,9 +6,10 @@ import pytest
 
 from demisto_sdk.commands.common.constants import (
     AGENTIX_FLOW_ARTIFACT_KEY,
+    FileType,
     MarketplaceVersions,
 )
-from demisto_sdk.commands.common.tools import get_file
+from demisto_sdk.commands.common.tools import find_type, get_file
 from demisto_sdk.commands.content_graph.objects import base_content, content_item
 from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.parsers.agentix_flow import (
@@ -88,6 +89,44 @@ def test_agentix_flow_to_dict_has_only_neo4j_compatible_values(pack: Pack):
         k: v for k, v in node.items() if k != "path" and not _is_neo4j_property_value(v)
     }
     assert not non_primitive
+
+
+def test_agentix_flow_parser_minimal_yml(pack: Pack):
+    """
+    Given:
+        - A minimal AgentixFlow yml (id, version, name, description) plus an
+          unknown extra field.
+    When:
+        - Parsing it.
+    Then:
+        - ``object_id`` and ``display_name`` are populated, and the unknown
+          field does not produce structure errors.
+    """
+    flow = pack.create_agentix_flow(
+        FLOW_NAME, {**FLOW_DATA, "someFutureField": {"nested": True}}
+    )
+    parser = AgentixFlowParser(
+        Path(flow.path), list(MarketplaceVersions), pack_supported_modules=[]
+    )
+
+    assert parser.object_id == FLOW_DATA["id"]
+    assert parser.display_name == FLOW_DATA["name"]
+    assert parser.description == FLOW_DATA["description"]
+    assert not parser.structure_errors
+
+
+def test_find_type_agentix_flow(pack: Pack):
+    """
+    Given:
+        - An AgentixFlow yml under ``AgentixFlows/<F>/``.
+    When:
+        - Calling ``find_type``.
+    Then:
+        - ``FileType.AGENTIX_FLOW`` is returned.
+    """
+    flow = pack.create_agentix_flow(FLOW_NAME, FLOW_DATA)
+
+    assert find_type(str(flow.path)) == FileType.AGENTIX_FLOW
 
 
 def test_agentix_flow_folder_with_src_parses_the_yml(pack: Pack):

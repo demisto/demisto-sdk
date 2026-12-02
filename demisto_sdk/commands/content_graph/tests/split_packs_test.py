@@ -3585,17 +3585,30 @@ class TestResolveOriginalPackIds:
         mocker.patch.object(tools, "get_content_path", return_value=Path(repo.path))
 
     @classmethod
-    def _make_pack(cls, repo, name: str, managed: bool = False, manual_value: Optional[str] = None):
+    def _make_pack(
+        cls,
+        repo,
+        name: str,
+        managed: bool = False,
+        manual_value: Optional[str] = None,
+        managed_platform: Optional[bool] = None,
+    ):
         """A real ``Pack`` model holding one modeling rule and one parsing rule with fixed (shared) ids."""
         from demisto_sdk.commands.content_graph.common import ORIGINAL_PACK_ID_KEY
         from demisto_sdk.commands.content_graph.objects.pack import Pack
         from demisto_sdk.commands.content_graph.parsers.pack import PackParser
 
         manual = {ORIGINAL_PACK_ID_KEY: manual_value} if manual_value else {}
+        platform_override = {} if managed_platform is None else {"managed:platform": managed_platform}
         pack = repo.create_pack(name)
         # A managed pack must declare a ``source`` to be dumped (PA137).
         pack.pack_metadata.update(
-            {"managed": managed, "source": "standard_connector" if managed else "", "marketplaces": ["platform"]}
+            {
+                "managed": managed,
+                "source": "standard_connector" if managed or managed_platform else "",
+                "marketplaces": ["platform"],
+                **platform_override,
+            }
         )
         common = {"fromversion": "6.8.0", "rules": "", **manual}
         pack.create_modeling_rule(
@@ -3716,4 +3729,32 @@ class TestResolveOriginalPackIds:
 
         assert [rule.original_pack_id for rule in self._rules(standard_connector)] == ["VendorPack", "VendorPack"]
         assert all(rule.original_pack_id is None for rule in self._rules(twin)), "rules shared with a twin must stay untouched"
+        mock_logger.warning.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "vendor_managed, vendor_managed_platform, copy_managed, copy_managed_platform",
+        [
+            pytest.param(False, None, False, True, id="copy-managed-only-for-platform"),
+            pytest.param(True, False, True, None, id="vendor-unmanaged-for-platform"),
+        ],
+    )
+    def test_platform_managed_override_is_respected(
+        self,
+        mocker,
+        repo,
+        vendor_managed: bool,
+        vendor_managed_platform: Optional[bool],
+        copy_managed: bool,
+        copy_managed_platform: Optional[bool],
+    ):
+        """Managed status is resolved for the platform marketplace: ``managed:platform`` wins over ``managed``."""
+        vendor = self._make_pack(repo, "VendorPack", managed=vendor_managed, managed_platform=vendor_managed_platform)
+        standard_connector = self._make_pack(
+            repo, "StandardConnector", managed=copy_managed, managed_platform=copy_managed_platform
+        )
+
+        mock_logger = self._resolve(mocker, [vendor, standard_connector])
+
+        assert [rule.original_pack_id for rule in self._rules(standard_connector)] == ["VendorPack", "VendorPack"]
+        assert all(rule.original_pack_id is None for rule in self._rules(vendor)), "the vendor pack is never a target"
         mock_logger.warning.assert_not_called()

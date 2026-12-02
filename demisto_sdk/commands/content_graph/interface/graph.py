@@ -30,6 +30,13 @@ class DeprecatedItemUsage(NamedTuple):
     content_items_using_deprecated: List[BaseNode]
 
 
+class RuleDuplicatesWithPacks(NamedTuple):
+    item: BaseNode
+    item_pack: BaseNode
+    duplicates: List[Tuple[BaseNode, BaseNode]]  # (duplicate item, its non-derived pack)
+    manual_target_pack: Optional[BaseNode]
+
+
 class ContentGraphInterface(ABC):
     repo_path = CONTENT_PATH  # type: ignore
     METADATA_FILE_NAME = "metadata.json"
@@ -215,6 +222,15 @@ class ContentGraphInterface(ABC):
         self, file_paths: List[str]
     ) -> List[Tuple[BaseNode, List[BaseNode]]]:
         pass
+
+    @abstractmethod
+    def get_rule_duplicates_with_packs(
+        self,
+        content_types: List[ContentType],
+        file_paths: List[str],
+        pack_paths: List[str],
+        validate_all: bool,
+    ) -> List[RuleDuplicatesWithPacks]: ...
 
     @abstractmethod
     def clean_graph(self): ...

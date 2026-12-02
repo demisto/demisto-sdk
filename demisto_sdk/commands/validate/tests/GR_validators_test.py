@@ -6,14 +6,24 @@ import pytest
 from pytest_mock import MockerFixture
 
 from demisto_sdk.commands.common.constants import GitStatuses, MarketplaceVersions
+from demisto_sdk.commands.common.regional_rules import RegionalRules
+from demisto_sdk.commands.common.tools import get_relative_path_from_packs_dir
 from demisto_sdk.commands.content_graph.common import ContentType, RelationshipType
 from demisto_sdk.commands.content_graph.objects.base_content import UnknownContent
 from demisto_sdk.commands.content_graph.objects.conf_json import ConfJSON
 from demisto_sdk.commands.content_graph.objects.pack import Pack
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.relationship import RelationshipData
+from demisto_sdk.commands.validate.standard_connector_rules import (
+    StandardConnectorFinding,
+    StandardConnectorReport,
+    StandardConnectorRuleChecker,
+)
 from demisto_sdk.commands.validate.tests.test_tools import (
+    REPO,
     create_agentix_action_object,
+    create_modeling_rule_object,
+    create_pack_object,
     create_playbook_object,
 )
 from demisto_sdk.commands.validate.validators.base_validator import BaseValidator
@@ -95,7 +105,20 @@ from demisto_sdk.commands.validate.validators.GR_validators.GR114_is_non_mandato
 from demisto_sdk.commands.validate.validators.GR_validators.GR115_action_name_changed_requires_skill_rn_list_files import (
     IsActionNameChangedRequiresSkillRNValidatorListFiles,
 )
+from demisto_sdk.commands.validate.validators.GR_validators.GR119_standard_connector_rule_original_all_files import (
+    StandardConnectorRuleOriginalValidatorAllFiles,
+)
+from demisto_sdk.commands.validate.validators.GR_validators.GR119_standard_connector_rule_original_list_files import (
+    StandardConnectorRuleOriginalValidatorListFiles,
+)
+from demisto_sdk.commands.validate.validators.GR_validators.GR120_standard_connector_rule_matches_original_all_files import (
+    StandardConnectorRuleMatchesOriginalValidatorAllFiles,
+)
+from demisto_sdk.commands.validate.validators.GR_validators.GR120_standard_connector_rule_matches_original_list_files import (
+    StandardConnectorRuleMatchesOriginalValidatorListFiles,
+)
 from TestSuite.repo import Repo
+from TestSuite.test_tools import ChangeCWD
 
 MP_XSOAR = [MarketplaceVersions.XSOAR.value]
 MP_V2 = [MarketplaceVersions.MarketplaceV2.value]
@@ -4006,3 +4029,199 @@ def test_GR116_unparseable_action_path_falls_back_to_name_description(mocker):
     # the agent's own fields are still present
     assert "Agent 1" in fragments and "agent desc" in fragments
     assert "agent instructions" in fragments
+
+
+def _standard_connector_rule(pack_id: str):
+    """A modeling rule object attributed to a pack with the given ID."""
+    with ChangeCWD(REPO.path):
+        pack = create_pack_object(name=pack_id)
+        rule = create_modeling_rule_object()
+    rule.pack = pack
+    return rule, pack
+
+
+def _mock_standard_connector_check(mocker: MockerFixture, report: StandardConnectorReport):
+    mocker.patch.object(RegionalRules, "from_path", return_value=None)
+    return mocker.patch.object(
+        StandardConnectorRuleChecker, "check", return_value=report
+    )
+
+
+def test_StandardConnectorRuleOriginalValidatorAllFiles_maps_original_findings(
+    mocker: MockerFixture,
+):
+    """
+    Given
+    - A checker report with one original finding (GR119) and one match finding (GR120).
+    When
+    - Running the GR119 all-files validator.
+    Then
+    - Ensure the checker runs over all files, and only the original finding is reported, attributed to its item,
+      with the content type, ID and pack ID in the message.
+    """
+    rule, pack = _standard_connector_rule("CopyPack")
+    report = StandardConnectorReport(
+        original_findings=[StandardConnectorFinding(rule, "original reason.")],
+        match_findings=[StandardConnectorFinding(rule, "match reason.")],
+        valid_pair_ids=set(),
+    )
+    check = _mock_standard_connector_check(mocker, report)
+    mocker.patch.object(
+        StandardConnectorRuleOriginalValidatorAllFiles, "graph", new=MagicMock()
+    )
+
+    results = StandardConnectorRuleOriginalValidatorAllFiles().obtain_invalid_content_items(
+        []
+    )
+
+    check.assert_called_once_with([], [], True)
+    assert len(results) == 1
+    assert results[0].content_object.path == rule.path
+    assert (
+        results[0].message
+        == f"ModelingRule '{rule.object_id}' in pack '{pack.object_id}': original reason."
+    )
+
+
+def test_StandardConnectorRuleMatchesOriginalValidatorListFiles_maps_match_findings(
+    mocker: MockerFixture,
+):
+    """
+    Given
+    - A changed modeling rule and a changed pack, and a checker report with one original and one match finding.
+    When
+    - Running the GR120 list-files validator.
+    Then
+    - Ensure the checker gets the rule file path and the pack directory prefix, and only the match finding is
+      reported.
+    """
+    rule, pack = _standard_connector_rule("CopyPack")
+    report = StandardConnectorReport(
+        original_findings=[StandardConnectorFinding(rule, "original reason.")],
+        match_findings=[StandardConnectorFinding(rule, "match reason.")],
+        valid_pair_ids=set(),
+    )
+    check = _mock_standard_connector_check(mocker, report)
+    mocker.patch.object(
+        StandardConnectorRuleMatchesOriginalValidatorListFiles, "graph", new=MagicMock()
+    )
+
+    results = StandardConnectorRuleMatchesOriginalValidatorListFiles().obtain_invalid_content_items(
+        [rule, pack]
+    )
+
+    check.assert_called_once_with(
+        [get_relative_path_from_packs_dir(str(rule.path))],
+        [f"{get_relative_path_from_packs_dir(str(pack.path)).rstrip('/')}/"],
+        False,
+    )
+    assert [result.message for result in results] == [
+        f"ModelingRule '{rule.object_id}' in pack '{pack.object_id}': match reason."
+    ]
+
+
+def _rule_yml(rule_id: str, name: str, rules_key: str, **extra) -> dict:
+    return {
+        "id": rule_id,
+        "name": name,
+        "fromversion": "8.4.0",
+        "tags": "tag",
+        "rules": "",
+        rules_key: "",
+        **extra,
+    }
+
+
+@pytest.fixture
+def standard_connector_graph_repo(graph_repo: Repo) -> Repo:
+    """
+    - VendorA (original): modeling rule SharedMR and parsing rule SharedPR.
+    - VendorAStandardConnector (copy of VendorA): SharedMR matches its original, SharedPR has a different name.
+    - OtherStandardConnector (copy): OtherMR with a manual original_pack_id that points to a managed pack.
+    """
+    vendor = graph_repo.create_pack("VendorA")
+    vendor.set_data(marketplaces=[MarketplaceVersions.MarketplaceV2.value, MarketplaceVersions.PLATFORM.value])
+    vendor.create_modeling_rule("SharedMR", yml=_rule_yml("SharedMR", "Shared MR", "schema"))
+    vendor.create_parsing_rule("SharedPR", yml=_rule_yml("SharedPR", "Shared PR", "samples"))
+
+    copy = graph_repo.create_pack("VendorAStandardConnector")
+    copy.set_data(managed=True, source="standard_connector", marketplaces=[MarketplaceVersions.PLATFORM.value])
+    copy.create_modeling_rule("SharedMR", yml=_rule_yml("SharedMR", "Shared MR", "schema"))
+    copy.create_parsing_rule("SharedPR", yml=_rule_yml("SharedPR", "Renamed PR", "samples"))
+
+    other = graph_repo.create_pack("OtherStandardConnector")
+    other.set_data(managed=True, source="standard_connector", marketplaces=[MarketplaceVersions.PLATFORM.value])
+    other.create_modeling_rule(
+        "OtherMR",
+        yml=_rule_yml("OtherMR", "Other MR", "schema", original_pack_id="VendorAStandardConnector"),
+    )
+    return graph_repo
+
+
+def test_standard_connector_rules_end_to_end(standard_connector_graph_repo: Repo):
+    """
+    Given
+    - A content graph with a valid original/copy modeling rule pair, a copy parsing rule whose name differs from its
+      original, and a copy whose manual original_pack_id points to a managed pack.
+    When
+    - Running GR105, GR119 and GR120 in all-files mode, and GR119 / GR120 in list-files mode.
+    Then
+    - Ensure the valid modeling rule pair is reported by none of them (GR105 exempts it).
+    - Ensure the parsing rule name mismatch is reported by GR120 (on both files in all-files mode, and on the
+      changed original in list-files mode), and stays reported by GR105.
+    - Ensure the manual original_pack_id that points to a managed pack is reported by GR119, also when only its
+      pack changed.
+    """
+    repo = standard_connector_graph_repo
+    graph_interface = repo.create_graph()
+    BaseValidator.graph_interface = graph_interface
+    vendor, copy, other = repo.packs
+    # Graph models carry repo-relative paths, and the checker reads the rule YAML, as validate does from the repo root.
+    with ChangeCWD(repo.path):
+        _assert_standard_connector_results(graph_interface, vendor, copy, other)
+
+
+def _assert_standard_connector_results(graph_interface, vendor, copy, other) -> None:
+    gr105_results = DuplicateContentIdValidatorAllFiles().obtain_invalid_content_items([])
+    assert {result.content_object.object_id for result in gr105_results} == {"SharedPR"}
+    assert len(gr105_results) == 2
+
+    gr119_results = StandardConnectorRuleOriginalValidatorAllFiles().obtain_invalid_content_items([])
+    assert [result.content_object.object_id for result in gr119_results] == ["OtherMR"]
+    assert (
+        "original_pack_id 'VendorAStandardConnector' points to a managed or derived pack"
+        in gr119_results[0].message
+    )
+
+    gr120_results = StandardConnectorRuleMatchesOriginalValidatorAllFiles().obtain_invalid_content_items([])
+    assert {
+        get_relative_path_from_packs_dir(str(result.content_object.path)) for result in gr120_results
+    } == {
+        "Packs/VendorA/ParsingRules/SharedPR/SharedPR.yml",
+        "Packs/VendorAStandardConnector/ParsingRules/SharedPR/SharedPR.yml",
+    }
+    assert all(
+        "the copy's name is 'Renamed PR' but the original's name is 'Shared PR'" in result.message
+        for result in gr120_results
+    )
+
+    changed_vendor_rule = vendor.parsing_rules[0].get_graph_object(graph_interface)
+    gr120_list_results = StandardConnectorRuleMatchesOriginalValidatorListFiles().obtain_invalid_content_items(
+        [changed_vendor_rule]
+    )
+    assert [result.content_object.path for result in gr120_list_results] == [changed_vendor_rule.path]
+    assert "its Standard Connector copy in pack 'VendorAStandardConnector'" in gr120_list_results[0].message
+
+    changed_other_pack = other.get_graph_object(graph_interface)
+    gr119_list_results = StandardConnectorRuleOriginalValidatorListFiles().obtain_invalid_content_items(
+        [changed_other_pack]
+    )
+    assert [result.content_object.object_id for result in gr119_list_results] == ["OtherMR"]
+
+    unchanged_copy_rule = copy.modeling_rules[0].get_graph_object(graph_interface)
+    assert (
+        StandardConnectorRuleMatchesOriginalValidatorListFiles().obtain_invalid_content_items(
+            [unchanged_copy_rule]
+        )
+        == []
+    )

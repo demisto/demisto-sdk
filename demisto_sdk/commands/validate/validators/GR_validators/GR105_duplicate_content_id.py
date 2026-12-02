@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC
-from typing import FrozenSet, Iterable, List, Optional, Set, Tuple, Union
+from typing import FrozenSet, Iterable, List, Optional, Set, Tuple, Union, cast
 
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.regional_rules import (
@@ -19,6 +19,7 @@ from demisto_sdk.commands.content_graph.objects import (
     AgentixSkill,
 )
 from demisto_sdk.commands.content_graph.objects.case_field import CaseField
+from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
 from demisto_sdk.commands.content_graph.objects.case_layout import CaseLayout
 from demisto_sdk.commands.content_graph.objects.case_layout_rule import CaseLayoutRule
 from demisto_sdk.commands.content_graph.objects.classifier import Classifier
@@ -52,6 +53,15 @@ from demisto_sdk.commands.content_graph.objects.widget import Widget
 from demisto_sdk.commands.content_graph.objects.wizard import Wizard
 from demisto_sdk.commands.content_graph.objects.xsiam_dashboard import XSIAMDashboard
 from demisto_sdk.commands.content_graph.objects.xsiam_report import XSIAMReport
+from demisto_sdk.commands.content_graph.standard_connector import (
+    STANDARD_CONNECTOR_RULE_TYPES,
+)
+from demisto_sdk.commands.validate.standard_connector_rules import (
+    StandardConnectorRuleChecker,
+    get_pair_id,
+    split_rule_check_paths,
+)
+from demisto_sdk.commands.validate.tools import get_colliding_regions
 from demisto_sdk.commands.validate.validators.base_validator import (
     BaseValidator,
     ValidationResult,
@@ -114,14 +124,13 @@ class DuplicateContentIdValidator(BaseValidator[ContentTypes], ABC):
     def obtain_invalid_content_items_using_graph(
         self, content_items: Iterable[ContentTypes], validate_all_files: bool
     ) -> List[ValidationResult]:
-        paths_of_content_items_to_validate = (
-            []
-            if validate_all_files
-            else [
-                get_relative_path_from_packs_dir(str(content_item.path))
-                for content_item in content_items
-            ]
+        items_to_validate: List[ContentTypes] = (
+            [] if validate_all_files else list(content_items)
         )
+        paths_of_content_items_to_validate = [
+            get_relative_path_from_packs_dir(str(content_item.path))
+            for content_item in items_to_validate
+        ]
 
         # The graph returns every pair sharing a content type and an ID. That
         # is no longer sufficient grounds to fail: a repeated ID is legal as
@@ -136,31 +145,62 @@ class DuplicateContentIdValidator(BaseValidator[ContentTypes], ABC):
                 "handling is disabled, every duplicate ID will be reported."
             )
 
-        results = []
-        for content_item, duplicates in self.graph.validate_duplicate_ids(
+        colliding_pairs: List[Tuple[ContentTypes, ContentTypes, Set[str]]] = []
+        for graph_item, graph_duplicates in self.graph.validate_duplicate_ids(
             paths_of_content_items_to_validate
         ):
-            for duplicate in duplicates:
+            content_item = cast(ContentTypes, graph_item)
+            for duplicate in cast(List[ContentTypes], graph_duplicates):
                 colliding_regions = self._colliding_regions(
                     content_item, duplicate, rules
                 )
-                if colliding_regions is None:
-                    continue
-                results.append(
-                    ValidationResult(
-                        validator=self,
-                        message=self.error_message.format(
-                            content_item.object_id,
-                            get_relative_path_from_packs_dir(str(duplicate.path)),
-                            self._region_clause(colliding_regions),
-                            self._explain(
-                                content_item, duplicate, colliding_regions, rules
-                            ),
-                        ),
-                        content_object=content_item,  # type: ignore[arg-type]
+                if colliding_regions is not None:
+                    colliding_pairs.append(
+                        (content_item, duplicate, colliding_regions)
                     )
-                )
-        return results
+
+        # Standard Connector exemption: applied after the region filter, and
+        # only to rule pairs that pass every Standard Connector check.
+        valid_pair_ids = self._get_standard_connector_valid_pair_ids(
+            colliding_pairs, items_to_validate, validate_all_files, rules
+        )
+        return [
+            ValidationResult(
+                validator=self,
+                message=self.error_message.format(
+                    content_item.object_id,
+                    get_relative_path_from_packs_dir(str(duplicate.path)),
+                    self._region_clause(colliding_regions),
+                    self._explain(content_item, duplicate, colliding_regions, rules),
+                ),
+                content_object=content_item,  # type: ignore[arg-type]
+            )
+            for content_item, duplicate, colliding_regions in colliding_pairs
+            if get_pair_id(content_item, duplicate) not in valid_pair_ids
+        ]
+
+    def _get_standard_connector_valid_pair_ids(
+        self,
+        colliding_pairs: List[Tuple[ContentTypes, ContentTypes, Set[str]]],
+        content_items: List[ContentTypes],
+        validate_all_files: bool,
+        rules: Optional[RegionalRules],
+    ) -> Set[FrozenSet[str]]:
+        """The rule pairs exempt from GR105: a valid original/Standard Connector copy pair.
+
+        The checker (and its graph query) runs only when a reported pair is a
+        Modeling/Parsing Rule pair, so other content types are unaffected.
+        """
+        if not any(
+            content_item.content_type in STANDARD_CONNECTOR_RULE_TYPES
+            for content_item, _, _ in colliding_pairs
+        ):
+            return set()
+        rule_paths, _ = split_rule_check_paths(content_items)
+        report = StandardConnectorRuleChecker(self.graph, rules).check(
+            rule_paths, [], validate_all_files
+        )
+        return report.valid_pair_ids
 
     def _colliding_regions(
         self,
@@ -173,23 +213,9 @@ class DuplicateContentIdValidator(BaseValidator[ContentTypes], ABC):
         `None` means the pair is legal; an empty set means they collide but the
         regions could not be named.
         """
-        if rules is None:
-            # Without the rules file, features cannot be mapped to regions, so
-            # non-overlap can never be proven. Fall back to the original,
-            # region-unaware behaviour of reporting every duplicate.
-            return set()
-
-        features_a = get_content_item_supported_features(content_item)
-        features_b = get_content_item_supported_features(duplicate)
-
-        regions_a = rules.regions_for_features(features_a)
-        regions_b = rules.regions_for_features(features_b)
-        if not regions_a or not regions_b:
-            # Neither side maps to a known region (no region blocks declared, or
-            # the features are unknown), so we cannot prove they never overlap.
-            # Report, as the pre-region-aware validator always did.
-            return set()
-        return (regions_a & regions_b) or None
+        return get_colliding_regions(
+            cast(ContentItem, content_item), cast(ContentItem, duplicate), rules
+        )
 
     @staticmethod
     def _region_clause(colliding_regions: Set[str]) -> str:

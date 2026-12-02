@@ -17,6 +17,7 @@ from demisto_sdk.commands.content_graph.objects.pack_content_items import (
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.test_playbook import TestPlaybook
 from demisto_sdk.commands.validate.tests.test_tools import (
+    create_modeling_rule_object,
     create_pack_object,
 )
 from demisto_sdk.commands.validate.validators.MC_validators.MC101_managed_pack_has_deployment_json import (
@@ -25,6 +26,9 @@ from demisto_sdk.commands.validate.validators.MC_validators.MC101_managed_pack_h
 )
 from demisto_sdk.commands.validate.validators.MC_validators.MC102_no_loose_item_added_to_tightly_coupled_pack import (
     NoLooseItemAddedToTightlyCoupledPackValidator,
+)
+from demisto_sdk.commands.validate.validators.MC_validators.MC103_manual_original_pack_id import (
+    ManualOriginalPackIdValidator,
 )
 
 
@@ -274,3 +278,46 @@ def test_MC102_added_test_playbook_is_ignored():
     assert not NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
         [added_test_playbook]
     )
+
+
+OWN_PACK = "<own pack>"  # Placeholder for the rule's own pack ID, resolved inside the test.
+
+
+@pytest.mark.parametrize(
+    "original_pack_id, managed, expected_reason",
+    [
+        pytest.param("VendorPack", True, None, id="valid-manual-value"),
+        pytest.param(None, False, None, id="no-original-pack-id"),
+        pytest.param("", True, "the value is empty", id="empty-value"),
+        pytest.param("VendorPack", False, "it is allowed only in a managed (Standard Connector) pack", id="not-managed"),
+        pytest.param(OWN_PACK, True, "it must not point to the item's own pack", id="own-pack-id"),
+    ],
+)
+def test_ManualOriginalPackIdValidator(
+    original_pack_id: str | None, managed: bool, expected_reason: str | None
+):
+    """
+    Given:
+        - A Modeling Rule with or without an original_pack_id key, in a managed or non-managed pack.
+
+    When:
+        - Running ManualOriginalPackIdValidator.obtain_invalid_content_items.
+
+    Then:
+        - No result for a valid manual value in a managed pack, or when the key is absent.
+        - One result with the matching reason otherwise.
+    """
+    pack = create_pack_object(paths=["managed"], values=[managed])
+    value = pack.object_id if original_pack_id == OWN_PACK else original_pack_id
+    paths, values = (["original_pack_id"], [value]) if original_pack_id is not None else (None, None)
+    modeling_rule = create_modeling_rule_object(paths=paths, values=values)
+    modeling_rule.pack = pack
+
+    results = ManualOriginalPackIdValidator().obtain_invalid_content_items([modeling_rule])
+
+    if expected_reason is None:
+        assert not results
+        return
+    assert len(results) == 1
+    assert results[0].message.startswith("The original_pack_id key in ")
+    assert expected_reason in results[0].message

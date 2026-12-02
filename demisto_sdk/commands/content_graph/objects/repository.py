@@ -23,13 +23,17 @@ from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRul
 from demisto_sdk.commands.content_graph.objects.pack import Pack
 from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
 from demisto_sdk.commands.content_graph.parsers.repository import RepositoryParser
+from demisto_sdk.commands.content_graph.standard_connector import (
+    STANDARD_CONNECTOR_RULE_TYPES,
+    OriginalPackFailure,
+    is_copy_pack,
+    resolve_effective_original_pack,
+)
 
 json = JSON_Handler()
 
 USE_MULTIPROCESSING = False  # toggle this for better debugging
 
-# Content types that get a generated ``original_pack_id`` when duplicated by a managed pack.
-ORIGINAL_PACK_ID_CONTENT_TYPES = (ContentType.MODELING_RULE, ContentType.PARSING_RULE)
 OriginalPackIdRule = Union[ModelingRule, ParsingRule]
 RuleIndex = Dict[Tuple[ContentType, str], List[Tuple[OriginalPackIdRule, Pack]]]
 
@@ -196,7 +200,7 @@ class ContentDTO(BaseModel):
         packs_by_item = self._packs_by_rule_identity()
         index = self._non_derived_rule_index()
         for pack in self.packs:
-            if not pack.managed or getattr(pack, "is_derived", False):
+            if not is_copy_pack(pack):
                 continue
             for item in self._original_pack_id_rules(pack):
                 if item.original_pack_id or len(packs_by_item[id(item)]) > 1:
@@ -212,7 +216,7 @@ class ContentDTO(BaseModel):
             item
             for item in pack.content_items
             if isinstance(item, (ModelingRule, ParsingRule))
-            and item.content_type in ORIGINAL_PACK_ID_CONTENT_TYPES
+            and item.content_type in STANDARD_CONNECTOR_RULE_TYPES
         ]
 
     def _packs_by_rule_identity(self) -> Dict[int, Set[str]]:
@@ -244,32 +248,29 @@ class ContentDTO(BaseModel):
         same_id_entries: List[Tuple[OriginalPackIdRule, Pack]],
     ) -> None:
         """Sets ``item.original_pack_id`` when exactly one non-managed pack holds the same rule; otherwise leaves it unset."""
-        candidate_packs = {
-            other_pack.object_id: other_pack
+        candidate_packs = [
+            other_pack
             for other_item, other_pack in same_id_entries
             if other_item is not item and other_pack.object_id != pack.object_id
-        }
+        ]
+        resolution = resolve_effective_original_pack(pack, candidate_packs)
         item_description = (
             f"{item.content_type.value} '{item.object_id}' in managed pack '{pack.object_id}'"
         )
-        if not candidate_packs:
+        if resolution.failure == OriginalPackFailure.NO_CANDIDATE:
             logger.debug(
                 f"No original pack found for {item_description}, original_pack_id is not set"
             )
             return
-        non_managed_pack_ids = sorted(
-            pack_id
-            for pack_id, candidate_pack in candidate_packs.items()
-            if not candidate_pack.managed
-        )
-        if len(non_managed_pack_ids) != 1:
+        if resolution.original_pack_id is None:
             logger.warning(
                 f"Cannot resolve original_pack_id for {item_description}: expected exactly one non-managed pack "
-                f"among the candidate packs {sorted(candidate_packs)}, found {non_managed_pack_ids}. "
+                f"among the candidate packs {list(resolution.candidate_pack_ids)}, "
+                f"found {list(resolution.original_candidate_ids)}. "
                 f"Set original_pack_id manually in the item's YAML."
             )
             return
-        item.original_pack_id = non_managed_pack_ids[0]
+        item.original_pack_id = resolution.original_pack_id
         logger.debug(
             f"Set original_pack_id='{item.original_pack_id}' on {item_description}"
         )

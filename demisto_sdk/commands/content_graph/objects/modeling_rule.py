@@ -42,7 +42,7 @@ class ModelingRule(ContentItemXSIAM, content_type=ContentType.MODELING_RULE):  #
         if not kwargs.get("unify_only"):
             data = super().prepare_for_upload(current_marketplace)
         else:
-            data = self.data
+            data = self._data_without_build_flags()
         data = RuleUnifier.unify(self.path, data, current_marketplace)
         return data
 

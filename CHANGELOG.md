@@ -1,4 +1,18 @@
 # Changelog
+## 1.39.16 (2026-12-01)
+### Breaking
+* Removed support for the `forceUpdate` object (`breakingChangesNotesLoosely` and `breakingChangesNotesTightly`) in release notes config files (`ReleaseNotes/x_x_x.json`). Config files that contain `forceUpdate` now fail schema validation. [#5566](https://github.com/demisto/demisto-sdk/pull/5566)
+
+### Feature
+* Added support for the externally injected `is_content_private` (content items) and `is_content_private_only` (pack_metadata.json) flags. They are parsed into the content graph, accepted by schema validation, and always stripped from uploaded packs and created artifacts. As a side effect, legacy artifacts of files that carry these flags are re-serialized (formatting may change) instead of being copied as is. [#5567](https://github.com/demisto/demisto-sdk/pull/5567)
+* Added support for the `aiTaskName` and `content` fields in playbook AI tasks. The **validate** command no longer fails on them. [#5575](https://github.com/demisto/demisto-sdk/pull/5575)
+* Added the `--connectus-version` option (or the `DEMISTO_SDK_CONNECTUS_VERSION` environment variable) to the **validate** command. Validators that set `min_connectus_version` are skipped when the given Connectus version is lower (compared on major.minor). When no version is given, all validators run. [#5561](https://github.com/demisto/demisto-sdk/pull/5561)
+
+### Fix
+* Fixed an issue where the **format** command, **validate --fix** and the contribution flow removed the `aiTaskId`, `aiTaskName` and `content` fields from playbook AI tasks, and where the **format** command reported a schema error on tasks of type `aiTask`. [#5575](https://github.com/demisto/demisto-sdk/pull/5575)
+* Fixed an issue where the **prepare-content** command inlined the same API module more than once when it was also imported by another API module. [#5570](https://github.com/demisto/demisto-sdk/pull/5570)
+
+
 ## 1.39.15 (2026-11-15)
 ### Feature
 * Updated the **ST110** validation to ignore unknown top-level fields in AgentixAction, AgentixAgent, AgentixSkill and Knowledge content items instead of failing on them. [#5552](https://github.com/demisto/demisto-sdk/pull/5552)

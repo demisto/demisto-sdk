@@ -546,6 +546,39 @@ class TestStructureValidator:
         structure = StructureValidator(str(tmp_path / "integration-editid.yml"))
         assert structure.is_valid_scheme()
 
+    def test_playbook_with_ai_task(self, mocker, tmp_path):
+        """
+        Given:
+            - A playbook with an aiTask task carrying aiTaskId, aiTaskName and content.
+        When:
+            - Running the scheme validation.
+        Then:
+            - Ensure the playbook is valid.
+        """
+        mocker.patch.object(
+            StructureValidator, "get_file_type", return_value=FileType.PLAYBOOK
+        )
+        mocker.patch.object(
+            StructureValidator,
+            "scheme_of_file_by_path",
+            return_value=FileType.PLAYBOOK,
+        )
+        yml = get_file(VALID_PLAYBOOK_ID_PATH)
+        task = next(iter(yml["tasks"].values()))
+        task["type"] = "aiTask"
+        task["task"]["type"] = "aiTask"
+        task["task"].update(
+            {
+                "aiTaskId": "prompt-id",
+                "aiTaskName": "My Prompt",
+                "content": {"userprompt": "Summarize the alert"},
+            }
+        )
+        write_dict(tmp_path / "playbook-ai.yml", yml)
+
+        structure = StructureValidator(str(tmp_path / "playbook-ai.yml"))
+        assert structure.is_valid_scheme()
+
 
 class TestGetMatchingRegex:
     INPUTS = [

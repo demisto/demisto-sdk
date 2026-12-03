@@ -22,6 +22,7 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
     AgentixActionTest,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_job import AgentixJob
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.base_content import BaseContent
 from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
@@ -30,7 +31,6 @@ from demisto_sdk.commands.content_graph.objects.integration import (
     Integration,
     Parameter,
 )
-from demisto_sdk.commands.content_graph.objects.job_center import JobCenter
 from demisto_sdk.commands.content_graph.objects.knowledge import Knowledge
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.pack import Pack
@@ -366,7 +366,7 @@ def should_skip_rn_check(content_item: ContentItem) -> bool:
             AgentixAgent,
             AgentixSkill,
             Knowledge,
-            JobCenter,
+            AgentixJob,
         ),
     ) or (isinstance(content_item, Script) and content_item.is_llm):
         return True

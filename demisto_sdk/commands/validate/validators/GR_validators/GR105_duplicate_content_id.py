@@ -18,6 +18,7 @@ from demisto_sdk.commands.content_graph.objects import (
     AgentixAgent,
     AgentixSkill,
 )
+from demisto_sdk.commands.content_graph.objects.agentix_job import AgentixJob
 from demisto_sdk.commands.content_graph.objects.case_field import CaseField
 from demisto_sdk.commands.content_graph.objects.case_layout import CaseLayout
 from demisto_sdk.commands.content_graph.objects.case_layout_rule import CaseLayoutRule
@@ -36,7 +37,6 @@ from demisto_sdk.commands.content_graph.objects.indicator_field import Indicator
 from demisto_sdk.commands.content_graph.objects.indicator_type import IndicatorType
 from demisto_sdk.commands.content_graph.objects.integration import Integration
 from demisto_sdk.commands.content_graph.objects.job import Job
-from demisto_sdk.commands.content_graph.objects.job_center import JobCenter
 from demisto_sdk.commands.content_graph.objects.knowledge import Knowledge
 from demisto_sdk.commands.content_graph.objects.layout import Layout
 from demisto_sdk.commands.content_graph.objects.layout_rule import LayoutRule
@@ -94,7 +94,7 @@ ContentTypes = Union[
     AgentixAgent,
     AgentixSkill,
     Knowledge,
-    JobCenter,
+    AgentixJob,
 ]
 
 

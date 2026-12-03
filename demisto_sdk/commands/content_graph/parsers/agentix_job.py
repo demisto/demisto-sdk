@@ -12,12 +12,12 @@ from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.parsers.yaml_content_item import (
     YAMLContentItemParser,
 )
-from demisto_sdk.commands.content_graph.strict_objects.job_center import (
-    StrictJobCenter,
+from demisto_sdk.commands.content_graph.strict_objects.agentix_job import (
+    StrictAgentixJob,
 )
 
 
-class JobCenterParser(YAMLContentItemParser, content_type=ContentType.JOB_CENTER):
+class AgentixJobParser(YAMLContentItemParser, content_type=ContentType.AGENTIX_JOB):
     def __init__(
         self,
         path: Path,
@@ -52,12 +52,11 @@ class JobCenterParser(YAMLContentItemParser, content_type=ContentType.JOB_CENTER
 
     @property
     def fromversion(self) -> str:
+        """Returns the item's fromversion, defaulting to the Agentix Job minimum
+        when the key is missing, null or empty."""
         return str(
-            get_value(
-                self.yml_data,
-                self.field_mapping.get("fromversion", ""),
-                FILETYPE_TO_DEFAULT_FROMVERSION[FileType.JOB_CENTER],
-            )
+            get_value(self.yml_data, self.field_mapping.get("fromversion", ""), None)
+            or FILETYPE_TO_DEFAULT_FROMVERSION[FileType.AGENTIX_JOB]
         )
 
     @property
@@ -68,4 +67,4 @@ class JobCenterParser(YAMLContentItemParser, content_type=ContentType.JOB_CENTER
 
     @property
     def strict_object(self):
-        return StrictJobCenter
+        return StrictAgentixJob

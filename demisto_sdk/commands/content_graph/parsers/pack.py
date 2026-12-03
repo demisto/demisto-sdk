@@ -123,7 +123,7 @@ class PackContentItems:
         self.agentix_agent = ContentItemsList(content_type=ContentType.AGENTIX_AGENT)
         self.agentix_skill = ContentItemsList(content_type=ContentType.AGENTIX_SKILL)
         self.knowledge = ContentItemsList(content_type=ContentType.KNOWLEDGE)
-        self.job_center = ContentItemsList(content_type=ContentType.JOB_CENTER)
+        self.agentix_job = ContentItemsList(content_type=ContentType.AGENTIX_JOB)
 
     def iter_lists(self) -> Iterator[ContentItemsList]:
         yield from vars(self).values()

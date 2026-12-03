@@ -120,7 +120,7 @@ class ContentType(StrEnum):
     AGENTIX_ACTION_TEST = "AgentixActionTest"
     AGENTIX_SKILL = "AgentixSkill"
     KNOWLEDGE = "Knowledge"
-    JOB_CENTER = "JobCenter"
+    AGENTIX_JOB = "AgentixJob"
     CONNECTOR = "Connector"
 
     @property
@@ -161,8 +161,6 @@ class ContentType(StrEnum):
             return "classifier-mapper"
         elif self == ContentType.KNOWLEDGE:
             return "agentixknowledgecollection"
-        elif self == ContentType.JOB_CENTER:
-            return "jobcenter"
         return self.lower()
 
     # def __hash__(self) -> int:
@@ -182,8 +180,6 @@ class ContentType(StrEnum):
             return "classifier"
         elif self == ContentType.KNOWLEDGE:
             return "agentixknowledgecollection"
-        elif self == ContentType.JOB_CENTER:
-            return "jobcenter"
         return self.lower()
 
     @property
@@ -422,8 +418,6 @@ class ContentType(StrEnum):
             return "Skills"
         elif self == ContentType.KNOWLEDGE:
             return "Knowledge"
-        elif self == ContentType.JOB_CENTER:
-            return "Job Centers"
         separated_str = pascalToSpace(self)
         return f"{separated_str}s"
 
@@ -454,8 +448,6 @@ class ContentType(StrEnum):
             return ContentType.AGENTIX_SKILL
         elif header == "Knowledge":
             return ContentType.KNOWLEDGE
-        elif header == "Job Centers":
-            return ContentType.JOB_CENTER
         normalized_header = header.rstrip("s").replace(" ", "_").upper()
         return ContentType[normalized_header]
 

@@ -7,6 +7,7 @@ from packaging.version import Version
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_job import AgentixJob
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
@@ -27,7 +28,6 @@ from demisto_sdk.commands.content_graph.objects.generic_type import GenericType
 from demisto_sdk.commands.content_graph.objects.incident_field import IncidentField
 from demisto_sdk.commands.content_graph.objects.incident_type import IncidentType
 from demisto_sdk.commands.content_graph.objects.job import Job
-from demisto_sdk.commands.content_graph.objects.job_center import JobCenter
 from demisto_sdk.commands.content_graph.objects.knowledge import Knowledge
 from demisto_sdk.commands.content_graph.objects.layout import Layout
 from demisto_sdk.commands.content_graph.objects.layout_rule import LayoutRule
@@ -82,7 +82,7 @@ ContentTypes = Union[
     AgentixAgent,
     AgentixSkill,
     Knowledge,
-    JobCenter,
+    AgentixJob,
 ]
 
 FROM_VERSION_DICT: Dict[ContentType, str] = {
@@ -118,7 +118,7 @@ FROM_VERSION_DICT: Dict[ContentType, str] = {
     ContentType.AGENTIX_AGENT: "8.12.0",
     ContentType.AGENTIX_SKILL: "8.15.0",
     ContentType.KNOWLEDGE: "8.15.0",
-    ContentType.JOB_CENTER: "8.15.0",
+    ContentType.AGENTIX_JOB: "8.15.0",
 }
 
 

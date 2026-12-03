@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.objects.agentix_action import (
     AgentixAction,
 )
@@ -10,6 +11,7 @@ from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
     create_agentix_agent_object,
+    create_agentix_job_object,
     create_agentix_skill_object,
 )
 from demisto_sdk.commands.validate.validators.AG_validators.AG100_is_forbidden_content_item import (
@@ -276,6 +278,35 @@ def test_is_correct_marketplace():
     assert len(results) == 6
     assert results[0].message == (
         "The following Agentix related content item 'test' should have only marketplace 'platform'."
+    )
+
+
+def test_is_correct_marketplace_agentix_job():
+    """
+    Given
+    - An AgentixJob item whose marketplaces are empty.
+    - An AgentixJob item whose marketplaces are [platform].
+
+    When
+    - Calling the IsCorrectMPValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure only the job with empty marketplaces fails.
+    """
+    invalid_job = create_agentix_job_object(agentix_job_name="InvalidJob")
+    invalid_job.marketplaces = []
+    valid_job = create_agentix_job_object(agentix_job_name="ValidJob")
+    valid_job.marketplaces = [MarketplaceVersions.PLATFORM]
+
+    results = IsCorrectMPValidator().obtain_invalid_content_items(
+        [invalid_job, valid_job]
+    )
+
+    assert len(results) == 1
+    assert results[0].content_object.path == invalid_job.path
+    assert results[0].message == (
+        f"The following Agentix related content item '{invalid_job.display_name}' "
+        "should have only marketplace 'platform'."
     )
 
 

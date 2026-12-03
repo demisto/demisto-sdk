@@ -90,3 +90,5 @@ mapping:
     type: str
   description:xsoar_on_prem:
     type: str
+  is_content_private:
+    type: bool

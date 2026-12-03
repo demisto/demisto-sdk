@@ -5,6 +5,7 @@ import pytest
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_JOBS_DIR,
     AGENTIX_SKILLS_DIR,
     CLASSIFIERS_DIR,
     CONTENT_ENTITIES_DIRS,
@@ -12,7 +13,6 @@ from demisto_sdk.commands.common.constants import (
     DOC_FILES_DIR,
     DOCS_DIRECTORIES,
     INTEGRATIONS_DIR,
-    JOB_CENTERS_DIR,
     KNOWLEDGE_DIR,
     LAYOUTS_DIR,
     PACKS_FOLDER,
@@ -32,6 +32,7 @@ from demisto_sdk.scripts.validate_content_path import (
     ZERO_DEPTH_FILES,
     InvalidAgentixActionFileName,
     InvalidAgentixAgentFileName,
+    InvalidAgentixJobFileName,
     InvalidAgentixSkillFileName,
     InvalidClassifier,
     InvalidCorrelationRuleFileName,
@@ -41,7 +42,6 @@ from demisto_sdk.scripts.validate_content_path import (
     InvalidImageFileName,
     InvalidIntegrationScriptFileName,
     InvalidIntegrationScriptFileType,
-    InvalidJobCenterFileName,
     InvalidKnowledgeFileName,
     InvalidLayoutFileName,
     InvalidModelingRuleFileName,
@@ -251,7 +251,7 @@ folders_not_allowed_to_contain_files = (
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
     KNOWLEDGE_DIR,
-    JOB_CENTERS_DIR,
+    AGENTIX_JOBS_DIR,
 }
 
 DUMMY_PACK_PATH = Path("content", "Packs", "myPack")
@@ -327,7 +327,7 @@ def test_depth_one_pass(folder: str):
         InvalidAgentixActionFileName,
         InvalidAgentixSkillFileName,
         InvalidKnowledgeFileName,
-        InvalidJobCenterFileName,
+        InvalidAgentixJobFileName,
     ):
         # In Integration/script, InvalidIntegrationScriptFileType will be raised but is irrelevant for this test.
         # InvalidXDRCTemplatesFileName will be raised but it is irrelevant for this test.
@@ -799,17 +799,17 @@ def test_knowledge_file_at_depth_one_invalid():
         _validate(DUMMY_PACK_PATH / KNOWLEDGE_DIR / "TestKnowledge.yml")
 
 
-def test_job_center_file_valid():
+def test_agentix_job_file_valid():
     """
     Given:
-        A valid job center file: JobCenters/<name>/<name>.yml
+        A valid Agentix Job file: AgentixJobs/<name>/<name>.yml
     When:
         Running validate_path
     Then:
         Make sure the validation passes
     """
     folder = "CaseFollowup"
-    _validate(DUMMY_PACK_PATH / JOB_CENTERS_DIR / folder / f"{folder}.yml")
+    _validate(DUMMY_PACK_PATH / AGENTIX_JOBS_DIR / folder / f"{folder}.yml")
 
 
 @pytest.mark.parametrize(
@@ -820,23 +820,23 @@ def test_job_center_file_valid():
         "CaseFollowup.md",
     ],
 )
-def test_job_center_file_invalid(file_name: str):
+def test_agentix_job_file_invalid(file_name: str):
     """
     Given:
-        A job center file whose name does not match its folder or is not .yml
+        An Agentix Job file whose name does not match its folder or is not .yml
     When:
         Running validate_path
     Then:
-        Make sure the validation raises InvalidJobCenterFileName
+        Make sure the validation raises InvalidAgentixJobFileName
     """
-    with pytest.raises(InvalidJobCenterFileName):
-        _validate(DUMMY_PACK_PATH / JOB_CENTERS_DIR / "CaseFollowup" / file_name)
+    with pytest.raises(InvalidAgentixJobFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_JOBS_DIR / "CaseFollowup" / file_name)
 
 
-def test_job_center_yaml_suffix_invalid():
+def test_agentix_job_yaml_suffix_invalid():
     """
     Given:
-        A job center file with a `.yaml` suffix
+        An Agentix Job file with a `.yaml` suffix
     When:
         Running validate_path
     Then:
@@ -844,21 +844,21 @@ def test_job_center_yaml_suffix_invalid():
     """
     with pytest.raises(InvalidSuffix):
         _validate(
-            DUMMY_PACK_PATH / JOB_CENTERS_DIR / "CaseFollowup" / "CaseFollowup.yaml"
+            DUMMY_PACK_PATH / AGENTIX_JOBS_DIR / "CaseFollowup" / "CaseFollowup.yaml"
         )
 
 
-def test_job_center_file_at_depth_one_invalid():
+def test_agentix_job_file_at_depth_one_invalid():
     """
     Given:
-        A job center file placed directly under the JobCenters folder (depth 1)
+        An Agentix Job file placed directly under the AgentixJobs folder (depth 1)
     When:
         Running validate_path
     Then:
-        Make sure the validation raises InvalidJobCenterFileName
+        Make sure the validation raises InvalidAgentixJobFileName
     """
-    with pytest.raises(InvalidJobCenterFileName):
-        _validate(DUMMY_PACK_PATH / JOB_CENTERS_DIR / "CaseFollowup.yml")
+    with pytest.raises(InvalidAgentixJobFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_JOBS_DIR / "CaseFollowup.yml")
 
 
 class TestAgentixActionsPathValidation:

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import demisto_client
 
-from demisto_sdk.commands.common.constants import JOB_CENTERS_DIR, MarketplaceVersions
+from demisto_sdk.commands.common.constants import AGENTIX_JOBS_DIR, MarketplaceVersions
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
 from demisto_sdk.commands.upload.exceptions import (
@@ -10,7 +10,7 @@ from demisto_sdk.commands.upload.exceptions import (
 )
 
 
-class JobCenter(ContentItem, content_type=ContentType.JOB_CENTER):  # type: ignore[call-arg]
+class AgentixJob(ContentItem, content_type=ContentType.AGENTIX_JOB):  # type: ignore[call-arg]
     version: int = -1
 
     def _upload(
@@ -19,7 +19,7 @@ class JobCenter(ContentItem, content_type=ContentType.JOB_CENTER):  # type: igno
         marketplace: MarketplaceVersions,
     ) -> None:
         """
-        Job Center items can only be uploaded as part of a zipped pack.
+        Agentix Job items can only be uploaded as part of a zipped pack.
         """
         raise NotIndivitudallyUploadableException(self)
 
@@ -27,7 +27,7 @@ class JobCenter(ContentItem, content_type=ContentType.JOB_CENTER):  # type: igno
     def match(_dict: dict, path: Path) -> bool:
         return (
             isinstance(_dict, dict)
-            and JOB_CENTERS_DIR in path.parts
+            and AGENTIX_JOBS_DIR in path.parts
             and path.suffix == ".yml"
             and "id" in _dict
             and "jobType" in _dict

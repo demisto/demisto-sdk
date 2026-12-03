@@ -1,0 +1,318 @@
+"""prepare-content, Pack.dump, upload, zip, format and TestSuite coverage for AgentixHuntMission."""
+
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from demisto_sdk.commands.common.constants import (
+    AGENTIX_HUNT_MISSIONS_DIR,
+    MarketplaceVersions,
+)
+from demisto_sdk.commands.common.handlers import DEFAULT_YAML_HANDLER as yaml
+from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
+    AgentixHuntMission,
+)
+from demisto_sdk.commands.content_graph.objects.pack import Pack as PackModel
+from demisto_sdk.commands.content_graph.parsers.pack import PackParser
+from demisto_sdk.commands.content_graph.tests.test_tools import load_yaml
+from TestSuite.pack import Pack
+from TestSuite.repo import Repo
+from TestSuite.test_tools import ChangeCWD
+
+ITEM_NAME = "RmmAbuseDiscovery"
+
+
+@pytest.fixture
+def hunt_mission_pack(repo: Repo, mocker) -> Pack:
+    """A pack with one AgentixHuntMission built from the graph test data (item + side file)."""
+    mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
+    pack = repo.create_pack("HuntPack")
+    pack.pack_metadata.update({"marketplaces": ["platform"]})
+    pack.create_agentix_hunt_mission(
+        name=ITEM_NAME,
+        yml=load_yaml("agentix_hunt_mission.yml"),
+        mission=load_yaml("agentix_hunt_mission_mission.yml"),
+    )
+    return pack
+
+
+def _pack_model(pack: Pack) -> PackModel:
+    return PackModel.from_orm(PackParser(Path(pack.path)))
+
+
+def _only_hunt_mission(pack: Pack) -> AgentixHuntMission:
+    items = _pack_model(pack).content_items.agentix_hunt_mission
+    assert len(items) == 1
+    return items[0]
+
+
+def test_testsuite_pack_parses_one_hunt_mission(hunt_mission_pack: Pack):
+    """
+    Given: a TestSuite pack created with create_agentix_hunt_mission (item YAML + _mission.yml).
+    When: parsing the pack into the graph model.
+    Then: exactly one AgentixHuntMission is parsed, from the item YAML, and nothing else.
+    """
+    pack_model = _pack_model(hunt_mission_pack)
+
+    items = list(pack_model.content_items)
+    assert [item.content_type for item in items] == [ContentType.AGENTIX_HUNT_MISSION]
+    assert items[0].object_id == "rmm-abuse-discovery"
+    assert items[0].path.name == f"{ITEM_NAME}.yml"
+    assert hunt_mission_pack.agentix_hunt_missions[0].mission_path.exists()
+
+
+def test_testsuite_default_hunt_mission_parses(repo: Repo):
+    """
+    Given: a TestSuite AgentixHuntMission filled from the default assets.
+    When: parsing it.
+    Then: it is a valid AgentixHuntMission with no structure errors and an existing side file.
+    """
+    hunt_mission = repo.create_pack("DefaultHunt").create_agentix_hunt_mission()
+    hunt_mission.create_default_agentix_hunt_mission()
+
+    model = hunt_mission.object
+    assert isinstance(model, AgentixHuntMission)
+    assert model.object_id == "sample-hunt-mission"
+    assert model.name == "Sample Hunt Mission"
+    assert not model.structure_errors
+    assert model.mission_content_file.exist
+    assert hunt_mission.read_mission()["name"] == "sample-hunt-mission"
+
+
+def test_prepare_for_upload_inlines_mission(hunt_mission_pack: Pack):
+    """
+    Given: an AgentixHuntMission with a _mission.yml side file.
+    When: calling prepare_for_upload for the platform marketplace.
+    Then: the item fields are kept and the parsed side file is under ``content``.
+    """
+    data = _only_hunt_mission(hunt_mission_pack).prepare_for_upload(
+        MarketplaceVersions.PLATFORM
+    )
+
+    assert data["commonfields"] == {"id": "rmm-abuse-discovery", "version": -1}
+    assert data["name"] == "RMM Abuse Discovery"
+    assert data["content"] == load_yaml("agentix_hunt_mission_mission.yml")
+    assert data["content"]["sub_hypotheses"][0]["id"] == "rmm-process-inventory"
+
+
+def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
+    """
+    Given: an AgentixHuntMission without a _mission.yml side file.
+    When: calling prepare_for_upload.
+    Then: the item is prepared without ``content`` (no error).
+    """
+    mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
+    pack = repo.create_pack("NoSideFile")
+    pack.create_agentix_hunt_mission(
+        name=ITEM_NAME, yml=load_yaml("agentix_hunt_mission.yml")
+    )
+
+    data = _only_hunt_mission(pack).prepare_for_upload(MarketplaceVersions.PLATFORM)
+
+    assert "content" not in data
+    assert data["name"] == "RMM Abuse Discovery"
+
+
+def test_prepare_upload_manager_single_item(
+    hunt_mission_pack: Pack, tmp_path: Path, mocker
+):
+    """
+    Given: the path of an AgentixHuntMission item YAML.
+    When: running prepare-content (PrepareUploadManager) on it.
+    Then: one unified file named agentixhuntmission-<Name>.yml is written, with the mission under ``content``.
+    """
+    from demisto_sdk.commands.content_graph.objects import content_item
+    from demisto_sdk.commands.prepare_content.prepare_upload_manager import (
+        PrepareUploadManager,
+    )
+
+    # The item finds its pack under CONTENT_PATH; point it at the TestSuite repo
+    mocker.patch.object(content_item, "CONTENT_PATH", Path(hunt_mission_pack.repo_path))
+    item = hunt_mission_pack.agentix_hunt_missions[0]
+    with ChangeCWD(hunt_mission_pack.repo_path):
+        output = PrepareUploadManager.prepare_for_upload(
+            Path(item.path),
+            output=tmp_path,
+            marketplace=MarketplaceVersions.PLATFORM,
+        )
+
+    assert output == tmp_path / f"agentixhuntmission-{ITEM_NAME}.yml"
+    unified = yaml.load(output.read_text())
+    assert unified["content"]["name"] == "rmm-abuse-discovery"
+
+
+def test_pack_dump_writes_one_unified_item(hunt_mission_pack: Pack, tmp_path: Path):
+    """
+    Given: a pack with one AgentixHuntMission (item YAML + _mission.yml).
+    When: dumping the pack, as prepare-content and the zipped upload do.
+    Then: the AgentixHuntMissions folder holds exactly one unified item file; the side file is
+          not dumped on its own anywhere.
+    """
+    output = tmp_path / "out"
+
+    _pack_model(hunt_mission_pack).dump(output, MarketplaceVersions.PLATFORM)
+
+    dumped = sorted(p.name for p in (output / AGENTIX_HUNT_MISSIONS_DIR).iterdir())
+    assert dumped == [f"agentixhuntmission-{ITEM_NAME}.yml"]
+    assert not [p for p in output.rglob("*_mission.yml")]
+    unified = yaml.load((output / AGENTIX_HUNT_MISSIONS_DIR / dumped[0]).read_text())
+    assert unified["content"] == load_yaml("agentix_hunt_mission_mission.yml")
+
+
+def test_zip_upload_includes_only_unified_item(
+    hunt_mission_pack: Pack, tmp_path: Path, mocker
+):
+    """
+    Given: a pack with one AgentixHuntMission.
+    When: uploading the pack zipped (``upload -z``), with the server call mocked.
+    Then: the uploaded zip has the unified item under AgentixHuntMissions/ and no _mission.yml.
+    """
+    from demisto_sdk.commands.content_graph.objects import pack as pack_module
+
+    uploaded = {}
+
+    def _fake_upload_zip(path: Path, **kwargs) -> bool:
+        with zipfile.ZipFile(path) as zip_file:
+            uploaded["names"] = zip_file.namelist()
+        return True
+
+    mocker.patch.object(pack_module, "upload_zip", side_effect=_fake_upload_zip)
+    pack_model = _pack_model(hunt_mission_pack)
+    mocker.patch.object(PackModel, "_format_metadata", return_value={})
+
+    assert pack_model._zip_and_upload(
+        client=mocker.MagicMock(),
+        target_demisto_version=mocker.MagicMock(),
+        skip_validations=False,
+        marketplace=MarketplaceVersions.PLATFORM,
+        destination_dir=tmp_path,
+    )
+
+    hunt_files = [
+        n
+        for n in uploaded["names"]
+        if AGENTIX_HUNT_MISSIONS_DIR in n and not n.endswith("/")
+    ]
+    assert hunt_files == [
+        f"{AGENTIX_HUNT_MISSIONS_DIR}/agentixhuntmission-{ITEM_NAME}.yml"
+    ]
+    assert not [n for n in uploaded["names"] if n.endswith("_mission.yml")]
+
+
+def test_single_item_upload_is_zip_only(hunt_mission_pack: Pack):
+    """
+    Given: an AgentixHuntMission.
+    When: uploading it as a single item (no -z), like AgentixSkill.
+    Then: it raises NotImplementedError: no per-item server endpoint exists, so it is zip-only.
+    """
+    item = _only_hunt_mission(hunt_mission_pack)
+
+    with pytest.raises(NotImplementedError):
+        item._upload(client=None, marketplace=MarketplaceVersions.PLATFORM)
+
+
+@pytest.mark.parametrize(
+    "side_file_name",
+    [
+        pytest.param(f"{ITEM_NAME}_mission.yml", id="side file .yml"),
+        pytest.param(f"{ITEM_NAME}_mission.yaml", id="side file .yaml"),
+        pytest.param(f"{ITEM_NAME}_Mission.yml", id="side file mixed case"),
+    ],
+)
+def test_upload_entity_dir_skips_side_file(tmp_path: Path, side_file_name: str):
+    """
+    Given: an item folder under AgentixHuntMissions holding <Name>.yml and a side file
+           (any case, .yml or .yaml).
+    When: uploading that folder as an entity dir.
+    Then: only <Name>.yml is passed on; the side file is never uploaded on its own.
+    """
+    from unittest.mock import patch
+
+    from demisto_sdk.commands.upload.uploader import Uploader
+
+    item_dir = tmp_path / "Packs" / "P" / AGENTIX_HUNT_MISSIONS_DIR / ITEM_NAME
+    item_dir.mkdir(parents=True)
+    (item_dir / f"{ITEM_NAME}.yml").write_text("name: x\n")
+    (item_dir / side_file_name).write_text("name: x\n")
+
+    uploader = Uploader.__new__(Uploader)
+    with patch.object(Uploader, "_upload_single", return_value=True) as upload_single:
+        assert uploader._upload_entity_dir(item_dir)
+
+    assert [call.args[0].name for call in upload_single.call_args_list] == [
+        f"{ITEM_NAME}.yml"
+    ]
+
+
+def test_upload_entity_dir_mismatched_name(tmp_path: Path):
+    """
+    Given: an item folder Foo/ under AgentixHuntMissions holding Bar.yml and Bar_mission.yml.
+    When: uploading that folder as an entity dir.
+    Then: the side file is skipped and Bar.yml is passed on, where _upload_single
+          reports it (it is not a valid item), instead of being silently dropped.
+    """
+    from unittest.mock import patch
+
+    from demisto_sdk.commands.upload.uploader import Uploader
+
+    item_dir = tmp_path / "Packs" / "P" / AGENTIX_HUNT_MISSIONS_DIR / "Foo"
+    item_dir.mkdir(parents=True)
+    (item_dir / "Bar.yml").write_text("name: x\n")
+    (item_dir / "Bar_mission.yml").write_text("name: x\n")
+
+    uploader = Uploader.__new__(Uploader)
+    with patch.object(Uploader, "_upload_single", return_value=True) as upload_single:
+        assert uploader._upload_entity_dir(item_dir)
+
+    assert [call.args[0].name for call in upload_single.call_args_list] == ["Bar.yml"]
+
+
+def test_format_registration():
+    """
+    Given: the format type mapping.
+    Then: agentixhuntmission uses GenericAgentixFormat and has a format schema.
+    """
+    from demisto_sdk.commands.common.constants import FileType
+    from demisto_sdk.commands.format.format_module import FILE_TYPE_AND_LINKED_CLASS
+    from demisto_sdk.commands.format.update_generic_agentix import (
+        GenericAgentixFormat,
+    )
+
+    file_type = FileType.AGENTIX_HUNT_MISSION.value
+    assert FILE_TYPE_AND_LINKED_CLASS[file_type] is GenericAgentixFormat
+    schema = Path(__file__).parents[2] / "common" / "schemas" / f"{file_type}.yml"
+    assert schema.exists()
+
+
+def test_format_keeps_item_fields_and_drops_unknown(hunt_mission_pack: Pack):
+    """
+    Given: an AgentixHuntMission item YAML with an unknown key, and its _mission.yml.
+    When: running format on the item YAML.
+    Then: format succeeds, keeps the item fields, drops the unknown key, and leaves the side
+          file untouched.
+    """
+    from demisto_sdk.commands.format.format_module import run_format_on_file
+
+    item = hunt_mission_pack.agentix_hunt_missions[0]
+    item.update({"bogus_key": 1})
+    side_file_before = item.mission_path.read_text()
+
+    info, errors, _ = run_format_on_file(
+        input=str(item.path),
+        file_type="agentixhuntmission",
+        from_version="",
+        interactive=False,
+        no_validate=True,
+        assume_answer=True,
+    )
+
+    assert not errors
+    assert any("Format Status" in line and "Success" in line for line in info)
+    formatted = item.read_dict()
+    assert "bogus_key" not in formatted
+    assert formatted["commonfields"] == {"id": "rmm-abuse-discovery", "version": -1}
+    assert formatted["description"].startswith("Find which remote monitoring")
+    assert formatted["supportedModules"] == ["agentix", "xsiam"]
+    assert item.mission_path.read_text() == side_file_before

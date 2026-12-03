@@ -141,6 +141,9 @@ CASE_FIELDS_DIR = "CaseFields"
 AGENTIX_ACTIONS_DIR = "AgentixActions"
 AGENTIX_AGENTS_DIR = "AgentixAgents"
 AGENTIX_SKILLS_DIR = "AgentixSkills"
+AGENTIX_HUNT_MISSIONS_DIR = "AgentixHuntMissions"
+# Side file next to <Name>.yml holding the mission use case; not an item itself.
+AGENTIX_HUNT_MISSION_FILE_SUFFIX = "_mission.yml"
 KNOWLEDGE_DIR = "Knowledge"
 
 # NAMES OF ENTITIES
@@ -302,6 +305,7 @@ class FileType(StrEnum):
     AGENTIX_AGENT = "agentixagent"
     AGENTIX_ACTION = "agentixaction"
     AGENTIX_SKILL = "agentixskill"
+    AGENTIX_HUNT_MISSION = "agentixhuntmission"
     KNOWLEDGE = "knowledge"
 
 
@@ -346,6 +350,7 @@ RN_HEADER_BY_FILE_TYPE = {
     FileType.AGENTIX_AGENT: "Agents",
     FileType.AGENTIX_ACTION: "Actions",
     FileType.AGENTIX_SKILL: "Skills",
+    FileType.AGENTIX_HUNT_MISSION: "Hunt Missions",
     FileType.KNOWLEDGE: "Knowledge",
 }
 
@@ -391,6 +396,7 @@ ENTITY_TYPE_TO_DIR = {
     FileType.CASE_FIELD.value: CASE_FIELDS_DIR,
     FileType.CASE_LAYOUT.value: CASE_LAYOUTS_DIR,
     FileType.CASE_LAYOUT_RULE.value: CASE_LAYOUT_RULES_DIR,
+    FileType.AGENTIX_HUNT_MISSION.value: AGENTIX_HUNT_MISSIONS_DIR,
     FileType.KNOWLEDGE.value: KNOWLEDGE_DIR,
 }
 
@@ -458,6 +464,7 @@ CONTENT_ENTITIES_DIRS = [
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_HUNT_MISSIONS_DIR,
     KNOWLEDGE_DIR,
 ]
 
@@ -1647,6 +1654,7 @@ SUPPORT_LEVEL_HEADER = "supportlevelheader"
 CLASSIFICATION_TYPE = "classification"
 
 # From Version constants
+DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION = "8.15.0"
 FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.INTEGRATION: "4.5.0",
     FileType.SCRIPT: "4.5.0",
@@ -1671,6 +1679,7 @@ FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.AGENTIX_ACTION: "8.12.0",
     FileType.AGENTIX_AGENT: "8.12.0",
     FileType.AGENTIX_SKILL: "8.15.0",
+    FileType.AGENTIX_HUNT_MISSION: DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION,
     FileType.KNOWLEDGE: "8.15.0",
 }
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Set, Union
 
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_HUNT_MISSION_FILE_SUFFIX,
     AUTHOR_IMAGE_FILE_NAME,
     PACKS_PACK_IGNORE_FILE_NAME,
     PACKS_README_FILE_NAME,
@@ -43,6 +44,7 @@ class RelatedFileType(Enum):
     VERSION_CONFIG = "version_config"
     SYSTEM_INSTRUCTIONS = "system_instructions"
     SKILL_CONTENT = "skill_content"
+    HUNT_MISSION_CONTENT = "hunt_mission_content"
     CONNECTOR_CONNECTION = "connector_connection"
     CONNECTOR_CAPABILITIES = "connector_capabilities"
     CONNECTOR_CONFIGURATIONS = "connector_configurations"
@@ -332,6 +334,19 @@ class SkillContentRelatedFile(TextFiles):
         """
         return [
             self.main_file_path.parent / f"{self.main_file_path.parts[-2]}_skill.md"
+        ]
+
+
+class HuntMissionContentRelatedFile(TextFiles):
+    """Related file for AgentixHuntMission mission use case (<Name>_mission.yml)."""
+
+    file_type = RelatedFileType.HUNT_MISSION_CONTENT
+
+    def get_optional_paths(self) -> List[Path]:
+        """The side file is ``<folder>_mission.yml``, next to ``<folder>.yml``."""
+        return [
+            self.main_file_path.parent
+            / f"{self.main_file_path.parts[-2]}{AGENTIX_HUNT_MISSION_FILE_SUFFIX}"
         ]
 
 

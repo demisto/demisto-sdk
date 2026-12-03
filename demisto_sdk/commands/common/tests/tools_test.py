@@ -12,6 +12,7 @@ from pytest_mock import MockerFixture
 
 from demisto_sdk.commands.common import tools
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_HUNT_MISSIONS_DIR,
     DEFAULT_CONTENT_ITEM_TO_VERSION,
     DEMISTO_GIT_PRIMARY_BRANCH,
     DOC_FILES_DIR,
@@ -101,6 +102,7 @@ from demisto_sdk.commands.common.tools import (
     str2bool,
     string_to_bool,
     to_kebab_case,
+    write_dict,
 )
 from demisto_sdk.tests.constants_test import (
     DUMMY_SCRIPT_PATH,
@@ -2673,10 +2675,113 @@ def test_string_to_bool_error(value: str):
         (f"Packs/myPack/{DOC_FILES_DIR}/foo.md", FileType.DOC_FILE),
         ("Packs/myPack/some_random_file", None),
         ("some_random_file_not_under_Packs", None),
+        (
+            f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/MyMission/MyMission.yml",
+            FileType.AGENTIX_HUNT_MISSION,
+        ),
+        (
+            f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/MyMission/MyMission_mission.yml",
+            None,
+        ),
+        (
+            f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/MyMission/MyMission_mission.yaml",
+            None,
+        ),
+        (
+            f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/MyMission/MyMission_Mission.yml",
+            None,
+        ),
+        (f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/MyMission/Bar.yml", None),
+        (
+            f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/MyMission/MyMission_test.yml",
+            None,
+        ),
     ),
 )
 def test_find_type_by_path(path: Path, expected_type: Optional[FileType]):
     assert find_type_by_path(path) == expected_type
+
+
+@pytest.mark.parametrize(
+    "file_name, expected",
+    [
+        pytest.param("Foo_mission.yml", True, id="side file .yml"),
+        pytest.param("Foo_mission.yaml", True, id="side file .yaml"),
+        pytest.param("Foo_Mission.yml", True, id="side file mixed case"),
+        pytest.param("Foo_MISSION.YAML", True, id="side file upper case"),
+        pytest.param("Bar.yml", False, id="mismatched item name"),
+        pytest.param("Foo.yml", False, id="item yml"),
+        pytest.param("Foo_mission.md", False, id="not yaml"),
+    ],
+)
+def test_is_agentix_hunt_mission_side_file(file_name: str, expected: bool):
+    """
+    Given:
+        - A file name inside AgentixHuntMissions/Foo/.
+    When:
+        - Calling is_agentix_hunt_mission_side_file.
+    Then:
+        - Only a YAML file whose stem ends in _mission (any case) is a side file.
+    """
+    from demisto_sdk.commands.common.tools import is_agentix_hunt_mission_side_file
+
+    path = Path(f"Packs/myPack/{AGENTIX_HUNT_MISSIONS_DIR}/Foo/{file_name}")
+    assert is_agentix_hunt_mission_side_file(path) is expected
+
+
+def test_is_agentix_hunt_mission_side_file_outside_hunt_folder():
+    """
+    Given:
+        - A _mission.yml file outside AgentixHuntMissions.
+    When:
+        - Calling is_agentix_hunt_mission_side_file.
+    Then:
+        - It is not a hunt mission side file.
+    """
+    from demisto_sdk.commands.common.tools import is_agentix_hunt_mission_side_file
+
+    assert not is_agentix_hunt_mission_side_file(
+        Path("Packs/myPack/AgentixSkills/Foo/Foo_mission.yml")
+    )
+
+
+@pytest.mark.parametrize(
+    "file_name, expected_type",
+    [
+        pytest.param("Foo.yml", FileType.AGENTIX_HUNT_MISSION, id="item yml"),
+        pytest.param("Foo.yaml", FileType.AGENTIX_HUNT_MISSION, id="item yaml"),
+        pytest.param("Foo_mission.yml", None, id="side file .yml"),
+        pytest.param("Foo_mission.yaml", None, id="side file .yaml"),
+        pytest.param("Foo_Mission.yml", None, id="side file mixed case"),
+        pytest.param("Bar.yml", None, id="mismatched item name"),
+    ],
+)
+def test_find_type_agentix_hunt_mission(
+    tmp_path: Path, file_name: str, expected_type: Optional[FileType]
+):
+    """
+    Given:
+        - A YAML file inside AgentixHuntMissions/Foo/ whose content looks like a hunt
+          mission item (commonfields, name, description).
+    When:
+        - Calling find_type (path rules first, then content match).
+    Then:
+        - Only Foo/Foo.yml or Foo/Foo.yaml is FileType.AGENTIX_HUNT_MISSION; side files
+          (any case, .yml or .yaml) and a mismatched name are not classified (None).
+    """
+    item_dir = tmp_path / "Packs" / "myPack" / AGENTIX_HUNT_MISSIONS_DIR / "Foo"
+    item_dir.mkdir(parents=True)
+    path = item_dir / file_name
+    write_dict(
+        path,
+        {
+            "commonfields": {"id": "my-mission", "version": -1},
+            "name": "My Mission",
+            "description": "A hunt mission.",
+        },
+    )
+
+    assert find_type(str(path)) == expected_type
 
 
 @pytest.mark.parametrize(

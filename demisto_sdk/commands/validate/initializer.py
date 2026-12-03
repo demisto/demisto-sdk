@@ -48,6 +48,7 @@ from demisto_sdk.commands.common.tools import (
     get_file_by_status,
     get_relative_path_from_connectors_dir,
     get_relative_path_from_packs_dir,
+    is_agentix_hunt_mission_side_file,
     is_external_repo,
     is_private_content_file,
     specify_files_from_directory,
@@ -1101,14 +1102,20 @@ class Initializer:
                 # Connectors do not live under Packs/, so there is no
                 # pack_metadata.json to collect for them.
                 continue
-            elif self.is_agentix_non_yml_file(path, path_str):
-                # Agentix md files (system instructions, skill) are not content
-                # items; collect the item yml of the same directory instead.
+            elif self.is_agentix_side_file(path, path_str):
+                # Agentix side files (system instructions, skill md, hunt mission
+                # _mission.yml) are not content items; collect the item yml of
+                # the same directory instead.
+                is_hunt_side_file = is_agentix_hunt_mission_side_file(path)
                 path = path.parent / f"{path.parent.name}.yml"
                 if path not in statuses_dict:
-                    statuses_dict[path] = (
-                        None if git_status == GitStatuses.RENAMED else git_status
-                    )
+                    if git_status == GitStatuses.RENAMED:
+                        statuses_dict[path] = None
+                    elif is_hunt_side_file and git_status == GitStatuses.DELETED:
+                        # The item still exists; a deleted item yml overrides this below.
+                        statuses_dict[path] = GitStatuses.MODIFIED
+                    else:
+                        statuses_dict[path] = git_status
             elif not self.is_pack_item(path_str):
                 # If the file is not a pack item, collect it as well.
                 statuses_dict[path] = git_status
@@ -1269,6 +1276,9 @@ class Initializer:
                 paths_set.add(path)
             elif self.is_pack_item(path_str):
                 paths_set.add(self.obtain_metadata_path(path))
+            elif is_agentix_hunt_mission_side_file(path):
+                # The _mission.yml side file is not an item; validate its parent item yml.
+                paths_set.add(path.parent / f"{path.parent.name}.yml")
             elif _is_connector_path(path):
                 # Map any connector-related file (handler.yaml, capabilities.yaml, etc.)
                 # to the parent connector.yaml to avoid duplicate parsing.
@@ -1303,8 +1313,10 @@ class Initializer:
             )
         )
 
-    def is_agentix_non_yml_file(self, path: Path, path_str: str) -> bool:
-        """Whether the path is a markdown side file inside an Agentix item directory."""
+    def is_agentix_side_file(self, path: Path, path_str: str) -> bool:
+        """Whether the path is a non-item side file inside an Agentix item directory."""
+        if is_agentix_hunt_mission_side_file(path) and not self.is_pack_item(path_str):
+            return True
         return (
             path.suffix == ".md"
             and not self.is_pack_item(path_str)

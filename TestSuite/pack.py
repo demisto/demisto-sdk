@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_HUNT_MISSIONS_DIR,
     AGENTIX_SKILLS_DIR,
     ASSETS_MODELING_RULES_DIR,
     CASE_FIELDS_DIR,
@@ -22,6 +23,7 @@ from demisto_sdk.commands.common.constants import (
 )
 from TestSuite.agentix_action import AgentixAction
 from TestSuite.agentix_agent import AgentixAgent
+from TestSuite.agentix_hunt_mission import AgentixHuntMission
 from TestSuite.agentix_skill import AgentixSkill
 from TestSuite.case_field import CaseField
 from TestSuite.case_layout import CaseLayout
@@ -129,6 +131,7 @@ class Pack(TestSuiteBase):
         self.agentix_actions: List[AgentixAction] = list()
         self.agentix_agents: List[AgentixAgent] = list()
         self.agentix_skills: List[AgentixSkill] = list()
+        self.agentix_hunt_missions: List[AgentixHuntMission] = list()
         self.knowledges: List[Knowledge] = list()
 
         # Create base pack
@@ -278,6 +281,9 @@ class Pack(TestSuiteBase):
 
         self._agentix_skills_path = self._pack_path / AGENTIX_SKILLS_DIR
         self._agentix_skills_path.mkdir(exist_ok=True)
+
+        self._agentix_hunt_missions_path = self._pack_path / AGENTIX_HUNT_MISSIONS_DIR
+        self._agentix_hunt_missions_path.mkdir(exist_ok=True)
 
         self._knowledges_path = self._pack_path / KNOWLEDGE_DIR
         self._knowledges_path.mkdir(exist_ok=True)
@@ -895,6 +901,22 @@ class Pack(TestSuiteBase):
         )
         self.agentix_skills.append(agentix_skill)
         return agentix_skill
+
+    def create_agentix_hunt_mission(
+        self,
+        name: Optional[str] = None,
+        yml: Optional[dict] = None,
+        mission: Optional[dict] = None,
+    ) -> AgentixHuntMission:
+        """Create a TestSuite ``AgentixHuntMission`` under this pack's ``AgentixHuntMissions/`` folder."""
+        if name is None:
+            name = f"agentix_hunt_mission-{len(self.agentix_hunt_missions)}"
+        agentix_hunt_mission = AgentixHuntMission(
+            self._agentix_hunt_missions_path, name, self._repo
+        )
+        agentix_hunt_mission.build(yml=yml, mission=mission)
+        self.agentix_hunt_missions.append(agentix_hunt_mission)
+        return agentix_hunt_mission
 
     def create_knowledge(
         self,

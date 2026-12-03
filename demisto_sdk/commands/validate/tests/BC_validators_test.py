@@ -2200,3 +2200,63 @@ def test_IsSupportedModulesAdded_renamed_without_added_modules():
     res = IsSupportedModulesAdded().obtain_invalid_content_items([new_item])
 
     assert len(res) == 0
+
+
+def _agentix_hunt_mission(**overrides):
+    """An AgentixHuntMission for the BC validators below; overrides are item YAML key paths."""
+    from demisto_sdk.commands.validate.tests.test_tools import (
+        create_agentix_hunt_mission_object,
+    )
+
+    return create_agentix_hunt_mission_object(
+        paths=list(overrides), values=list(overrides.values())
+    )
+
+
+@pytest.mark.parametrize(
+    "old_fromversion, expected_failures",
+    [
+        pytest.param("8.15.0", 0, id="unchanged"),
+        pytest.param("8.16.0", 1, id="changed"),
+    ],
+)
+def test_IsValidFromversionOnModifiedValidator_agentix_hunt_mission(
+    old_fromversion, expected_failures
+):
+    """
+    Given: a modified AgentixHuntMission whose fromversion did or did not change.
+    When: running BC106.
+    Then: only the changed fromversion fails.
+    """
+    item = _agentix_hunt_mission()
+    item.old_base_content_object = _agentix_hunt_mission(fromversion=old_fromversion)
+    results = IsValidFromversionOnModifiedValidator().obtain_invalid_content_items(
+        [item]
+    )
+    assert len(results) == expected_failures
+
+
+@pytest.mark.parametrize(
+    "old_modules, expected_failures",
+    [
+        pytest.param(["agentix", "xsiam"], 0, id="unchanged"),
+        pytest.param(["agentix"], 1, id="module added"),
+    ],
+)
+def test_IsSupportedModulesAdded_agentix_hunt_mission(old_modules, expected_failures):
+    """
+    Given: a modified AgentixHuntMission whose supportedModules did or did not grow.
+    When: running BC117.
+    Then: only the added module fails, naming the AgentixHuntMission type.
+    """
+    item = _agentix_hunt_mission(supportedModules=["agentix", "xsiam"])
+    item.git_status = GitStatuses.MODIFIED
+    item.old_base_content_object = _agentix_hunt_mission(supportedModules=old_modules)
+    results = IsSupportedModulesAdded().obtain_invalid_content_items([item])
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert results[0].message == (
+            "The following support modules 'xsiam' have been added to the"
+            " RMM Abuse Discovery AgentixHuntMission."
+            " Adding supported modules requires a PM approval."
+        )

@@ -1,0 +1,42 @@
+id: 457d2e03-2f95-53cb-8c79-3605015fbeb9
+name: rmm-abuse-discovery
+origin: ootb
+default_lookback_days: 7
+tags:
+  - rmm
+  - remote-access
+  - command-and-control
+  - persistence
+  - lateral-movement
+
+objective: |-
+  Remote monitoring and management (RMM) and remote access tools give whoever controls them interactive, persistent and often SYSTEM-level control of a host. Attackers use them for exactly that reason. Answer these questions:
+
+  1. Which RMM and remote access tools run in this environment, on which hosts, and since when?
+  2. Which deployments look sanctioned and consistent, and which are outliers?
+  3. Is any of this activity adversary activity?
+
+  MITRE ATT&CK: T1219 (Remote Access Software), T1543.003 (Windows Service), T1105 (Ingress Tool Transfer), T1133 (External Remote Services).
+
+in_scope: |-
+  - **ScreenConnect ↔ ConnectWise Control** (one product under both names).
+  - **Bomgar → BeyondTrust Remote Support**: `bomgar-scc.exe`, `bomgar-rep.exe`.
+
+sub_hypotheses_note: |-
+  Run each sub-hypothesis first as an aggregate search across the tenant, then drill in.
+
+sub_hypotheses:
+  - id: rmm-process-inventory
+    title: Presence of RMM and remote access processes
+    description: |-
+      - **Event:** process executions, with image name, original filename metadata, signer or publisher, hash and command line where available.
+      - **Match:** any in-scope binary name, former name, signer or publisher, or known hash.
+      - **Join keys:** host or agent ID, tool family, binary path, hash, signer, user, time.
+      - **Aggregate by:** tool family, then version, path and signer.
+      - **Why it matters:** it shows what is standard here and what is rare.
+
+investigation: |-
+  These are starter questions. Adapt them to the lead and follow your own explanations.
+
+baselining: |-
+  Assume a tool is **legitimate until shown otherwise** when it is widespread, consistently installed and long-lived.

@@ -1,0 +1,24 @@
+id: 457d2e03-2f95-53cb-8c79-3605015fbeb9
+name: sample-hunt-mission
+origin: ootb
+default_lookback_days: 7
+tags:
+  - rmm
+  - remote-access
+objective: |-
+  Find which remote access tools run in this environment, on which hosts, and since when. Decide whether any of this activity is adversary activity.
+in_scope: |-
+  - **AnyDesk**: `AnyDesk.exe`, service `AnyDesk`.
+  - **TeamViewer**: `TeamViewer.exe`, service `TeamViewer`.
+sub_hypotheses_note: |-
+  Run each sub-hypothesis first as an aggregate search across the tenant, then drill in.
+sub_hypotheses:
+  - id: rmm-process-inventory
+    title: Presence of remote access processes
+    description: |-
+      - **Event:** process executions.
+      - **Match:** any in-scope binary name.
+investigation: |-
+  Start from the rarest tool and host pair.
+baselining: |-
+  A tool is legitimate until shown otherwise when it is widespread and long-lived.

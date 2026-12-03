@@ -1550,3 +1550,44 @@ class TestStandardizedIdAndNameFields:
                 from_xdr_version="1.0.0",
                 yaml_template="template_content",
             )
+
+
+def test_SchemaValidator_agentix_hunt_mission_valid():
+    """
+    Given:
+        - a valid AgentixHuntMission item with its _mission.yml side file,
+          plus an unknown top-level field (ignored by the strict model)
+    When:
+        - execute the SchemaValidator (ST110 validation) on the item
+    Then:
+        - Ensure no structure error is reported; the side file is not validated
+    """
+    from demisto_sdk.commands.validate.tests.test_tools import (
+        create_agentix_hunt_mission_object,
+    )
+
+    item = create_agentix_hunt_mission_object(
+        paths=["some_future_field"], values=["value"]
+    )
+
+    assert not SchemaValidator().obtain_invalid_content_items([item])
+
+
+def test_SchemaValidator_agentix_hunt_mission_missing_description():
+    """
+    Given:
+        - an AgentixHuntMission item without the mandatory 'description'
+    When:
+        - execute the SchemaValidator (ST110 validation) on the item
+    Then:
+        - Ensure the validation fails on 'description'
+    """
+    from demisto_sdk.commands.validate.tests.test_tools import (
+        create_agentix_hunt_mission_object,
+    )
+
+    item = create_agentix_hunt_mission_object(keys_to_remove=["description"])
+
+    results = SchemaValidator().obtain_invalid_content_items([item])
+    assert len(results) == 1
+    assert "field description" in results[0].message

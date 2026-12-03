@@ -1113,6 +1113,150 @@ def test_get_items_status_agentix_md_maps_to_item_yml(
     assert results[yml_path] == expected_status
 
 
+@pytest.mark.parametrize(
+    "git_status, expected_status",
+    [
+        pytest.param(GitStatuses.RENAMED, None, id="renamed"),
+        pytest.param(GitStatuses.MODIFIED, GitStatuses.MODIFIED, id="modified"),
+        pytest.param(GitStatuses.ADDED, GitStatuses.ADDED, id="added"),
+        pytest.param(GitStatuses.DELETED, GitStatuses.MODIFIED, id="deleted"),
+    ],
+)
+def test_get_items_status_hunt_mission_side_file_maps_to_item_yml(
+    git_status, expected_status
+):
+    """
+    Given:
+    - A changed AgentixHuntMission side file (<Name>_mission.yml).
+    When:
+    - Calling get_items_status (git mode).
+    Then:
+    - The side file is never collected as an item of its own; the item yml of the
+      same directory is collected instead. Renames reset the status, and a deleted
+      side file marks the item MODIFIED so it is still validated.
+    """
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
+    yml_path = item_dir / "RmmAbuseDiscovery.yml"
+
+    results = Initializer().get_items_status({side_path: git_status})
+
+    assert side_path not in results
+    assert results[yml_path] == expected_status
+    assert Path("Packs/AgentixPack_x/pack_metadata.json") in results
+
+
+@pytest.mark.parametrize(
+    "side_file_first",
+    [pytest.param(True, id="side file first"), pytest.param(False, id="item first")],
+)
+def test_get_items_status_hunt_mission_item_and_side_file_deleted(side_file_first):
+    """
+    Given:
+    - A deleted AgentixHuntMission item yml and its deleted _mission.yml side file.
+    When:
+    - Calling get_items_status (git mode), in either input order.
+    Then:
+    - The item yml keeps its own DELETED status; the side file does not override it.
+    """
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    yml_path = item_dir / "RmmAbuseDiscovery.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
+    entries = [(yml_path, GitStatuses.DELETED), (side_path, GitStatuses.DELETED)]
+    if side_file_first:
+        entries.reverse()
+
+    results = Initializer().get_items_status(dict(entries))
+
+    assert side_path not in results
+    assert results[yml_path] == GitStatuses.DELETED
+
+
+def test_get_items_status_hunt_mission_item_and_side_file_collapse():
+    """
+    Given:
+    - A modified AgentixHuntMission item yml and its modified _mission.yml side file.
+    When:
+    - Calling get_items_status (git mode).
+    Then:
+    - Only the item yml (and the pack metadata) is collected, with the item's status.
+    """
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    yml_path = item_dir / "RmmAbuseDiscovery.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
+
+    results = Initializer().get_items_status(
+        {yml_path: GitStatuses.MODIFIED, side_path: GitStatuses.MODIFIED}
+    )
+
+    assert side_path not in results
+    assert results[yml_path] == GitStatuses.MODIFIED
+    assert set(results) == {yml_path, Path("Packs/AgentixPack_x/pack_metadata.json")}
+
+
+def test_collect_related_files_main_items_hunt_mission_side_file():
+    """
+    Given:
+    - An AgentixHuntMission side file (<Name>_mission.yml) given with -i.
+    When:
+    - Calling collect_related_files_main_items.
+    Then:
+    - The side file is replaced by its parent item yml.
+    """
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    results = Initializer().collect_related_files_main_items(
+        {item_dir / "RmmAbuseDiscovery_mission.yml"}
+    )
+    assert results == {item_dir / "RmmAbuseDiscovery.yml"}
+
+
+@pytest.mark.parametrize(
+    "validator_path",
+    [
+        "ST_validators.ST110_is_valid_scheme.SchemaValidator",
+        "BA_validators.BA100_is_valid_version.IsValidVersionValidator",
+        "BA_validators.BA105_id_contain_slashes.IDContainSlashesValidator",
+        "BA_validators.BA106_is_from_version_sufficient_all_items.IsFromVersionSufficientAllItemsValidator",
+        "BA_validators.BA113_is_content_item_name_contain_trailing_spaces.IsContentItemNameContainTrailingSpacesValidator",
+        "BA_validators.BA118_from_to_version_synched.FromToVersionSyncedValidator",
+        "GR_validators.GR101_is_using_invalid_from_version_all_files.IsUsingInvalidFromVersionValidatorAllFiles",
+        "GR_validators.GR101_is_using_invalid_from_version_list_files.IsUsingInvalidFromVersionValidatorListFiles",
+        "GR_validators.GR102_is_using_invalid_to_version_valid_all_files.IsUsingInvalidToVersionValidatorAllFiles",
+        "GR_validators.GR102_is_using_invalid_to_version_valid_list_files.IsUsingInvalidToVersionValidatorListFiles",
+        "GR_validators.GR105_duplicate_content_id_all_files.DuplicateContentIdValidatorAllFiles",
+        "GR_validators.GR105_duplicate_content_id_list_files.DuplicateContentIdValidatorListFiles",
+        "BC_validators.BC106_is_valid_fromversion_on_modified.IsValidFromversionOnModifiedValidator",
+        "BC_validators.BC117_is_supported_module_added.IsSupportedModulesAdded",
+        "AG_validators.AG101_is_correct_mp.IsCorrectMPValidator",
+    ],
+)
+def test_agentix_hunt_mission_in_validator_scope(validator_path: str):
+    """
+    Given:
+    - An existing validator that AgentixHuntMission was opted in to.
+    When:
+    - Reading the content types the validator runs on.
+    Then:
+    - AgentixHuntMission is in its scope.
+    """
+    import importlib
+
+    from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
+        AgentixHuntMission,
+    )
+
+    module_name, class_name = validator_path.rsplit(".", 1)
+    validator_cls = getattr(
+        importlib.import_module(
+            f"demisto_sdk.commands.validate.validators.{module_name}"
+        ),
+        class_name,
+    )
+    content_types = validator_cls().get_content_types()
+
+    assert AgentixHuntMission in content_types
+
+
 def test_git_paths_to_basecontent_set_old_object_parse_failure_falls_back(mocker):
     """
     Given:

@@ -16,6 +16,14 @@ FUNCTION_DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 class CertifiedPartnerChecker(Checker):
+    """
+    Rules for certified partner support level and above.
+
+    Attributes:
+        function_names: the names of all `def` functions and methods in the file.
+            When "main" is not one of them, W9005 is reported.
+    """
+
     RULES: ClassVar[List[Rule]] = [
         Rule(
             "E9001",
@@ -50,14 +58,32 @@ class CertifiedPartnerChecker(Checker):
     ]
 
     def __init__(self, context: FileContext):
+        """
+        Args:
+            context: the state of the file being linted.
+        """
         super().__init__(context)
         self.function_names: Set[str] = set()
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        """
+        Records the function name.
+
+        Args:
+            node: a function definition node.
+        """
         # `async def main` does not count as a main function.
         self.function_names.add(node.name)
 
     def visit_Call(self, node: ast.Call) -> None:
+        """
+        Reports sys.exit with an error code (E9001), demisto.results (W9008),
+        return_outputs (W9009), and demisto.params / demisto.args outside main
+        (W9016 / W9017).
+
+        Args:
+            node: a call node.
+        """
         if self._is_sys_exit_with_error(node):
             self.report("E9001", node)
         if is_attribute_call(node, "demisto", "results"):
@@ -71,14 +97,24 @@ class CertifiedPartnerChecker(Checker):
 
     @staticmethod
     def _is_sys_exit_with_error(node: ast.Call) -> bool:
-        """`sys.exit(x)` where x is a literal other than 0 (or False). A variable argument is not checked."""
+        """
+        `sys.exit(x)` where x is a literal other than 0 (or False). A variable argument is not checked.
+
+        Args:
+            node: a call node.
+        """
         if not (is_attribute_call(node, "sys", "exit") and node.args):
             return False
         exit_code = node.args[0]
         return isinstance(exit_code, ast.Constant) and exit_code.value != 0
 
     def _inside_main(self, node: ast.AST) -> bool:
-        """True when any enclosing function (sync or async, at any depth) is named main."""
+        """
+        True when any enclosing function (sync or async, at any depth) is named main.
+
+        Args:
+            node: a node in the tree.
+        """
         parent = self.context.parent(node)
         while parent is not None:
             if (
@@ -90,5 +126,6 @@ class CertifiedPartnerChecker(Checker):
         return False
 
     def leave_module(self) -> None:
+        """Reports a file without a main function (W9005)."""
         if MAIN_FUNCTION not in self.function_names:
             self.report("W9005")

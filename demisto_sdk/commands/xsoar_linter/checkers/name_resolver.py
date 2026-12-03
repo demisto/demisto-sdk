@@ -1,4 +1,29 @@
-"""Resolve names (e.g. `FETCH_COMMAND`) to the constant values assigned to them in the same file."""
+"""
+Resolve names (e.g. `FETCH_COMMAND`) to the constant values assigned to them in the same file.
+
+Background:
+    Rules E9010 (unimplemented-commands-exist) and E9011 (unimplemented-test-module) in
+    `BaseChecker` check that every command in the integration yml is handled in the code.
+    A command counts as handled when its name is a dict key or the right side of an if
+    comparison. The name is often not written as a string literal but through a variable:
+
+        FETCH_COMMAND = "fetch-incidents"
+        ...
+        if command == FETCH_COMMAND:
+        commands = {f"{PREFIX}-get-alert": get_alert_command}
+
+    To see that "fetch-incidents" is handled, the linter has to know what string
+    `FETCH_COMMAND` holds. The old pylint plugin got this from astroid's inference
+    (`node.infer()`).This module does the same job with the standard `ast` module only.
+
+What it supports:
+    It follows the name the way a reader would: the last assignment before the use in the
+    same function, or else the last assignment in an enclosing function or in the module.
+    Values can be constants, other names, and two strings joined with `+`. Anything else
+    (function calls, attributes, values assigned in other files) is not evaluated, so it is
+    simpler than astroid. When a value cannot be worked out, the caller treats the command
+    as not found, which can give a false E9010/E9011.
+"""
 
 import ast
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
@@ -23,6 +48,16 @@ class UnsupportedValue(Exception):
 
 
 class Binding(NamedTuple):
+    """
+    One place where a name is assigned.
+
+    Attributes:
+        end: (line, column) where the assigning statement ends. A use counts the binding
+            only when the use comes after this position.
+        kind: VALUE, UNKNOWN or UNSUPPORTED (see the constants above).
+        value: the assigned expression, set only for VALUE bindings.
+    """
+
     end: Tuple[int, int]
     kind: str
     value: Optional[ast.expr] = None
@@ -32,9 +67,17 @@ class NameResolver:
     """
     Finds the value of a name the way a reader would: the last assignment before the use in the same
     function, or else the last assignment in an enclosing function or in the module.
+
+    Attributes:
+        context: the state of the file, used for the parent of each node.
+        _bindings: cache of `collect_bindings` results, by scope node.
     """
 
     def __init__(self, context: FileContext):
+        """
+        Args:
+            context: the state of the file being linted.
+        """
         self.context = context
         self._bindings: Dict[ast.AST, Dict[str, List[Binding]]] = {}
 
@@ -43,6 +86,10 @@ class NameResolver:
         Returns the possible values of the name: [] when the name is never assigned in the file,
         None when it is assigned but the value cannot be evaluated.
         Raises UnsupportedValue when the name points at a tuple, list, dict, function or class.
+
+        Args:
+            name: the name node at the place it is used.
+            depth: how many names were followed so far, to stop at MAX_DEPTH.
         """
         use_position = (name.lineno, name.col_offset)
         for index, scope in enumerate(self._scope_chain(name)):
@@ -61,6 +108,17 @@ class NameResolver:
         return []
 
     def evaluate(self, node: ast.expr, depth: int = 0) -> Optional[List[Any]]:
+        """
+        The possible values of an expression: a constant, a name, or two strings joined with `+`.
+        Raises UnsupportedValue for a tuple, list, set, dict or lambda.
+
+        Args:
+            node: the expression.
+            depth: how many names were followed so far. Above MAX_DEPTH, gives None.
+
+        Returns:
+            The possible values, or None when the expression cannot be evaluated.
+        """
         if depth > MAX_DEPTH:
             return None
         if isinstance(node, ast.Constant):
@@ -74,6 +132,16 @@ class NameResolver:
         return None
 
     def _concatenate(self, node: ast.BinOp, depth: int) -> Optional[List[Any]]:
+        """
+        The value of `a + b` when both sides have exactly one string value.
+
+        Args:
+            node: the `+` expression.
+            depth: how many names were followed so far.
+
+        Returns:
+            The joined string in a list, or None in any other case.
+        """
         try:
             left = self.evaluate(node.left, depth + 1)
             right = self.evaluate(node.right, depth + 1)
@@ -85,6 +153,16 @@ class NameResolver:
         return None
 
     def _binding_values(self, binding: Binding, depth: int) -> Optional[List[Any]]:
+        """
+        The possible values of a binding. Raises UnsupportedValue for a function or class.
+
+        Args:
+            binding: the assignment to evaluate.
+            depth: how many names were followed so far.
+
+        Returns:
+            The possible values, or None when they are unknown.
+        """
         if binding.kind == UNSUPPORTED:
             raise UnsupportedValue()
         if binding.kind == UNKNOWN or binding.value is None:
@@ -92,6 +170,12 @@ class NameResolver:
         return self.evaluate(binding.value, depth)
 
     def _scope_chain(self, node: ast.AST) -> List[ast.AST]:
+        """
+        The scopes that contain a node, innermost first, ending with the module.
+
+        Args:
+            node: a node in the tree.
+        """
         chain: List[ast.AST] = []
         current = self.context.parent(node)
         while current is not None:
@@ -101,18 +185,39 @@ class NameResolver:
         return chain
 
     def _scope_bindings(self, scope: ast.AST) -> Dict[str, List[Binding]]:
+        """
+        The bindings of a scope, collected once and cached.
+
+        Args:
+            scope: a module, class, function, lambda or comprehension node.
+        """
         if scope not in self._bindings:
             self._bindings[scope] = collect_bindings(scope)
         return self._bindings[scope]
 
 
 def collect_bindings(scope: ast.AST) -> Dict[str, List[Binding]]:
-    """All names assigned directly in the scope (not in nested functions/classes), in source order."""
+    """
+    All names assigned directly in the scope (not in nested functions/classes), in source order.
+
+    Args:
+        scope: a module, class, function, lambda or comprehension node.
+
+    Returns:
+        Maps each name to its bindings, in source order.
+    """
     bindings: Dict[str, List[Binding]] = {}
 
     def bind(
         name: str, node: ast.AST, kind: str, value: Optional[ast.expr] = None
     ) -> None:
+        """
+        Args:
+            name: the assigned name.
+            node: the assigning node. Its end position becomes `Binding.end`.
+            kind: VALUE, UNKNOWN or UNSUPPORTED.
+            value: the assigned expression, for VALUE.
+        """
         end = (
             getattr(node, "end_lineno", 0) or 0,
             getattr(node, "end_col_offset", 0) or 0,
@@ -120,6 +225,13 @@ def collect_bindings(scope: ast.AST) -> Dict[str, List[Binding]]:
         bindings.setdefault(name, []).append(Binding(end, kind, value))
 
     def bind_target(target: ast.AST, statement: ast.AST) -> None:
+        """
+        Bind every name in an assignment target (e.g. `a, b = ...`) as UNKNOWN.
+
+        Args:
+            target: the target expression.
+            statement: the assigning node, for the end position.
+        """
         for sub_node in ast.walk(target):
             if isinstance(sub_node, ast.Name):
                 bind(sub_node.id, statement, UNKNOWN)

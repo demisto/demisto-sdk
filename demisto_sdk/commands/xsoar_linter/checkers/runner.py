@@ -34,6 +34,14 @@ def lint_source(source: str, module_name: str, settings: LintSettings) -> LintRe
         * an error (E) finding was reported, or the file cannot be parsed,
         * the support level is unknown (no rules can be chosen),
         * the file has no statements and any finding was reported.
+
+    Args:
+        source: the python source code.
+        module_name: the file name without the extension, used in the E0001 message.
+        settings: the settings of the file, taken from its yml.
+
+    Returns:
+        The findings, whether the run fails, and whether the file was skipped.
     """
     checker_classes = checkers_for_support_level(settings.support)
     if not checker_classes:
@@ -65,12 +73,31 @@ def lint_source(source: str, module_name: str, settings: LintSettings) -> LintRe
 
 
 def lint_file(file_path: Path, settings: LintSettings) -> LintResult:
+    """
+    Lint a python file. See `lint_source`.
+
+    Args:
+        file_path: the path of the .py file, read as UTF-8.
+        settings: the settings of the file, taken from its yml.
+
+    Returns:
+        The lint result of the file.
+    """
     source = file_path.read_text(encoding="utf-8")
     return lint_source(source, file_path.stem, settings)
 
 
 def display_path(file_path: Path, content_root: Path = CONTENT_PATH) -> Path:
-    """The file path relative to the content root, or the absolute path if the file is outside it."""
+    """
+    The file path relative to the content root, or the absolute path if the file is outside it.
+
+    Args:
+        file_path: the path of the file, absolute or relative to the current directory.
+        content_root: the root of the content repository.
+
+    Returns:
+        The path to show in the output.
+    """
     absolute_path = file_path.resolve()
     try:
         return absolute_path.relative_to(content_root.resolve())
@@ -81,7 +108,17 @@ def display_path(file_path: Path, content_root: Path = CONTENT_PATH) -> Path:
 def format_finding(
     file_path: Path, finding: Finding, content_root: Path = CONTENT_PATH
 ) -> str:
-    """The same line format the hook and GitHub annotations parse: path:line:col: CODE obj: message"""
+    """
+    The same line format the hook and GitHub annotations parse: path:line:col: CODE obj: message
+
+    Args:
+        file_path: the path of the linted file.
+        finding: the finding to format.
+        content_root: the root of the content repository. See `display_path`.
+
+    Returns:
+        The finding as one output line.
+    """
     return (
         f"{display_path(file_path, content_root)}:{finding.line}:{finding.col}: "
         f"{finding.code} {finding.obj}: {finding.message}"
@@ -89,7 +126,16 @@ def format_finding(
 
 
 def settings_from_integration_script(integration_script: Any) -> LintSettings:
-    """Build lint settings from an Integration or Script content object."""
+    """
+    Build lint settings from an Integration or Script content object.
+
+    Args:
+        integration_script: the Integration or Script content graph object of the file.
+
+    Returns:
+        The lint settings: support level, script or integration, long-running,
+        Python 2, and the integration command names.
+    """
     from packaging.version import Version
 
     from demisto_sdk.commands.content_graph.objects import Integration, Script

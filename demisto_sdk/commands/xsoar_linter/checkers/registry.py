@@ -27,6 +27,12 @@ ALL_CHECKERS: List[Type[Checker]] = CHECKERS_BY_SUPPORT_LEVEL["xsoar"]
 def checkers_for_support_level(support_level: Optional[str]) -> List[Type[Checker]]:
     """
     The checkers to run for a support level. An unknown level logs a warning and runs no checkers.
+
+    Args:
+        support_level: the support level from the yml, e.g. "xsoar". None means "base".
+
+    Returns:
+        The checker classes for the level, or an empty list for an unknown level.
     """
     support_level = support_level or DEFAULT_SUPPORT_LEVEL
     checkers = CHECKERS_BY_SUPPORT_LEVEL.get(support_level)
@@ -40,7 +46,13 @@ def checkers_for_support_level(support_level: Optional[str]) -> List[Type[Checke
 
 
 def all_rule_names() -> Dict[str, str]:
-    """Maps every rule code and symbol to its code, for reading disable comments."""
+    """
+    Maps every rule code and symbol to its code, for reading disable comments.
+    Includes the rules of all checkers, not only the ones enabled for a file.
+
+    Returns:
+        e.g. {"E9003": "E9003", "sleep-exists": "E9003", ...}
+    """
     names: Dict[str, str] = {}
     for checker in ALL_CHECKERS:
         for rule in checker.RULES:
@@ -50,4 +62,11 @@ def all_rule_names() -> Dict[str, str]:
 
 
 def rules_for_checkers(checkers: List[Type[Checker]]) -> Dict[str, Rule]:
+    """
+    Args:
+        checkers: the checker classes that run for a file.
+
+    Returns:
+        The rules of these checkers, by code.
+    """
     return {rule.code: rule for checker in checkers for rule in checker.RULES}

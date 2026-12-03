@@ -33,6 +33,9 @@ def raises_not_implemented(statement: ast.AST) -> bool:
     True for `raise NotImplementedError(...)`.
     Raises UnclearRaise for a raise that is not a plain function call (bare `raise`, `raise error`,
     `raise module.Error()`): the main-function check gives up and reports nothing in that case.
+
+    Args:
+        statement: any node. Nodes that are not a raise statement give False.
     """
     if not isinstance(statement, ast.Raise):
         return False
@@ -43,7 +46,12 @@ def raises_not_implemented(statement: ast.AST) -> bool:
 
 
 def preorder(node: ast.AST) -> Iterator[ast.AST]:
-    """All nodes under `node` (not including it), parents before children, in source order."""
+    """
+    All nodes under `node` (not including it), parents before children, in source order.
+
+    Args:
+        node: the node to walk.
+    """
     for child in ast.iter_child_nodes(node):
         yield child
         yield from preorder(child)
@@ -53,6 +61,12 @@ def main_raises_not_implemented(main: ast.FunctionDef) -> Optional[bool]:
     """
     Whether main raises NotImplementedError(...). An if statement's direct raises are checked
     when the if is reached. Returns None when an unclear raise is reached first.
+
+    Args:
+        main: the main function definition.
+
+    Returns:
+        True when it raises NotImplementedError, False when it does not, None when unclear.
     """
     try:
         for node in preorder(main):
@@ -91,7 +105,14 @@ class XsoarChecker(Checker):
     ]
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        """`async def` functions are not checked."""
+        """
+        Reports arguments without type annotations (W9014) and, for integrations, a main
+        function that does not raise NotImplementedError (W9018).
+        `async def` functions are not checked.
+
+        Args:
+            node: a function definition node.
+        """
         if self._missing_annotations(node):
             self.report("W9014", node)
         if node.name == MAIN_FUNCTION and not self.settings.is_script:
@@ -102,7 +123,11 @@ class XsoarChecker(Checker):
     def _missing_annotations(self, node: ast.FunctionDef) -> bool:
         """
         A regular positional argument (not `self`) without a type annotation.
-        Positional-only, keyword-only, *args and **kwargs are not checked. Skipped for Python 2.
+        Positional-only, keyword-only, *args and **kwargs are not checked. Skipped for Python 2,
+        and for functions named main or __init__.
+
+        Args:
+            node: a function definition node.
         """
         if self.settings.py2 or node.name in ANNOTATION_EXEMPT_FUNCTIONS:
             return False
@@ -112,7 +137,12 @@ class XsoarChecker(Checker):
         )
 
     def visit_Assign(self, node: ast.Assign) -> None:
-        """`x = demisto.args()["key"]` or `x = args["key"]`: direct access on the value side of an assignment."""
+        """
+        `x = demisto.args()["key"]` or `x = args["key"]`: direct access on the value side of an assignment (W9019).
+
+        Args:
+            node: an assignment node.
+        """
         if isinstance(node.value, ast.Subscript) and self._is_args_params_dict(
             node.value.value
         ):
@@ -120,6 +150,13 @@ class XsoarChecker(Checker):
 
     @staticmethod
     def _is_args_params_dict(node: ast.expr) -> bool:
+        """
+        True for `demisto.args()`, `demisto.params()`, or a variable with a common
+        args/params name such as `args` or `params`.
+
+        Args:
+            node: the expression being subscripted.
+        """
         if isinstance(node, ast.Call):
             return is_attribute_call(node, "demisto", "args") or is_attribute_call(
                 node, "demisto", "params"

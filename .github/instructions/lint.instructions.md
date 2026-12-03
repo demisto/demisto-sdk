@@ -20,7 +20,7 @@ SDK's own source).
 | Path | What it lints / what it is |
 |---|---|
 | [`demisto_sdk/commands/lint/`](../../demisto_sdk/commands/lint) | Legacy `demisto-sdk lint` orchestrator (largely superseded by [`pre_commit`](../../demisto_sdk/commands/pre_commit) but still consumed). Runs flake8 / pylint / mypy / bandit / pytest inside per-image Docker containers. |
-| [`demisto_sdk/commands/xsoar_linter/`](../../demisto_sdk/commands/xsoar_linter) | XSOAR-specific linter (`demisto-sdk xsoar-lint`). Parses integration / script Python with the standard library `ast` module and reports `E`/`W` codes. Does not use pylint. |
+| [`demisto_sdk/commands/xsoar_linter/`](../../demisto_sdk/commands/xsoar_linter) | XSOAR-specific linter (`demisto-sdk xsoar-lint`). Parses integration / script Python with the standard library `ast` module and reports `E`/`W` codes. |
 | [`demisto_sdk/commands/xsoar_linter/checkers/`](../../demisto_sdk/commands/xsoar_linter/checkers) | The rules, one checker class per support level (`base_checker`, `partner_checker`, `certified_partner_checker`, `xsoar_checker`), plus the shared runner, disable-comment (`pragmas`) and name-resolution code. |
 
 Authoritative orchestrator: [`xsoar_linter.py`](../../demisto_sdk/commands/xsoar_linter/xsoar_linter.py)

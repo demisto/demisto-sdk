@@ -1,3 +1,5 @@
+"""Run the xsoar-linter checkers on content files in parallel and report the results."""
+
 import multiprocessing
 import os
 import re

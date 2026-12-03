@@ -16,10 +16,24 @@ TRY_STATEMENTS = tuple(
 
 
 def is_return_error_call(node: ast.AST) -> bool:
+    """
+    True for a `return_error(...)` call.
+
+    Args:
+        node: any node.
+    """
     return isinstance(node, ast.Call) and call_name(node) == RETURN_ERROR
 
 
 class PartnerChecker(Checker):
+    """
+    Rules for partner support level and above.
+
+    Attributes:
+        return_error_count: the number of `return_error(...)` calls in the file.
+            More than one is reported as W9011.
+    """
+
     RULES: ClassVar[List[Rule]] = [
         Rule(
             "W9010",
@@ -40,15 +54,32 @@ class PartnerChecker(Checker):
     ]
 
     def __init__(self, context: FileContext):
+        """
+        Args:
+            context: the state of the file being linted.
+        """
         super().__init__(context)
         self.return_error_count = 0
 
     def visit_Call(self, node: ast.Call) -> None:
+        """
+        Counts the `return_error(...)` calls.
+
+        Args:
+            node: a call node.
+        """
         if call_name(node) == RETURN_ERROR:
             self.return_error_count += 1
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        """Checks every function named main, including methods. `async def main` is not checked."""
+        """
+        Checks every function named main, including methods. `async def main` is not checked.
+        Reports a main without a try statement in its body (W9010) and a main without
+        a `return_error` call (W9012).
+
+        Args:
+            node: a function definition node.
+        """
         if node.name != MAIN_FUNCTION:
             return
         # Only statements directly in the body count, a try nested in an if does not.
@@ -58,5 +89,6 @@ class PartnerChecker(Checker):
             self.report("W9012", node)
 
     def leave_module(self) -> None:
+        """Reports more than one `return_error` call in the file (W9011)."""
         if self.return_error_count > 1:
             self.report("W9011")

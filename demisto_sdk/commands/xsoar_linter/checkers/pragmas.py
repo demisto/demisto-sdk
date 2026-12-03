@@ -52,6 +52,17 @@ STATEMENT_LIST_FIELDS = ("body", "orelse", "finalbody")
 
 @dataclass(frozen=True)
 class Pragma:
+    """
+    One disable comment clause, e.g. `# xsoar-lint: disable=E9003`.
+
+    Attributes:
+        line: the 1-based line number of the comment.
+        own_line: True when the comment is alone on its line, False when it follows code.
+        keyword: the keyword of the clause, e.g. "disable", "enable" or "disable-next".
+        codes: the codes of the rules the clause names (symbols already converted to
+            codes). Unknown names are left out.
+    """
+
     line: int
     own_line: bool
     keyword: str
@@ -60,23 +71,46 @@ class Pragma:
 
 @dataclass
 class Suppressions:
-    """Answers: is rule `code` turned off on line `line`?"""
+    """
+    Answers: is rule `code` turned off on line `line`?
+
+    Attributes:
+        skip_file: True when the whole file is ignored (`skip-file` or `disable=all`).
+        ranges: maps a rule code to a list of (first line, last line, enabled), in the
+            order the comments were applied. When ranges overlap, the last one wins.
+        own_line_ranges: the same, but only for disable/enable comments on their own
+            line. Used for whole-file findings.
+    """
 
     skip_file: bool = False
-    # code -> list of (first line, last line, enabled), in the order they were applied.
     ranges: Dict[str, List[Tuple[int, int, bool]]] = field(default_factory=dict)
-    # The same, but only for comments on their own line. Used for whole-file findings.
     own_line_ranges: Dict[str, List[Tuple[int, int, bool]]] = field(
         default_factory=dict
     )
 
     def is_disabled(self, code: str, line: int) -> bool:
+        """
+        Args:
+            code: the rule code, e.g. "E9003".
+            line: the 1-based line number of the finding.
+
+        Returns:
+            True when the rule is turned off on that line.
+        """
         if self.skip_file:
             return True
         return _latest_is_disabled(self.ranges.get(code, []), line)
 
     def is_disabled_for_module(self, code: str) -> bool:
-        """Is rule `code` turned off for a finding about the whole file (reported at line 1)?"""
+        """
+        Is rule `code` turned off for a finding about the whole file (reported at line 1)?
+
+        Args:
+            code: the rule code, e.g. "E9010".
+
+        Returns:
+            True when skip-file is set or an own-line comment turns the rule off on line 1.
+        """
         if self.skip_file:
             return True
         return _latest_is_disabled(self.own_line_ranges.get(code, []), 1)
@@ -84,12 +118,32 @@ class Suppressions:
     def add_range(
         self, code: str, first: int, last: int, enabled: bool, own_line: bool = False
     ) -> None:
+        """
+        Record that a comment turns a rule off (or back on) for a range of lines.
+
+        Args:
+            code: the rule code, e.g. "E9003".
+            first: the first line of the range (1-based, inclusive).
+            last: the last line of the range (inclusive).
+            enabled: True for an enable comment, False for a disable comment.
+            own_line: True when the comment is a disable/enable comment on its own line.
+                The range is then also added to `own_line_ranges`.
+        """
         self.ranges.setdefault(code, []).append((first, last, enabled))
         if own_line:
             self.own_line_ranges.setdefault(code, []).append((first, last, enabled))
 
 
 def _latest_is_disabled(ranges: List[Tuple[int, int, bool]], line: int) -> bool:
+    """
+    Args:
+        ranges: (first line, last line, enabled) of one rule, in the order they were applied.
+        line: the 1-based line number to check.
+
+    Returns:
+        True when the last range that contains the line is a disable range.
+        False when no range contains it.
+    """
     for first, last, enabled in reversed(ranges):
         if first <= line <= last:
             return not enabled
@@ -97,7 +151,12 @@ def _latest_is_disabled(ranges: List[Tuple[int, int, bool]], line: int) -> bool:
 
 
 def has_skip_parse_file(source: str) -> bool:
-    """Whether the source has a `# xsoar-lint: skip-parse-file` comment on its own line."""
+    """
+    Whether the source has a `# xsoar-lint: skip-parse-file` comment on its own line.
+
+    Args:
+        source: the python source code. It does not have to parse.
+    """
     return bool(SKIP_PARSE_FILE_PATTERN.search(source))
 
 
@@ -144,6 +203,19 @@ def read_pragmas(source: str, known_names: Dict[str, str]) -> Tuple[List[Pragma]
 def build_suppressions(
     source: str, tree: Optional[ast.Module], known_names: Dict[str, str]
 ) -> Suppressions:
+    """
+    Read the disable comments of a file and work out which lines each one covers.
+
+    Args:
+        source: the python source code.
+        tree: the parsed module, used to find the blocks comments apply to. Without it,
+            an own-line comment covers the rest of the file and a trailing comment
+            covers its own line only.
+        known_names: maps every rule code and symbol to its code.
+
+    Returns:
+        The suppressions of the file.
+    """
     pragmas, skip_file = read_pragmas(source, known_names)
     suppressions = Suppressions(skip_file=skip_file)
     if skip_file or not pragmas:
@@ -164,6 +236,18 @@ def build_suppressions(
 def _pragma_range(
     pragma: Pragma, blocks: Optional["BlockMap"], last_line: int
 ) -> Tuple[int, int, bool]:
+    """
+    The lines a disable comment covers. See the module docstring for the rules.
+
+    Args:
+        pragma: the disable comment clause.
+        blocks: the blocks of the module, or None when there is no tree.
+        last_line: the last line of the file.
+
+    Returns:
+        (first line, last line, enabled). An unknown keyword gives an enable range
+        on its own line, which changes nothing.
+    """
     if pragma.keyword in NEXT_LINE_KEYWORDS:
         return pragma.line + 1, pragma.line + 1, False
     enabled = pragma.keyword in ENABLE_KEYWORDS
@@ -182,19 +266,40 @@ def _pragma_range(
 
 
 class BlockMap:
-    """Line ranges of the blocks in a module, used to decide where a comment applies."""
+    """
+    Line ranges of the blocks in a module, used to decide where a comment applies.
+
+    Attributes:
+        last_line: the last line of the file.
+        header_ends: maps the header line of a block statement (def, class, if, for,
+            ...) to the last line a trailing comment on that header covers.
+        blocks: (first line, last line, definition line or 0) of every statement list
+            (body, else, finally). The definition line is set only for the body of a
+            def/class.
+        _first_statement: maps the first line of a body block to the line of its first
+            statement.
+    """
 
     def __init__(self, tree: ast.Module, last_line: int):
+        """
+        Args:
+            tree: the parsed module.
+            last_line: the last line of the file.
+        """
         self.last_line = last_line
-        # header line -> last line covered by a trailing comment on that header.
         self.header_ends: Dict[int, int] = {}
-        # (first line, last line, definition line or 0) of every statement list.
         self.blocks: List[Tuple[int, int, int]] = []
         self._first_statement: Dict[int, int] = {}
         for node in ast.walk(tree):
             self._add_node(node)
 
     def _add_node(self, node: ast.AST) -> None:
+        """
+        Record the header and the statement lists of a block node. Other nodes are ignored.
+
+        Args:
+            node: any node of the tree.
+        """
         statement_lists = [
             getattr(node, name)
             for name in STATEMENT_LIST_FIELDS
@@ -226,10 +331,28 @@ class BlockMap:
             )
 
     def header_block_end(self, line: int) -> int:
+        """
+        Args:
+            line: the line of a trailing comment.
+
+        Returns:
+            The last line the comment covers: the end of the block when the line opens
+            one, otherwise the line itself.
+        """
         return self.header_ends.get(line, line)
 
     def enclosing_block(self, line: int) -> Tuple[int, int]:
-        """The range an own-line comment on `line` covers: from it to the end of its block."""
+        """
+        The range an own-line comment on `line` covers: from it to the end of its block.
+
+        Args:
+            line: the line of the own-line comment.
+
+        Returns:
+            (first line, last line). Starts at the def/class line when the comment comes
+            before the first statement of a function or class. At top level, ends at the
+            end of the file.
+        """
         best: Optional[Tuple[int, int, int]] = None
         for block in self.blocks:
             first, last, _ = block
@@ -252,6 +375,12 @@ def _start_line(node: ast.AST) -> int:
     Some block nodes carry no position of their own, e.g. a `case` clause of a
     `match` statement (ast.match_case). For those, use the earliest line of
     the nodes inside it (the `case` pattern comes first).
+
+    Args:
+        node: a block node.
+
+    Returns:
+        The 1-based first line of the node.
     """
     line = getattr(node, "lineno", None)
     if line is not None:
@@ -264,6 +393,12 @@ def _start_line(node: ast.AST) -> int:
 
 
 def _comment_tokens(source: str) -> Iterable[tokenize.TokenInfo]:
+    """
+    The comment tokens of the source, in order. Stops quietly at a tokenize error.
+
+    Args:
+        source: the python source code.
+    """
     try:
         for token in tokenize.generate_tokens(io.StringIO(source).readline):
             if token.type == tokenize.COMMENT:

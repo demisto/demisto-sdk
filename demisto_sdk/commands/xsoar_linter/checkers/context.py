@@ -15,7 +15,18 @@ NAMED_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
 class FileContext:
-    """Everything a checker needs to inspect one file and report findings."""
+    """
+    Everything a checker needs to inspect one file and report findings.
+
+    Attributes:
+        tree: the parsed module.
+        settings: the settings of the file, taken from its yml.
+        rules: the enabled rules (of the checkers that run for the support level),
+            by code. Findings for any other code are dropped.
+        suppressions: the disable comments of the file.
+        findings: the findings reported so far.
+        parents: maps every node in the tree to its parent node. The module has no entry.
+    """
 
     def __init__(
         self,
@@ -24,6 +35,13 @@ class FileContext:
         rules: Dict[str, Rule],
         suppressions: Suppressions,
     ):
+        """
+        Args:
+            tree: the parsed module.
+            settings: the settings of the file, taken from its yml.
+            rules: the enabled rules, by code.
+            suppressions: the disable comments of the file.
+        """
         self.tree = tree
         self.settings = settings
         self.rules = rules
@@ -35,12 +53,25 @@ class FileContext:
                 self.parents[child] = parent
 
     def parent(self, node: ast.AST) -> Optional[ast.AST]:
+        """
+        Args:
+            node: a node in the tree.
+
+        Returns:
+            The parent node, or None for the module.
+        """
         return self.parents.get(node)
 
     def scope_name(self, node: ast.AST) -> str:
         """
         Dotted name of the function/class that contains the node, e.g. `Client.__init__`.
         A function or class node is named after itself. Top-level code gives ''.
+
+        Args:
+            node: a node in the tree.
+
+        Returns:
+            The dotted name. A lambda adds `<lambda>`.
         """
         names = []
         current: Optional[ast.AST] = node
@@ -62,6 +93,12 @@ class FileContext:
         Report a finding for an enabled rule, unless a disable comment turns it off.
         Findings without a node are reported for the whole module, at line 1 column 0,
         and only an own-line comment covering line 1 (or skip-file) turns them off.
+
+        Args:
+            code: the rule code, e.g. "E9003". Ignored when the rule is not enabled.
+            node: the node the finding is about. Its line, column and scope name are
+                used. None reports the finding for the whole module.
+            args: values for the `%s` placeholders in the rule message.
         """
         rule = self.rules.get(code)
         if not rule:
@@ -79,7 +116,17 @@ class FileContext:
 
 
 def parse_error_finding(error: SyntaxError, module_name: str) -> Finding:
-    """The finding reported when a file cannot be parsed."""
+    """
+    The finding reported when a file cannot be parsed.
+
+    Args:
+        error: the error raised by `ast.parse`. Its line and offset give the position
+            (line 1, column 0 when missing).
+        module_name: the file name without the extension, shown in the message.
+
+    Returns:
+        An E0001 finding.
+    """
     line = error.lineno or 1
     col = error.offset or 0
     return Finding(

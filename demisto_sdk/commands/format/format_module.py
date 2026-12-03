@@ -109,6 +109,7 @@ FILE_TYPE_AND_LINKED_CLASS = {
     "agentixagent": GenericAgentixFormat,
     "agentixskill": GenericAgentixFormat,
     "knowledge": GenericAgentixFormat,
+    "agentixjob": GenericAgentixFormat,
 }
 
 UNFORMATTED_FILES = [
@@ -403,6 +404,7 @@ def run_format_on_file(
         # relevant only for incidentfield/layouts/mappers
         del kwargs["graph"]
     if "agentix" in file_type:
+        # The legacy validate does not support these types; use the updater default.
         del kwargs["no_validate"]
     updater_class = FILE_TYPE_AND_LINKED_CLASS.get(file_type)
     if not updater_class:  # fail format so long as xsiam entities dont have formatters

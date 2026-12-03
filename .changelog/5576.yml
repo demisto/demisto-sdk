@@ -1,0 +1,4 @@
+changes:
+- description: 'Added support for the **AgentixJob** content type (`Packs/<Pack>/AgentixJobs/<Name>/<Name>.yml`, platform only, default fromversion 8.15.0): parsing into the content graph, `format`, upload as part of a zipped pack, release notes under the `#### Agentix Jobs` header (the RN107 missing-release-notes check is skipped), and validation by ST110, BA100, BA105, BA106, BA113, BA118, BC106, BC117, GR103, GR105 and AG101.'
+  type: feature
+pr_number: 5576

@@ -11,6 +11,7 @@ from typing_extensions import Annotated
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_JOBS_DIR,
     AGENTIX_SKILLS_DIR,
     AUTHOR_IMAGE_FILE_NAME,
     CASE_FIELDS_DIR,
@@ -259,6 +260,13 @@ class InvalidKnowledgeFileName(InvalidPathException):
     )
 
 
+class InvalidAgentixJobFileName(InvalidPathException):
+    message = (
+        "AgentixJob files must be placed in a subfolder under AgentixJobs, "
+        "e.g. `AgentixJobs/{AgentixJobName}/{AgentixJobName}.yml`"
+    )
+
+
 class ExemptedPath(Exception, ABC):
     message: ClassVar[str]
 
@@ -360,6 +368,9 @@ def _validate_depth_one(
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
 
+    if first_level_folder == AGENTIX_JOBS_DIR:
+        raise InvalidAgentixJobFileName
+
     if first_level_folder not in DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES:
         # Packs/MyPack/SomeFolderThatShouldntHaveFilesDirectly/<file>
         raise InvalidDepthOneFile
@@ -444,6 +455,11 @@ def _validate_depth_two(
         path.stem == path.parent.name and path.suffix == ".yml"
     ):
         raise InvalidKnowledgeFileName
+
+    elif first_level_folder == AGENTIX_JOBS_DIR and not (
+        path.stem == path.parent.name and path.suffix == ".yml"
+    ):
+        raise InvalidAgentixJobFileName
 
 
 def _validate_image_file_name(image_name: str):

@@ -1,0 +1,4 @@
+changes:
+- description: Added the AgentixFlow content type, with graph parsing and preparation for upload. A flow is a `<Flow>.yml` content item with LangGraph code under `src/`. On dump, the SDK ships `agentixflow-<Flow>.yml`, with an `artifact` field set to the name of the shipped `agentixflow-<Flow>.zip`, a deterministic zip of the `src/` code.
+  type: feature
+pr_number: 5559

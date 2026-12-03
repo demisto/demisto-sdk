@@ -195,7 +195,7 @@ class BaseChecker(Checker):
             return False
         try:
             return int(seconds.value) > MAX_SLEEP_SECONDS
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):  # OverflowError: e.g. 1e400
             return False
 
     # ---------------------------------------- strings ----------------------------------------
@@ -323,7 +323,7 @@ class BaseChecker(Checker):
         if not isinstance(node, ast.Name):
             return None
         values = self.resolver.resolve(node)
-        if values is None or not all(isinstance(value, str) for value in values):
+        if not all(isinstance(value, str) for value in values):
             return None
         return values
 

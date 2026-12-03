@@ -1,6 +1,9 @@
 """Lint one integration/script file with the ast-based xsoar-linter checkers."""
 
 import ast
+import io
+import tokenize
+import warnings
 from pathlib import Path
 from typing import Any, List, Optional
 
@@ -51,8 +54,12 @@ def lint_source(source: str, module_name: str, settings: LintSettings) -> LintRe
         return LintResult(skipped=True)
 
     try:
-        tree = ast.parse(source)
-    except SyntaxError as error:
+        with warnings.catch_warnings():
+            # e.g. "invalid escape sequence" on Python 3.12+: not a lint finding.
+            warnings.simplefilter("ignore", SyntaxWarning)
+            warnings.simplefilter("ignore", DeprecationWarning)
+            tree = ast.parse(source)
+    except (SyntaxError, ValueError) as error:  # ValueError: a null byte on Python 3.10
         return LintResult(
             findings=[parse_error_finding(error, module_name)], fails=True
         )
@@ -77,14 +84,38 @@ def lint_file(file_path: Path, settings: LintSettings) -> LintResult:
     Lint a python file. See `lint_source`.
 
     Args:
-        file_path: the path of the .py file, read as UTF-8.
+        file_path: the path of the .py file. It is decoded the way Python does it: UTF-8 by
+            default, a BOM or a `# coding:` line can change it.
         settings: the settings of the file, taken from its yml.
 
     Returns:
-        The lint result of the file.
+        The lint result of the file. A file that cannot be decoded gives E0001.
     """
-    source = file_path.read_text(encoding="utf-8")
+    try:
+        source = decode_source(file_path.read_bytes())
+    except (SyntaxError, UnicodeDecodeError) as error:
+        return LintResult(
+            findings=[parse_error_finding(error, file_path.stem)], fails=True
+        )
     return lint_source(source, file_path.stem, settings)
+
+
+def decode_source(data: bytes) -> str:
+    """
+    Decode python source bytes the way the interpreter does (PEP 263).
+
+    Args:
+        data: the content of the file.
+
+    Returns:
+        The source text, without a BOM.
+
+    Raises:
+        SyntaxError: the encoding declaration is unknown, or does not match the BOM.
+        UnicodeDecodeError: the bytes do not match the encoding.
+    """
+    encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
+    return data.decode(encoding)
 
 
 def display_path(file_path: Path, content_root: Path = CONTENT_PATH) -> Path:

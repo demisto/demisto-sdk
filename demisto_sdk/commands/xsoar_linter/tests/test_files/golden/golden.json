@@ -4369,5 +4369,119 @@
         }
       ]
     }
+  },
+  {
+    "id": "commands_resolved_values,integration,support=xsoar,commands=test-module|tuple-a|tuple-b|list-a|nested-a|nested-b|starred-a|starred-b|pair-a|pair-b|vendor-stored-fstring|vendor-percent|vendor-dot-format|ifexp-a|ifexp-b|concat-a-x|concat-b-x|augmented-x|replaced-old|replaced-new|branch-if|branch-else|try-body|try-handler|returned-a|returned-b|global-command|loop-a|loop-b|never-implemented",
+    "sample": "commands_resolved_values.py",
+    "settings": {
+      "support": "xsoar",
+      "is_script": false,
+      "long_running": false,
+      "py2": false,
+      "commands": [
+        "test-module",
+        "tuple-a",
+        "tuple-b",
+        "list-a",
+        "nested-a",
+        "nested-b",
+        "starred-a",
+        "starred-b",
+        "pair-a",
+        "pair-b",
+        "vendor-stored-fstring",
+        "vendor-percent",
+        "vendor-dot-format",
+        "ifexp-a",
+        "ifexp-b",
+        "concat-a-x",
+        "concat-b-x",
+        "augmented-x",
+        "replaced-old",
+        "replaced-new",
+        "branch-if",
+        "branch-else",
+        "try-body",
+        "try-handler",
+        "returned-a",
+        "returned-b",
+        "global-command",
+        "loop-a",
+        "loop-b",
+        "never-implemented"
+      ]
+    },
+    "expected": {
+      "fails": true,
+      "findings": [
+        {
+          "line": 1,
+          "col": 0,
+          "code": "E9010",
+          "obj": "",
+          "message": "Some commands from yml file are not implemented in the python file, Please make sure that every command is implemented in your code. The commands that are not implemented are ['starred-b', 'replaced-old', 'never-implemented']"
+        },
+        {
+          "line": 54,
+          "col": 0,
+          "code": "W9010",
+          "obj": "main",
+          "message": "try and except statements were not found in main function. Please add them"
+        },
+        {
+          "line": 54,
+          "col": 0,
+          "code": "W9012",
+          "obj": "main",
+          "message": "return_error should be used in main function. Please add it."
+        }
+      ]
+    }
+  },
+  {
+    "id": "encoding_utf8_bom,script,support=base",
+    "sample": "encoding_utf8_bom.py",
+    "settings": {
+      "support": "base",
+      "is_script": true,
+      "long_running": false,
+      "py2": false,
+      "commands": []
+    },
+    "expected": {
+      "fails": true,
+      "findings": [
+        {
+          "line": 3,
+          "col": 0,
+          "code": "E9002",
+          "obj": "",
+          "message": "Print is found, Please remove all prints from the code."
+        }
+      ]
+    }
+  },
+  {
+    "id": "encoding_latin1_declared,script,support=base",
+    "sample": "encoding_latin1_declared.py",
+    "settings": {
+      "support": "base",
+      "is_script": true,
+      "long_running": false,
+      "py2": false,
+      "commands": []
+    },
+    "expected": {
+      "fails": true,
+      "findings": [
+        {
+          "line": 4,
+          "col": 0,
+          "code": "E9002",
+          "obj": "",
+          "message": "Print is found, Please remove all prints from the code."
+        }
+      ]
+    }
   }
 ]

@@ -22,11 +22,6 @@ class Rule:
     symbol: str
     message: str
 
-    @property
-    def is_error(self) -> bool:
-        """Whether the rule is an error (its code starts with "E")."""
-        return self.code.startswith("E")
-
 
 @dataclass(frozen=True)
 class Finding:

@@ -6,6 +6,9 @@ from typing import Callable, ClassVar, Dict, List
 from demisto_sdk.commands.xsoar_linter.checkers.context import FileContext
 from demisto_sdk.commands.xsoar_linter.checkers.models import Rule
 
+# The name of the entry-point function of an integration or script.
+MAIN_FUNCTION = "main"
+
 
 class Checker:
     """

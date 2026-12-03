@@ -1,5 +1,6 @@
 import ast
 import textwrap
+import warnings
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from demisto_sdk.commands.xsoar_linter.checkers.models import LintSettings, Rule
 from demisto_sdk.commands.xsoar_linter.checkers.pragmas import build_suppressions
 from demisto_sdk.commands.xsoar_linter.checkers.runner import (
     format_finding,
+    lint_file,
     lint_source,
 )
 
@@ -407,6 +409,111 @@ def test_parse_error_reports_e0001():
     assert [(f.line, f.col, f.code) for f in result.findings] == [(2, 5, "E0001")]
     assert result.findings[0].message.startswith("Parsing failed: 'Missing parentheses")
     assert result.findings[0].message.endswith("(sample, line 2)'")
+
+
+@pytest.mark.parametrize(
+    "data, expected_line, expected_message",
+    [
+        pytest.param(
+            b"\xef\xbb\xbfprint(1)\n", 1, None, id="UTF-8 BOM is not a parse error"
+        ),
+        pytest.param(
+            b"# -*- coding: latin-1 -*-\nx = '\xe9'\nprint(x)\n",
+            3,
+            None,
+            id="latin-1 coding line is honoured",
+        ),
+        pytest.param(
+            b"x = '\xe9'\n",
+            None,
+            "Parsing failed: 'invalid or missing encoding declaration'",
+            id="invalid UTF-8 without a coding line",
+        ),
+        pytest.param(
+            b"# coding: no-such-codec\nprint(1)\n",
+            None,
+            "Parsing failed: 'unknown encoding: no-such-codec'",
+            id="unknown coding",
+        ),
+        pytest.param(
+            b"x = 1\x00\n",
+            None,
+            "Parsing failed: 'source code string cannot contain null bytes'",
+            id="null byte",
+        ),
+    ],
+)
+def test_lint_file_decoding(tmp_path, data, expected_line, expected_message):
+    """
+    Given:
+        - Files with a BOM, a coding line, bytes that are not UTF-8, or a null byte.
+    When:
+        - Linting them with lint_file.
+    Then:
+        - Ensure they are decoded the way Python does: a valid file gives its print finding,
+          and an invalid one gives E0001 at 1:0 with the decoder message, like pylint.
+    """
+    path = tmp_path / "sample.py"
+    path.write_bytes(data)
+    result = lint_file(path, LintSettings(is_script=True))
+    assert result.fails
+    if expected_message is None:
+        assert [(f.line, f.code) for f in result.findings] == [(expected_line, "E9002")]
+    else:
+        assert [(f.line, f.col, f.code) for f in result.findings] == [(1, 0, "E0001")]
+        assert result.findings[0].message == expected_message
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("import time\ntime.sleep(1e400)\n", id="infinite sleep"),
+        pytest.param("from time import sleep\nsleep(1e400)\n", id="infinite sleep()"),
+    ],
+)
+def test_huge_sleep_value_does_not_crash(source):
+    """
+    Given:
+        - A sleep with a value too big for int().
+    When:
+        - Linting the source.
+    Then:
+        - Ensure there is no crash and no finding, like pylint.
+    """
+    result = lint_source(source, "sample", LintSettings(is_script=True))
+    assert not result.fails
+    assert result.findings == []
+
+
+def test_deeply_nested_main_does_not_crash():
+    """
+    Given:
+        - An xsoar integration whose main holds an expression nested deeper than the
+          Python recursion limit allows a recursive walk to go.
+    When:
+        - Linting the source.
+    Then:
+        - Ensure there is no crash and the main-function rules still run.
+    """
+    long_sum = " + ".join(["1"] * 1500)
+    source = f"def main() -> None:\n    x = {long_sum}\n    return None\n"
+    result = lint_source(source, "sample", LintSettings(support="xsoar"))
+    assert "W9018" in {finding.code for finding in result.findings}
+
+
+def test_syntax_warning_is_not_printed():
+    """
+    Given:
+        - Source with an invalid escape sequence, which gives a SyntaxWarning on newer Pythons.
+    When:
+        - Linting the source with warnings turned into errors.
+    Then:
+        - Ensure the warning is suppressed and the file is linted.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = lint_source('x = "\\d"\n', "sample", LintSettings(is_script=True))
+    assert result.findings == []
 
 
 def test_unknown_support_level_fails_without_findings():

@@ -5,8 +5,9 @@ Two prefixes are accepted and behave the same:
     # xsoar-lint: disable=E9003
     # pylint: disable=E9003        (kept so existing content keeps working)
 
-Supported keywords: disable, enable, disable-next, disable-msg, enable-msg, skip-file.
-`disable=all` and `skip-file` ignore the whole file. The file must still parse (same as pylint).
+Supported keywords: disable, enable, disable-next, disable-msg, enable-msg, skip-file,
+disable-all. `disable=all`, `skip-file` and `disable-all` ignore the whole file. The file
+must still parse (same as pylint).
 
 `# xsoar-lint: skip-parse-file` (only with the xsoar-lint prefix, on its own line) skips the
 file before it is parsed. Use it only for files that use syntax newer than the Python
@@ -201,16 +202,14 @@ def read_pragmas(source: str, known_names: Dict[str, str]) -> Tuple[List[Pragma]
 
 
 def build_suppressions(
-    source: str, tree: Optional[ast.Module], known_names: Dict[str, str]
+    source: str, tree: ast.Module, known_names: Dict[str, str]
 ) -> Suppressions:
     """
     Read the disable comments of a file and work out which lines each one covers.
 
     Args:
         source: the python source code.
-        tree: the parsed module, used to find the blocks comments apply to. Without it,
-            an own-line comment covers the rest of the file and a trailing comment
-            covers its own line only.
+        tree: the parsed module, used to find the blocks comments apply to.
         known_names: maps every rule code and symbol to its code.
 
     Returns:
@@ -222,9 +221,9 @@ def build_suppressions(
         return suppressions
 
     last_line = max(len(source.splitlines()), 1)
-    blocks = BlockMap(tree, last_line) if tree else None
+    blocks = BlockMap(tree, last_line)
     for pragma in pragmas:
-        first, last, enabled = _pragma_range(pragma, blocks, last_line)
+        first, last, enabled = _pragma_range(pragma, blocks)
         own_line = pragma.own_line and pragma.keyword in (
             DISABLE_KEYWORDS | ENABLE_KEYWORDS
         )
@@ -233,16 +232,13 @@ def build_suppressions(
     return suppressions
 
 
-def _pragma_range(
-    pragma: Pragma, blocks: Optional["BlockMap"], last_line: int
-) -> Tuple[int, int, bool]:
+def _pragma_range(pragma: Pragma, blocks: "BlockMap") -> Tuple[int, int, bool]:
     """
     The lines a disable comment covers. See the module docstring for the rules.
 
     Args:
         pragma: the disable comment clause.
-        blocks: the blocks of the module, or None when there is no tree.
-        last_line: the last line of the file.
+        blocks: the blocks of the module.
 
     Returns:
         (first line, last line, enabled). An unknown keyword gives an enable range
@@ -253,12 +249,6 @@ def _pragma_range(
     enabled = pragma.keyword in ENABLE_KEYWORDS
     if not enabled and pragma.keyword not in DISABLE_KEYWORDS:
         return pragma.line, pragma.line, True  # unknown keyword: no effect
-    if not blocks:
-        return (
-            (pragma.line, last_line, enabled)
-            if pragma.own_line
-            else (pragma.line, pragma.line, enabled)
-        )
     if pragma.own_line:
         first, last = blocks.enclosing_block(pragma.line)
         return first, last, enabled

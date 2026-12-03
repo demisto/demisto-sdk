@@ -58,13 +58,17 @@ def process_file(file_path: Path) -> ProcessResults:
         if not file.exists():
             return results
 
-        lint_result = lint_file(
-            file, settings_from_integration_script(integration_script)
-        )
+        settings = settings_from_integration_script(integration_script)
+        lint_result = lint_file(file, settings)
         if lint_result.skipped:
             results.skipped_file = str(display_path(file))
         results.return_code = int(lint_result.fails)
         lines = [format_finding(file, finding) for finding in lint_result.findings]
+        if lint_result.fails and not lint_result.findings:
+            # The only failure without findings: no rules exist for the support level.
+            results.errors.append(
+                f"{display_path(file)}: unknown support level '{settings.support}'"
+            )
         results.errors_and_warnings = "\n".join(lines)
         for line in lines:
             if error_or_warning := ERROR_AND_WARNING_CODE_PATTERN.match(line):
@@ -100,14 +104,19 @@ def xsoar_linter_manager(file_paths: Optional[List[Path]]):
         logger.info("[xsoar-lint] no files to lint.")
         return 0
 
+    processes = min(cpu_count(), len(file_paths))
     logger.info(
         f"[xsoar-lint] starting on {len(file_paths)} file(s) "
-        f"with {cpu_count()} process(es)."
+        f"with {processes} process(es)."
     )
     start_time = time.perf_counter()
-    with multiprocessing.Pool(processes=cpu_count()) as pool:
-        # Map the file_paths to the worker function using the pool
-        results = pool.map(process_file, file_paths)
+    if processes == 1:
+        # Starting a worker costs more than linting a single file.
+        results = [process_file(file_path) for file_path in file_paths]
+    else:
+        with multiprocessing.Pool(processes=processes) as pool:
+            # Map the file_paths to the worker function using the pool
+            results = pool.map(process_file, file_paths)
     duration = time.perf_counter() - start_time
 
     # Extracting and parsing return_codes, errors and warnings form the processes results.

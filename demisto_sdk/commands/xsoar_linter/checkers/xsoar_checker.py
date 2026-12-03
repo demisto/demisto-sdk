@@ -6,10 +6,9 @@ from typing import ClassVar, Iterator, List, Optional
 from demisto_sdk.commands.xsoar_linter.checkers.base_checker import (
     is_attribute_call,
 )
-from demisto_sdk.commands.xsoar_linter.checkers.checker import Checker
+from demisto_sdk.commands.xsoar_linter.checkers.checker import MAIN_FUNCTION, Checker
 from demisto_sdk.commands.xsoar_linter.checkers.models import Rule
 
-MAIN_FUNCTION = "main"
 NOT_IMPLEMENTED_ERROR = "NotImplementedError"
 ANNOTATION_EXEMPT_FUNCTIONS = {"main", "__init__"}
 ARGS_PARAMS_NAMES = {
@@ -48,13 +47,16 @@ def raises_not_implemented(statement: ast.AST) -> bool:
 def preorder(node: ast.AST) -> Iterator[ast.AST]:
     """
     All nodes under `node` (not including it), parents before children, in source order.
+    Uses an explicit stack, so deeply nested code cannot hit the recursion limit.
 
     Args:
         node: the node to walk.
     """
-    for child in ast.iter_child_nodes(node):
+    stack = list(reversed(list(ast.iter_child_nodes(node))))
+    while stack:
+        child = stack.pop()
         yield child
-        yield from preorder(child)
+        stack.extend(reversed(list(ast.iter_child_nodes(child))))
 
 
 def main_raises_not_implemented(main: ast.FunctionDef) -> Optional[bool]:

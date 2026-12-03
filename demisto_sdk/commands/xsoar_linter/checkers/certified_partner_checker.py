@@ -7,11 +7,10 @@ from demisto_sdk.commands.xsoar_linter.checkers.base_checker import (
     call_name,
     is_attribute_call,
 )
-from demisto_sdk.commands.xsoar_linter.checkers.checker import Checker
+from demisto_sdk.commands.xsoar_linter.checkers.checker import MAIN_FUNCTION, Checker
 from demisto_sdk.commands.xsoar_linter.checkers.context import FileContext
 from demisto_sdk.commands.xsoar_linter.checkers.models import Rule
 
-MAIN_FUNCTION = "main"
 FUNCTION_DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 

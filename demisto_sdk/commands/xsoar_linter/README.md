@@ -49,6 +49,8 @@ print("debug")
 - `skip-file`: ignores the whole file. The file must still parse.
 - `skip-parse-file`: skips the file before it is parsed, and logs it. Use it only for files that use Python syntax newer than the Python demisto-sdk runs on, which would otherwise fail with `E0001`. It must be on its own line.
 
+Existing `# pylint:` disable comments are still read, the same as `# xsoar-lint:`. There are minor differences from how pylint applied them in some uncommon cases, such as where a comment is placed or how it is written.
+
 ### Code structure
 | File | Role |
 |---|---|

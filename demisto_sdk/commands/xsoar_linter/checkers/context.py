@@ -115,24 +115,34 @@ class FileContext:
         self.findings.append(Finding(line, col, code, obj, message))
 
 
-def parse_error_finding(error: SyntaxError, module_name: str) -> Finding:
+def parse_error_finding(error: Exception, module_name: str) -> Finding:
     """
-    The finding reported when a file cannot be parsed.
+    The finding reported when a file cannot be decoded or parsed.
 
     Args:
-        error: the error raised by `ast.parse`. Its line and offset give the position
-            (line 1, column 0 when missing).
+        error: the error raised while decoding or by `ast.parse`. A SyntaxError's line and
+            offset give the position. Without a line (e.g. a null byte, a bad encoding
+            declaration, or another error type) it is line 1, column 0 and the message
+            has no "(module, line N)" part, the same as pylint.
         module_name: the file name without the extension, shown in the message.
 
     Returns:
         An E0001 finding.
     """
-    line = error.lineno or 1
-    col = error.offset or 0
+    lineno = getattr(error, "lineno", None)
+    if isinstance(error, SyntaxError) and lineno:
+        return Finding(
+            line=lineno,
+            col=error.offset or 0,
+            code=PARSE_ERROR_CODE,
+            obj="",
+            message=f"Parsing failed: '{error.msg} ({module_name}, line {lineno})'",
+        )
+    text = error.msg if isinstance(error, SyntaxError) else str(error)
     return Finding(
-        line=line,
-        col=col,
+        line=1,
+        col=0,
         code=PARSE_ERROR_CODE,
         obj="",
-        message=f"Parsing failed: '{error.msg} ({module_name}, line {line})'",
+        message=f"Parsing failed: '{text}'",
     )

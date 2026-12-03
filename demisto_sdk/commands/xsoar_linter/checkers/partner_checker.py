@@ -4,11 +4,10 @@ import ast
 from typing import ClassVar, List
 
 from demisto_sdk.commands.xsoar_linter.checkers.base_checker import call_name
-from demisto_sdk.commands.xsoar_linter.checkers.checker import Checker
+from demisto_sdk.commands.xsoar_linter.checkers.checker import MAIN_FUNCTION, Checker
 from demisto_sdk.commands.xsoar_linter.checkers.context import FileContext
 from demisto_sdk.commands.xsoar_linter.checkers.models import Rule
 
-MAIN_FUNCTION = "main"
 RETURN_ERROR = "return_error"
 TRY_STATEMENTS = tuple(
     getattr(ast, name) for name in ("Try", "TryStar") if hasattr(ast, name)

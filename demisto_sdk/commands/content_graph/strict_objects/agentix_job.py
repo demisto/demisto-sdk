@@ -7,8 +7,6 @@ from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import 
     BaseOptionalVersionYaml,
 )
 from demisto_sdk.commands.content_graph.strict_objects.common import (
-    DESCRIPTION_DYNAMIC_MODEL,
-    NAME_DYNAMIC_MODEL,
     BaseStrictModel,
     SupportedFeaturesList,
     create_model,
@@ -72,7 +70,5 @@ StrictAgentixJob = create_model(
     base_models=(
         _StrictAgentixJob,
         BaseOptionalVersionYaml,
-        NAME_DYNAMIC_MODEL,
-        DESCRIPTION_DYNAMIC_MODEL,
     ),
 )

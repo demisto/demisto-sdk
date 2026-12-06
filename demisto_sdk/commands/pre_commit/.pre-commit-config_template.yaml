@@ -41,6 +41,7 @@ repos:
     copy_files:
     - Tests/scripts/dev_envs/pytest/conftest.py
     run_isolated: true
+    skip_missing_api_modules: true
 
   - id: pwsh-test-in-docker
     name: pwsh-test-in-docker

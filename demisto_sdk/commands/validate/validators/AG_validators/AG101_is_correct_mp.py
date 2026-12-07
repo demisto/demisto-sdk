@@ -5,8 +5,8 @@ from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
-    AgentixThreatHuntUseCase,
     AgentixSkill,
+    AgentixThreatHuntUseCase,
 )
 from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.validate.validators.base_validator import (

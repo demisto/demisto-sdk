@@ -2229,7 +2229,9 @@ def test_IsValidFromversionOnModifiedValidator_agentix_threat_hunt_use_case(
     Then: only the changed fromversion fails.
     """
     item = _agentix_threat_hunt_use_case()
-    item.old_base_content_object = _agentix_threat_hunt_use_case(fromversion=old_fromversion)
+    item.old_base_content_object = _agentix_threat_hunt_use_case(
+        fromversion=old_fromversion
+    )
     results = IsValidFromversionOnModifiedValidator().obtain_invalid_content_items(
         [item]
     )
@@ -2243,7 +2245,9 @@ def test_IsValidFromversionOnModifiedValidator_agentix_threat_hunt_use_case(
         pytest.param(["agentix"], 1, id="module added"),
     ],
 )
-def test_IsSupportedModulesAdded_agentix_threat_hunt_use_case(old_modules, expected_failures):
+def test_IsSupportedModulesAdded_agentix_threat_hunt_use_case(
+    old_modules, expected_failures
+):
     """
     Given: a modified AgentixThreatHuntUseCase whose supportedModules did or did not grow.
     When: running BC117.
@@ -2251,7 +2255,9 @@ def test_IsSupportedModulesAdded_agentix_threat_hunt_use_case(old_modules, expec
     """
     item = _agentix_threat_hunt_use_case(supportedModules=["agentix", "xsiam"])
     item.git_status = GitStatuses.MODIFIED
-    item.old_base_content_object = _agentix_threat_hunt_use_case(supportedModules=old_modules)
+    item.old_base_content_object = _agentix_threat_hunt_use_case(
+        supportedModules=old_modules
+    )
     results = IsSupportedModulesAdded().obtain_invalid_content_items([item])
     assert len(results) == expected_failures
     if expected_failures:

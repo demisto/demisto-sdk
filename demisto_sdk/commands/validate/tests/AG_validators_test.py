@@ -1263,7 +1263,9 @@ def test_AG112_skill_description_counts_toward_budget():
         pytest.param(["platform", "xsoar_saas"], 1, id="platform and xsoar_saas"),
     ],
 )
-def test_is_correct_marketplace_agentix_threat_hunt_use_case(marketplaces, expected_failures):
+def test_is_correct_marketplace_agentix_threat_hunt_use_case(
+    marketplaces, expected_failures
+):
     """
     Given
     - An AgentixThreatHuntUseCase item with a given marketplaces list.

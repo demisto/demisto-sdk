@@ -1057,7 +1057,7 @@ def create_agentix_threat_hunt_use_case_object(
     ``use_case`` replaces the ``_threathuntusecase.yml`` side file content; ``keys_to_remove``
     drops top-level keys from the item YAML.
     """
-    yml = load_yaml("agentix_threathuntusecase.yml")
+    yml = load_yaml("agentix_threat_hunt_use_case.yml")
     update_keys(yml, paths, values)
     for key in keys_to_remove or []:
         yml.pop(key, None)

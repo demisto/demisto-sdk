@@ -778,7 +778,7 @@ def test_agentix_threat_hunt_use_case_file_valid(file_name: str):
         "WrongName.yml",
         "WrongName_threathuntusecase.yml",
         "TestUseCase.json",
-        "TestUseCase_threat_hunt_use_case.md",
+        "TestUseCase_threathuntusecase.md",
         "TestUseCase_test.yml",
         "TestUseCase_skill.md",
         "threat_hunt_use_case.yml",

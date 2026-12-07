@@ -9,8 +9,8 @@ from demisto_sdk.commands.common.content.objects.abstract_objects.general_object
 from demisto_sdk.commands.common.content.objects.pack_objects import (
     AgentixAction,
     AgentixAgent,
-    AgentixThreatHuntUseCase,
     AgentixSkill,
+    AgentixThreatHuntUseCase,
     AgentTool,
     AuthorImage,
     ChangeLog,

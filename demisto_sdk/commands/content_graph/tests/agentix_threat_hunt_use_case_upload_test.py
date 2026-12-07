@@ -32,7 +32,7 @@ def threat_hunt_use_case_pack(repo: Repo, mocker) -> Pack:
     pack.pack_metadata.update({"marketplaces": ["platform"]})
     pack.create_agentix_threat_hunt_use_case(
         name=ITEM_NAME,
-        yml=load_yaml("agentix_threathuntusecase.yml"),
+        yml=load_yaml("agentix_threat_hunt_use_case.yml"),
         use_case=load_yaml("agentix_threat_hunt_use_case_companion.yml"),
     )
     return pack
@@ -114,7 +114,7 @@ def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
     mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
     pack = repo.create_pack("NoSideFile")
     pack.create_agentix_threat_hunt_use_case(
-        name=ITEM_NAME, yml=load_yaml("agentix_threathuntusecase.yml")
+        name=ITEM_NAME, yml=load_yaml("agentix_threat_hunt_use_case.yml")
     )
 
     data = _only_threat_hunt_use_case(pack).prepare_for_upload(
@@ -235,10 +235,8 @@ def test_single_item_upload_is_zip_only(threat_hunt_use_case_pack: Pack):
     "side_file_name",
     [
         pytest.param(f"{ITEM_NAME}_threathuntusecase.yml", id="side file .yml"),
-        pytest.param(f"{ITEM_NAME}_threat_hunt_use_case.yaml", id="side file .yaml"),
-        pytest.param(
-            f"{ITEM_NAME}_Threat_Hunt_Use_Case.yml", id="side file mixed case"
-        ),
+        pytest.param(f"{ITEM_NAME}_threathuntusecase.yaml", id="side file .yaml"),
+        pytest.param(f"{ITEM_NAME}_ThreatHuntUseCase.yml", id="side file mixed case"),
     ],
 )
 def test_upload_entity_dir_skips_side_file(tmp_path: Path, side_file_name: str):

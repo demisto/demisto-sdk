@@ -5109,7 +5109,9 @@ def _agentix_threat_hunt_use_case(**overrides):
         pytest.param({"commonfields.version": 3}, 1, id="version not -1"),
     ],
 )
-def test_IsValidVersionValidator_agentix_threat_hunt_use_case(overrides, expected_failures):
+def test_IsValidVersionValidator_agentix_threat_hunt_use_case(
+    overrides, expected_failures
+):
     """
     Given: an AgentixThreatHuntUseCase with commonfields.version -1, or another value.
     When: running BA100.
@@ -5127,7 +5129,9 @@ def test_IsValidVersionValidator_agentix_threat_hunt_use_case(overrides, expecte
         pytest.param("rmm/abuse-discovery", 1, id="slash in id"),
     ],
 )
-def test_IDContainSlashesValidator_agentix_threat_hunt_use_case(object_id, expected_failures):
+def test_IDContainSlashesValidator_agentix_threat_hunt_use_case(
+    object_id, expected_failures
+):
     """
     Given: an AgentixThreatHuntUseCase whose id has no slash, or has one.
     When: running BA105.

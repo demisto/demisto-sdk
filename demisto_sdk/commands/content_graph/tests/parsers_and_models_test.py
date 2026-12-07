@@ -3868,7 +3868,7 @@ class TestAgentixThreatHuntUseCase:
         )
 
         item_path = self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threathuntusecase.yml")
+            pack, load_yaml("agentix_threat_hunt_use_case.yml")
         )
         parser = AgentixThreatHuntUseCaseParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
@@ -3912,7 +3912,7 @@ class TestAgentixThreatHuntUseCase:
             AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_threathuntusecase.yml")
+        data = load_yaml("agentix_threat_hunt_use_case.yml")
         data.pop("fromversion")
         item_path = self._create_threat_hunt_use_case(pack, data)
         parser = AgentixThreatHuntUseCaseParser(
@@ -3934,7 +3934,7 @@ class TestAgentixThreatHuntUseCase:
             AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_threathuntusecase.yml")
+        data = load_yaml("agentix_threat_hunt_use_case.yml")
         data["some_future_field"] = "value"
         item_path = self._create_threat_hunt_use_case(pack, data)
         parser = AgentixThreatHuntUseCaseParser(
@@ -3955,7 +3955,7 @@ class TestAgentixThreatHuntUseCase:
             AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_threathuntusecase.yml")
+        data = load_yaml("agentix_threat_hunt_use_case.yml")
         data.pop("commonfields")
         item_path = self._create_threat_hunt_use_case(pack, data)
         parser = AgentixThreatHuntUseCaseParser(
@@ -3982,7 +3982,7 @@ class TestAgentixThreatHuntUseCase:
         )
 
         item_path = self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threathuntusecase.yml"), with_side_file=False
+            pack, load_yaml("agentix_threat_hunt_use_case.yml"), with_side_file=False
         )
         model = AgentixThreatHuntUseCase.from_orm(
             AgentixThreatHuntUseCaseParser(
@@ -4001,7 +4001,7 @@ class TestAgentixThreatHuntUseCase:
             - Exactly one AgentixThreatHuntUseCase is parsed; the side file is not an item.
         """
         self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threathuntusecase.yml")
+            pack, load_yaml("agentix_threat_hunt_use_case.yml")
         )
         pack_parser = PackParser(Path(pack.path))
 
@@ -4081,7 +4081,7 @@ class TestAgentixThreatHuntUseCase:
             pack,
             "Foo",
             {
-                "Bar.yml": load_yaml("agentix_threathuntusecase.yml"),
+                "Bar.yml": load_yaml("agentix_threat_hunt_use_case.yml"),
                 "Bar_threathuntusecase.yml": load_yaml(
                     "agentix_threat_hunt_use_case_companion.yml"
                 ),
@@ -4114,7 +4114,7 @@ class TestAgentixThreatHuntUseCase:
                 "Rmm_threathuntusecase.yml": load_yaml(
                     "agentix_threat_hunt_use_case_companion.yml"
                 ),
-                "Rmm.yaml": load_yaml("agentix_threathuntusecase.yml"),
+                "Rmm.yaml": load_yaml("agentix_threat_hunt_use_case.yml"),
             },
         )
         parser = AgentixThreatHuntUseCaseParser(
@@ -4137,7 +4137,7 @@ class TestAgentixThreatHuntUseCase:
         )
 
         item_path = self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threathuntusecase.yml")
+            pack, load_yaml("agentix_threat_hunt_use_case.yml")
         )
 
         with pytest.raises(NotAContentItemException):
@@ -4157,11 +4157,11 @@ class TestAgentixThreatHuntUseCase:
                 False,
             ),
             (
-                "Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm_threat_hunt_use_case.yaml",
+                "Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm_threathuntusecase.yaml",
                 False,
             ),
             (
-                "Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm_Threat_Hunt_Use_Case.yml",
+                "Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm_ThreatHuntUseCase.yml",
                 False,
             ),
             ("Packs/P/AgentixThreatHuntUseCase/Rmm/Bar.yml", False),

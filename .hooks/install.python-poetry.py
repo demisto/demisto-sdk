@@ -34,6 +34,7 @@ if sys.version_info < (3, 6):
 
 
 import argparse
+import json  # noqa: TID251
 import os
 import re
 import shutil
@@ -45,10 +46,6 @@ from functools import cmp_to_key
 from io import UnsupportedOperation
 from pathlib import Path
 from urllib.request import Request, urlopen
-
-from demisto_sdk.commands.common.handlers import JSON_Handler
-
-json = JSON_Handler()
 
 SHELL = os.getenv("SHELL", "")
 WINDOWS = sys.platform.startswith("win") or (sys.platform == "cli" and os.name == "nt")

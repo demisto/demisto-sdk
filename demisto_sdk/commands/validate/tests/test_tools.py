@@ -14,10 +14,10 @@ from demisto_sdk.commands.common.handlers import DEFAULT_YAML_HANDLER as yaml
 from demisto_sdk.commands.common.tools import set_value
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
     AgentixThreatHuntUseCase,
 )
-from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
 )
@@ -58,10 +58,10 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action import (
     AgentixActionParser,
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
+from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
     AgentixThreatHuntUseCaseParser,
 )
-from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.connector import ConnectorParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
 from demisto_sdk.commands.content_graph.parsers.parsing_rule import (
@@ -1048,13 +1048,13 @@ def create_agentix_threat_hunt_use_case_object(
     paths: Optional[List[str]] = None,
     values: Optional[List[Any]] = None,
     pack_info: Optional[Dict[str, Any]] = None,
-    mission_name: Optional[str] = None,
-    mission: Optional[dict] = None,
+    use_case_name: Optional[str] = None,
+    use_case: Optional[dict] = None,
     keys_to_remove: Optional[List[str]] = None,
 ) -> AgentixThreatHuntUseCase:
     """Create an AgentixThreatHuntUseCase object from the graph test data, with altered fields.
 
-    ``mission`` replaces the ``_mission.yml`` side file content; ``keys_to_remove``
+    ``use_case`` replaces the ``_threat_hunt_use_case.yml`` side file content; ``keys_to_remove``
     drops top-level keys from the item YAML.
     """
     yml = load_yaml("agentix_threat_hunt_use_case.yml")
@@ -1065,12 +1065,12 @@ def create_agentix_threat_hunt_use_case_object(
     if pack_info:
         pack.set_data(**pack_info)
     agentix_threat_hunt_use_case = pack.create_agentix_threat_hunt_use_case(
-        name=mission_name,
+        name=use_case_name,
         yml=yml,
-        mission=(
-            mission
-            if mission is not None
-            else load_yaml("agentix_threat_hunt_use_case_mission.yml")
+        use_case=(
+            use_case
+            if use_case is not None
+            else load_yaml("agentix_threat_hunt_use_case_companion.yml")
         ),
     )
     parser = AgentixThreatHuntUseCaseParser(

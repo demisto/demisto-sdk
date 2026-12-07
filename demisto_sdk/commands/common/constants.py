@@ -141,9 +141,10 @@ CASE_FIELDS_DIR = "CaseFields"
 AGENTIX_ACTIONS_DIR = "AgentixActions"
 AGENTIX_AGENTS_DIR = "AgentixAgents"
 AGENTIX_SKILLS_DIR = "AgentixSkills"
-AGENTIX_THREAT_HUNT_USE_CASES_DIR = "AgentixThreatHuntUseCases"
-# Side file next to <Name>.yml holding the mission use case; not an item itself.
-AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX = "_mission.yml"
+# Singular folder name (no trailing 's'), like Knowledge.
+AGENTIX_THREAT_HUNT_USE_CASE_DIR = "AgentixThreatHuntUseCase"
+# Side file next to <Name>.yml holding the threat hunt use case body; not an item itself.
+AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX = "_threat_hunt_use_case.yml"
 KNOWLEDGE_DIR = "Knowledge"
 
 # NAMES OF ENTITIES
@@ -396,7 +397,7 @@ ENTITY_TYPE_TO_DIR = {
     FileType.CASE_FIELD.value: CASE_FIELDS_DIR,
     FileType.CASE_LAYOUT.value: CASE_LAYOUTS_DIR,
     FileType.CASE_LAYOUT_RULE.value: CASE_LAYOUT_RULES_DIR,
-    FileType.AGENTIX_THREAT_HUNT_USE_CASE.value: AGENTIX_THREAT_HUNT_USE_CASES_DIR,
+    FileType.AGENTIX_THREAT_HUNT_USE_CASE.value: AGENTIX_THREAT_HUNT_USE_CASE_DIR,
     FileType.KNOWLEDGE.value: KNOWLEDGE_DIR,
 }
 
@@ -464,7 +465,7 @@ CONTENT_ENTITIES_DIRS = [
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_THREAT_HUNT_USE_CASES_DIR,
+    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
     KNOWLEDGE_DIR,
 ]
 

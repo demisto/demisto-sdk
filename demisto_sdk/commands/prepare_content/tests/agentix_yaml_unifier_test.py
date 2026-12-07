@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from demisto_sdk.commands.common.constants import AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX
+from demisto_sdk.commands.common.constants import (
+    AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
+)
 from demisto_sdk.commands.prepare_content.agentix_yaml_unifier import (
     AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD,
     AgentixYamlUnifier,
@@ -10,7 +12,7 @@ from demisto_sdk.commands.prepare_content.agentix_yaml_unifier import (
 
 
 def _main_file(tmp_path: Path, side_file_text: str = "") -> Path:
-    """Creates <tmp>/Rmm/Rmm.yml and, when text is given, <tmp>/Rmm/Rmm_mission.yml."""
+    """Creates <tmp>/Rmm/Rmm.yml and, when text is given, <tmp>/Rmm/Rmm_threat_hunt_use_case.yml."""
     package_path = tmp_path / "Rmm"
     package_path.mkdir()
     if side_file_text:
@@ -30,7 +32,7 @@ def test_target_field_is_content():
 
 def test_unify_threat_hunt_use_case_inlines_parsed_side_file(tmp_path: Path):
     """
-    Given: an item folder with a ``<Name>_mission.yml`` side file (block scalar, list, nested map).
+    Given: an item folder with a ``<Name>_threat_hunt_use_case.yml`` side file (block scalar, list, nested map).
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: ``content`` holds the parsed YAML (not the raw text), and the input dict is not mutated.
     """
@@ -65,9 +67,11 @@ def test_unify_threat_hunt_use_case_inlines_parsed_side_file(tmp_path: Path):
         pytest.param("   \n", id="whitespace-only side file"),
     ],
 )
-def test_unify_threat_hunt_use_case_leaves_content_unset(tmp_path: Path, side_file_text: str):
+def test_unify_threat_hunt_use_case_leaves_content_unset(
+    tmp_path: Path, side_file_text: str
+):
     """
-    Given: a missing or empty ``<Name>_mission.yml``.
+    Given: a missing or empty ``<Name>_threat_hunt_use_case.yml``.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: the data is returned unchanged, without ``content`` (warn and continue).
     """
@@ -91,7 +95,7 @@ def test_unify_threat_hunt_use_case_broken_side_file_raises(
     tmp_path: Path, side_file_text: str, reason: str
 ):
     """
-    Given: a ``<Name>_mission.yml`` that fails to parse, has duplicate keys, or whose
+    Given: a ``<Name>_threat_hunt_use_case.yml`` that fails to parse, has duplicate keys, or whose
            top-level value is not a mapping.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: a ValueError naming the side file path and the reason is raised.

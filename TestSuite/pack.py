@@ -4,8 +4,8 @@ from typing import Dict, List, Optional
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
-    AGENTIX_THREAT_HUNT_USE_CASES_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
     ASSETS_MODELING_RULES_DIR,
     CASE_FIELDS_DIR,
     CASE_LAYOUT_RULES_DIR,
@@ -23,8 +23,8 @@ from demisto_sdk.commands.common.constants import (
 )
 from TestSuite.agentix_action import AgentixAction
 from TestSuite.agentix_agent import AgentixAgent
-from TestSuite.agentix_threat_hunt_use_case import AgentixThreatHuntUseCase
 from TestSuite.agentix_skill import AgentixSkill
+from TestSuite.agentix_threat_hunt_use_case import AgentixThreatHuntUseCase
 from TestSuite.case_field import CaseField
 from TestSuite.case_layout import CaseLayout
 from TestSuite.case_layout_rule import CaseLayoutRule
@@ -282,7 +282,9 @@ class Pack(TestSuiteBase):
         self._agentix_skills_path = self._pack_path / AGENTIX_SKILLS_DIR
         self._agentix_skills_path.mkdir(exist_ok=True)
 
-        self._agentix_threat_hunt_use_cases_path = self._pack_path / AGENTIX_THREAT_HUNT_USE_CASES_DIR
+        self._agentix_threat_hunt_use_cases_path = (
+            self._pack_path / AGENTIX_THREAT_HUNT_USE_CASE_DIR
+        )
         self._agentix_threat_hunt_use_cases_path.mkdir(exist_ok=True)
 
         self._knowledges_path = self._pack_path / KNOWLEDGE_DIR
@@ -906,15 +908,15 @@ class Pack(TestSuiteBase):
         self,
         name: Optional[str] = None,
         yml: Optional[dict] = None,
-        mission: Optional[dict] = None,
+        use_case: Optional[dict] = None,
     ) -> AgentixThreatHuntUseCase:
-        """Create a TestSuite ``AgentixThreatHuntUseCase`` under this pack's ``AgentixThreatHuntUseCases/`` folder."""
+        """Create a TestSuite ``AgentixThreatHuntUseCase`` under this pack's ``AgentixThreatHuntUseCase/`` folder."""
         if name is None:
             name = f"agentix_threat_hunt_use_case-{len(self.agentix_threat_hunt_use_cases)}"
         agentix_threat_hunt_use_case = AgentixThreatHuntUseCase(
             self._agentix_threat_hunt_use_cases_path, name, self._repo
         )
-        agentix_threat_hunt_use_case.build(yml=yml, mission=mission)
+        agentix_threat_hunt_use_case.build(yml=yml, use_case=use_case)
         self.agentix_threat_hunt_use_cases.append(agentix_threat_hunt_use_case)
         return agentix_threat_hunt_use_case
 

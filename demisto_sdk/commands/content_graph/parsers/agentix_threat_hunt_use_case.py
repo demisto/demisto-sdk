@@ -26,9 +26,9 @@ class AgentixThreatHuntUseCaseParser(
 ):
     """Parser for AgentixThreatHuntUseCase content items.
 
-    Lives at ``Packs/<Pack>/AgentixThreatHuntUseCases/<Name>/`` with ``<Name>.yml`` (the
+    Lives at ``Packs/<Pack>/AgentixThreatHuntUseCase/<Name>/`` with ``<Name>.yml`` (the
     item: ``commonfields``, ``name``, ``description``, ...) and the side file
-    ``<Name>_mission.yml`` (the mission use case, copied verbatim). Only
+    ``<Name>_threat_hunt_use_case.yml`` (the use case body, copied verbatim). Only
     ``<Name>.yml`` is parsed as the item.
     """
 

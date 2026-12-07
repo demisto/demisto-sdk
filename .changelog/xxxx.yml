@@ -1,4 +1,4 @@
 changes:
-- description: Added support for the **AgentixThreatHuntUseCase** content type in the content graph and in the **validate**, **prepare-content**, **upload** (zipped pack) and **format** commands. The `<Name>_mission.yml` side file is parsed and inlined into the item's `content` field, the same way the AgentixSkill `_skill.md` file is, and is never uploaded on its own.
+- description: Added support for the **AgentixThreatHuntUseCase** content type in the content graph and in the **validate**, **prepare-content**, **upload** (zipped pack) and **format** commands. The `AgentixThreatHuntUseCase/<Name>/<Name>_threat_hunt_use_case.yml` side file is parsed and inlined into the item's `content` field, the same way the AgentixSkill `_skill.md` file is, and is never uploaded on its own.
   type: feature
 pr_number: 'xxxx'

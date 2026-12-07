@@ -1104,7 +1104,7 @@ class Initializer:
                 continue
             elif self.is_agentix_side_file(path, path_str):
                 # Agentix side files (system instructions, skill md, threat hunt use case
-                # _mission.yml) are not content items; collect the item yml of
+                # _threat_hunt_use_case.yml) are not content items; collect the item yml of
                 # the same directory instead.
                 is_hunt_side_file = is_agentix_threat_hunt_use_case_side_file(path)
                 path = path.parent / f"{path.parent.name}.yml"
@@ -1277,7 +1277,7 @@ class Initializer:
             elif self.is_pack_item(path_str):
                 paths_set.add(self.obtain_metadata_path(path))
             elif is_agentix_threat_hunt_use_case_side_file(path):
-                # The _mission.yml side file is not an item; validate its parent item yml.
+                # The _threat_hunt_use_case.yml side file is not an item; validate its parent item yml.
                 paths_set.add(path.parent / f"{path.parent.name}.yml")
             elif _is_connector_path(path):
                 # Map any connector-related file (handler.yaml, capabilities.yaml, etc.)
@@ -1315,7 +1315,9 @@ class Initializer:
 
     def is_agentix_side_file(self, path: Path, path_str: str) -> bool:
         """Whether the path is a non-item side file inside an Agentix item directory."""
-        if is_agentix_threat_hunt_use_case_side_file(path) and not self.is_pack_item(path_str):
+        if is_agentix_threat_hunt_use_case_side_file(path) and not self.is_pack_item(
+            path_str
+        ):
             return True
         return (
             path.suffix == ".md"

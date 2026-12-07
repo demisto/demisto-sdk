@@ -11,6 +11,7 @@ from ruamel.yaml.scalarstring import (  # noqa: TID251 - only importing FoldedSc
 )
 
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
     DEMISTO_SDK_NEO4J_DATABASE_HTTP,
     DEMISTO_SDK_NEO4J_DATABASE_URL,
     DEMISTO_SDK_NEO4J_PASSWORD,
@@ -279,15 +280,22 @@ class ContentType(StrEnum):
             # is not to the content item directory or file
             if path.parts[-2] == KNOWLEDGE_DIR or path.parts[-3] == KNOWLEDGE_DIR:
                 return cls.KNOWLEDGE
+            elif (
+                path.parts[-2] == AGENTIX_THREAT_HUNT_USE_CASE_DIR
+                or path.parts[-3] == AGENTIX_THREAT_HUNT_USE_CASE_DIR
+            ):
+                return cls.AGENTIX_THREAT_HUNT_USE_CASE
             elif path.parts[-2][:-1] in ContentType.values():
                 content_type_dir = path.parts[-2]
             elif path.parts[-3][:-1] in ContentType.values():
                 content_type_dir = path.parts[-3]
             else:
                 raise ValueError(f"Could not find content type in path {path}")
-        # Knowledge uses a singular folder name (no trailing 's')
+        # Knowledge and AgentixThreatHuntUseCase use a singular folder name (no trailing 's')
         if content_type_dir == KNOWLEDGE_DIR:
             return cls.KNOWLEDGE
+        if content_type_dir == AGENTIX_THREAT_HUNT_USE_CASE_DIR:
+            return cls.AGENTIX_THREAT_HUNT_USE_CASE
         return cls(content_type_dir[:-1])  # remove the `s`
 
     @staticmethod
@@ -300,6 +308,8 @@ class ContentType(StrEnum):
             return f"{ContentType.CLASSIFIER}s"
         if self == ContentType.KNOWLEDGE:
             return KNOWLEDGE_DIR
+        if self == ContentType.AGENTIX_THREAT_HUNT_USE_CASE:
+            return AGENTIX_THREAT_HUNT_USE_CASE_DIR
         return f"{self.value}s"
 
     @staticmethod

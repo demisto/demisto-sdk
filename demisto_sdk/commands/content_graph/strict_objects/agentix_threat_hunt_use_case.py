@@ -9,8 +9,8 @@ class StrictAgentixThreatHuntUseCase(AgentixBase):
     """Strict-validation model for an ``AgentixThreatHuntUseCase`` content item.
 
     Uses the ``AgentixBase`` schema as is (``commonfields``, ``name``,
-    ``description`` and the common Agentix fields). The mission use case lives
-    in the ``<Name>_mission.yml`` side file and is not part of this model.
+    ``description`` and the common Agentix fields). The use case body lives
+    in the ``<Name>_threat_hunt_use_case.yml`` side file and is not part of this model.
     """
 
     class Config:

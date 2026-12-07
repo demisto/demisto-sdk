@@ -1127,7 +1127,7 @@ def test_get_items_status_threat_hunt_use_case_side_file_maps_to_item_yml(
 ):
     """
     Given:
-    - A changed AgentixThreatHuntUseCase side file (<Name>_mission.yml).
+    - A changed AgentixThreatHuntUseCase side file (<Name>_threat_hunt_use_case.yml).
     When:
     - Calling get_items_status (git mode).
     Then:
@@ -1135,8 +1135,8 @@ def test_get_items_status_threat_hunt_use_case_side_file_maps_to_item_yml(
       same directory is collected instead. Renames reset the status, and a deleted
       side file marks the item MODIFIED so it is still validated.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
-    side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
+    side_path = item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
 
     results = Initializer().get_items_status({side_path: git_status})
@@ -1150,18 +1150,20 @@ def test_get_items_status_threat_hunt_use_case_side_file_maps_to_item_yml(
     "side_file_first",
     [pytest.param(True, id="side file first"), pytest.param(False, id="item first")],
 )
-def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(side_file_first):
+def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(
+    side_file_first,
+):
     """
     Given:
-    - A deleted AgentixThreatHuntUseCase item yml and its deleted _mission.yml side file.
+    - A deleted AgentixThreatHuntUseCase item yml and its deleted _threat_hunt_use_case.yml side file.
     When:
     - Calling get_items_status (git mode), in either input order.
     Then:
     - The item yml keeps its own DELETED status; the side file does not override it.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
     entries = [(yml_path, GitStatuses.DELETED), (side_path, GitStatuses.DELETED)]
     if side_file_first:
         entries.reverse()
@@ -1175,15 +1177,15 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(side_f
 def test_get_items_status_threat_hunt_use_case_item_and_side_file_collapse():
     """
     Given:
-    - A modified AgentixThreatHuntUseCase item yml and its modified _mission.yml side file.
+    - A modified AgentixThreatHuntUseCase item yml and its modified _threat_hunt_use_case.yml side file.
     When:
     - Calling get_items_status (git mode).
     Then:
     - Only the item yml (and the pack metadata) is collected, with the item's status.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
 
     results = Initializer().get_items_status(
         {yml_path: GitStatuses.MODIFIED, side_path: GitStatuses.MODIFIED}
@@ -1197,15 +1199,15 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_collapse():
 def test_collect_related_files_main_items_threat_hunt_use_case_side_file():
     """
     Given:
-    - An AgentixThreatHuntUseCase side file (<Name>_mission.yml) given with -i.
+    - An AgentixThreatHuntUseCase side file (<Name>_threat_hunt_use_case.yml) given with -i.
     When:
     - Calling collect_related_files_main_items.
     Then:
     - The side file is replaced by its parent item yml.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
     results = Initializer().collect_related_files_main_items(
-        {item_dir / "RmmAbuseDiscovery_mission.yml"}
+        {item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"}
     )
     assert results == {item_dir / "RmmAbuseDiscovery.yml"}
 

@@ -5,8 +5,8 @@ from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import 
 )
 
 
-class StrictAgentixHuntMission(AgentixBase):
-    """Strict-validation model for an ``AgentixHuntMission`` content item.
+class StrictAgentixThreatHuntUseCase(AgentixBase):
+    """Strict-validation model for an ``AgentixThreatHuntUseCase`` content item.
 
     Uses the ``AgentixBase`` schema as is (``commonfields``, ``name``,
     ``description`` and the common Agentix fields). The mission use case lives

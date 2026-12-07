@@ -1122,12 +1122,12 @@ def test_get_items_status_agentix_md_maps_to_item_yml(
         pytest.param(GitStatuses.DELETED, GitStatuses.MODIFIED, id="deleted"),
     ],
 )
-def test_get_items_status_hunt_mission_side_file_maps_to_item_yml(
+def test_get_items_status_threat_hunt_use_case_side_file_maps_to_item_yml(
     git_status, expected_status
 ):
     """
     Given:
-    - A changed AgentixHuntMission side file (<Name>_mission.yml).
+    - A changed AgentixThreatHuntUseCase side file (<Name>_mission.yml).
     When:
     - Calling get_items_status (git mode).
     Then:
@@ -1135,7 +1135,7 @@ def test_get_items_status_hunt_mission_side_file_maps_to_item_yml(
       same directory is collected instead. Renames reset the status, and a deleted
       side file marks the item MODIFIED so it is still validated.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
     side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
 
@@ -1150,16 +1150,16 @@ def test_get_items_status_hunt_mission_side_file_maps_to_item_yml(
     "side_file_first",
     [pytest.param(True, id="side file first"), pytest.param(False, id="item first")],
 )
-def test_get_items_status_hunt_mission_item_and_side_file_deleted(side_file_first):
+def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(side_file_first):
     """
     Given:
-    - A deleted AgentixHuntMission item yml and its deleted _mission.yml side file.
+    - A deleted AgentixThreatHuntUseCase item yml and its deleted _mission.yml side file.
     When:
     - Calling get_items_status (git mode), in either input order.
     Then:
     - The item yml keeps its own DELETED status; the side file does not override it.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
     side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
     entries = [(yml_path, GitStatuses.DELETED), (side_path, GitStatuses.DELETED)]
@@ -1172,16 +1172,16 @@ def test_get_items_status_hunt_mission_item_and_side_file_deleted(side_file_firs
     assert results[yml_path] == GitStatuses.DELETED
 
 
-def test_get_items_status_hunt_mission_item_and_side_file_collapse():
+def test_get_items_status_threat_hunt_use_case_item_and_side_file_collapse():
     """
     Given:
-    - A modified AgentixHuntMission item yml and its modified _mission.yml side file.
+    - A modified AgentixThreatHuntUseCase item yml and its modified _mission.yml side file.
     When:
     - Calling get_items_status (git mode).
     Then:
     - Only the item yml (and the pack metadata) is collected, with the item's status.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
     side_path = item_dir / "RmmAbuseDiscovery_mission.yml"
 
@@ -1194,16 +1194,16 @@ def test_get_items_status_hunt_mission_item_and_side_file_collapse():
     assert set(results) == {yml_path, Path("Packs/AgentixPack_x/pack_metadata.json")}
 
 
-def test_collect_related_files_main_items_hunt_mission_side_file():
+def test_collect_related_files_main_items_threat_hunt_use_case_side_file():
     """
     Given:
-    - An AgentixHuntMission side file (<Name>_mission.yml) given with -i.
+    - An AgentixThreatHuntUseCase side file (<Name>_mission.yml) given with -i.
     When:
     - Calling collect_related_files_main_items.
     Then:
     - The side file is replaced by its parent item yml.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixHuntMissions/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCases/RmmAbuseDiscovery")
     results = Initializer().collect_related_files_main_items(
         {item_dir / "RmmAbuseDiscovery_mission.yml"}
     )
@@ -1230,19 +1230,19 @@ def test_collect_related_files_main_items_hunt_mission_side_file():
         "AG_validators.AG101_is_correct_mp.IsCorrectMPValidator",
     ],
 )
-def test_agentix_hunt_mission_in_validator_scope(validator_path: str):
+def test_agentix_threat_hunt_use_case_in_validator_scope(validator_path: str):
     """
     Given:
-    - An existing validator that AgentixHuntMission was opted in to.
+    - An existing validator that AgentixThreatHuntUseCase was opted in to.
     When:
     - Reading the content types the validator runs on.
     Then:
-    - AgentixHuntMission is in its scope.
+    - AgentixThreatHuntUseCase is in its scope.
     """
     import importlib
 
-    from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
-        AgentixHuntMission,
+    from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
+        AgentixThreatHuntUseCase,
     )
 
     module_name, class_name = validator_path.rsplit(".", 1)
@@ -1254,7 +1254,7 @@ def test_agentix_hunt_mission_in_validator_scope(validator_path: str):
     )
     content_types = validator_cls().get_content_types()
 
-    assert AgentixHuntMission in content_types
+    assert AgentixThreatHuntUseCase in content_types
 
 
 def test_git_paths_to_basecontent_set_old_object_parse_failure_falls_back(mocker):

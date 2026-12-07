@@ -4,7 +4,7 @@ from typing import Dict, List, Optional
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
-    AGENTIX_HUNT_MISSIONS_DIR,
+    AGENTIX_THREAT_HUNT_USE_CASES_DIR,
     AGENTIX_SKILLS_DIR,
     ASSETS_MODELING_RULES_DIR,
     CASE_FIELDS_DIR,
@@ -23,7 +23,7 @@ from demisto_sdk.commands.common.constants import (
 )
 from TestSuite.agentix_action import AgentixAction
 from TestSuite.agentix_agent import AgentixAgent
-from TestSuite.agentix_hunt_mission import AgentixHuntMission
+from TestSuite.agentix_threat_hunt_use_case import AgentixThreatHuntUseCase
 from TestSuite.agentix_skill import AgentixSkill
 from TestSuite.case_field import CaseField
 from TestSuite.case_layout import CaseLayout
@@ -131,7 +131,7 @@ class Pack(TestSuiteBase):
         self.agentix_actions: List[AgentixAction] = list()
         self.agentix_agents: List[AgentixAgent] = list()
         self.agentix_skills: List[AgentixSkill] = list()
-        self.agentix_hunt_missions: List[AgentixHuntMission] = list()
+        self.agentix_threat_hunt_use_cases: List[AgentixThreatHuntUseCase] = list()
         self.knowledges: List[Knowledge] = list()
 
         # Create base pack
@@ -282,8 +282,8 @@ class Pack(TestSuiteBase):
         self._agentix_skills_path = self._pack_path / AGENTIX_SKILLS_DIR
         self._agentix_skills_path.mkdir(exist_ok=True)
 
-        self._agentix_hunt_missions_path = self._pack_path / AGENTIX_HUNT_MISSIONS_DIR
-        self._agentix_hunt_missions_path.mkdir(exist_ok=True)
+        self._agentix_threat_hunt_use_cases_path = self._pack_path / AGENTIX_THREAT_HUNT_USE_CASES_DIR
+        self._agentix_threat_hunt_use_cases_path.mkdir(exist_ok=True)
 
         self._knowledges_path = self._pack_path / KNOWLEDGE_DIR
         self._knowledges_path.mkdir(exist_ok=True)
@@ -902,21 +902,21 @@ class Pack(TestSuiteBase):
         self.agentix_skills.append(agentix_skill)
         return agentix_skill
 
-    def create_agentix_hunt_mission(
+    def create_agentix_threat_hunt_use_case(
         self,
         name: Optional[str] = None,
         yml: Optional[dict] = None,
         mission: Optional[dict] = None,
-    ) -> AgentixHuntMission:
-        """Create a TestSuite ``AgentixHuntMission`` under this pack's ``AgentixHuntMissions/`` folder."""
+    ) -> AgentixThreatHuntUseCase:
+        """Create a TestSuite ``AgentixThreatHuntUseCase`` under this pack's ``AgentixThreatHuntUseCases/`` folder."""
         if name is None:
-            name = f"agentix_hunt_mission-{len(self.agentix_hunt_missions)}"
-        agentix_hunt_mission = AgentixHuntMission(
-            self._agentix_hunt_missions_path, name, self._repo
+            name = f"agentix_threat_hunt_use_case-{len(self.agentix_threat_hunt_use_cases)}"
+        agentix_threat_hunt_use_case = AgentixThreatHuntUseCase(
+            self._agentix_threat_hunt_use_cases_path, name, self._repo
         )
-        agentix_hunt_mission.build(yml=yml, mission=mission)
-        self.agentix_hunt_missions.append(agentix_hunt_mission)
-        return agentix_hunt_mission
+        agentix_threat_hunt_use_case.build(yml=yml, mission=mission)
+        self.agentix_threat_hunt_use_cases.append(agentix_threat_hunt_use_case)
+        return agentix_threat_hunt_use_case
 
     def create_knowledge(
         self,

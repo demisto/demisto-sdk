@@ -108,7 +108,7 @@ FILE_TYPE_AND_LINKED_CLASS = {
     "agentixaction": GenericAgentixFormat,
     "agentixagent": GenericAgentixFormat,
     "agentixskill": GenericAgentixFormat,
-    "agentixhuntmission": GenericAgentixFormat,
+    "agentixthreathuntusecase": GenericAgentixFormat,
     "knowledge": GenericAgentixFormat,
 }
 

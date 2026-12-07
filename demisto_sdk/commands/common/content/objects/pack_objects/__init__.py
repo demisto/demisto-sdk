@@ -47,7 +47,7 @@ from .xsiam_report.xsiam_report import XSIAMReport
 from .agentix_agent.agentix_agent import AgentixAgent
 from .agentix_action.agentix_action import AgentixAction
 from .agentix_skill.agentix_skill import AgentixSkill
-from .agentix_hunt_mission.agentix_hunt_mission import AgentixHuntMission
+from .agentix_threat_hunt_use_case.agentix_threat_hunt_use_case import AgentixThreatHuntUseCase
 from .knowledge.knowledge import Knowledge
 
 __all__ = [

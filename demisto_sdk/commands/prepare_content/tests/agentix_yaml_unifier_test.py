@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from demisto_sdk.commands.common.constants import AGENTIX_HUNT_MISSION_FILE_SUFFIX
+from demisto_sdk.commands.common.constants import AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX
 from demisto_sdk.commands.prepare_content.agentix_yaml_unifier import (
-    AGENTIX_HUNT_MISSION_TARGET_FIELD,
+    AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD,
     AgentixYamlUnifier,
 )
 
@@ -14,7 +14,7 @@ def _main_file(tmp_path: Path, side_file_text: str = "") -> Path:
     package_path = tmp_path / "Rmm"
     package_path.mkdir()
     if side_file_text:
-        (package_path / f"Rmm{AGENTIX_HUNT_MISSION_FILE_SUFFIX}").write_text(
+        (package_path / f"Rmm{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}").write_text(
             side_file_text, encoding="utf-8"
         )
     return package_path / "Rmm.yml"
@@ -22,16 +22,16 @@ def _main_file(tmp_path: Path, side_file_text: str = "") -> Path:
 
 def test_target_field_is_content():
     """
-    Given: the AgentixHuntMission unify target field.
+    Given: the AgentixThreatHuntUseCase unify target field.
     Then: it is ``content``.
     """
-    assert AGENTIX_HUNT_MISSION_TARGET_FIELD == "content"
+    assert AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD == "content"
 
 
-def test_unify_hunt_mission_inlines_parsed_side_file(tmp_path: Path):
+def test_unify_threat_hunt_use_case_inlines_parsed_side_file(tmp_path: Path):
     """
     Given: an item folder with a ``<Name>_mission.yml`` side file (block scalar, list, nested map).
-    When: calling AgentixYamlUnifier.unify_hunt_mission.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: ``content`` holds the parsed YAML (not the raw text), and the input dict is not mutated.
     """
     main_file = _main_file(
@@ -44,7 +44,7 @@ def test_unify_hunt_mission_inlines_parsed_side_file(tmp_path: Path):
     )
     data = {"commonfields": {"id": "rmm", "version": -1}, "name": "RMM"}
 
-    unified = AgentixYamlUnifier.unify_hunt_mission(main_file, data)
+    unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
 
     assert unified["content"] == {
         "name": "rmm",
@@ -65,16 +65,16 @@ def test_unify_hunt_mission_inlines_parsed_side_file(tmp_path: Path):
         pytest.param("   \n", id="whitespace-only side file"),
     ],
 )
-def test_unify_hunt_mission_leaves_content_unset(tmp_path: Path, side_file_text: str):
+def test_unify_threat_hunt_use_case_leaves_content_unset(tmp_path: Path, side_file_text: str):
     """
     Given: a missing or empty ``<Name>_mission.yml``.
-    When: calling AgentixYamlUnifier.unify_hunt_mission.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: the data is returned unchanged, without ``content`` (warn and continue).
     """
     main_file = _main_file(tmp_path, side_file_text)
     data = {"name": "RMM"}
 
-    assert AgentixYamlUnifier.unify_hunt_mission(main_file, data) == data
+    assert AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data) == data
 
 
 @pytest.mark.parametrize(
@@ -87,20 +87,20 @@ def test_unify_hunt_mission_leaves_content_unset(tmp_path: Path, side_file_text:
         pytest.param("42\n", "must be a mapping", id="top-level number"),
     ],
 )
-def test_unify_hunt_mission_broken_side_file_raises(
+def test_unify_threat_hunt_use_case_broken_side_file_raises(
     tmp_path: Path, side_file_text: str, reason: str
 ):
     """
     Given: a ``<Name>_mission.yml`` that fails to parse, has duplicate keys, or whose
            top-level value is not a mapping.
-    When: calling AgentixYamlUnifier.unify_hunt_mission.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: a ValueError naming the side file path and the reason is raised.
     """
     main_file = _main_file(tmp_path, side_file_text)
-    side_file = main_file.parent / f"Rmm{AGENTIX_HUNT_MISSION_FILE_SUFFIX}"
+    side_file = main_file.parent / f"Rmm{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}"
 
     with pytest.raises(ValueError) as error:
-        AgentixYamlUnifier.unify_hunt_mission(main_file, {"name": "RMM"})
+        AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, {"name": "RMM"})
 
     assert str(side_file) in str(error.value)
     assert reason in str(error.value)
@@ -116,5 +116,5 @@ def test_unify_without_target_field_raises(tmp_path: Path):
         AgentixYamlUnifier.unify(
             _main_file(tmp_path, "name: rmm\n"),
             {},
-            file_suffix=AGENTIX_HUNT_MISSION_FILE_SUFFIX,
+            file_suffix=AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
         )

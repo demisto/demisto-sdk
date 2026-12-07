@@ -5,7 +5,7 @@ from typing import Optional
 from ruamel.yaml.error import YAMLError  # noqa:TID251 - only importing the error is OK
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_HUNT_MISSION_FILE_SUFFIX,
+    AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
     MarketplaceVersions,
 )
 from demisto_sdk.commands.common.logger import logger
@@ -14,9 +14,9 @@ from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
     AgentixMarkdownUnifier,
 )
 
-# AgentixHuntMission: the mission use case lives in "<folder>_mission.yml" and is
+# AgentixThreatHuntUseCase: the mission use case lives in "<folder>_mission.yml" and is
 # unified (parsed) into this field.
-AGENTIX_HUNT_MISSION_TARGET_FIELD = "content"
+AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD = "content"
 
 
 class AgentixYamlUnifier(AgentixMarkdownUnifier):
@@ -73,11 +73,11 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
         return unified
 
     @classmethod
-    def unify_hunt_mission(cls, path: Path, data: dict) -> dict:
-        """Unify an AgentixHuntMission: ``<folder>_mission.yml`` into ``content``."""
+    def unify_threat_hunt_use_case(cls, path: Path, data: dict) -> dict:
+        """Unify an AgentixThreatHuntUseCase: ``<folder>_mission.yml`` into ``content``."""
         return cls.unify(
             path,
             data,
-            target_field=AGENTIX_HUNT_MISSION_TARGET_FIELD,
-            file_suffix=AGENTIX_HUNT_MISSION_FILE_SUFFIX,
+            target_field=AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD,
+            file_suffix=AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
         )

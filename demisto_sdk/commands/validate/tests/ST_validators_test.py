@@ -1552,10 +1552,10 @@ class TestStandardizedIdAndNameFields:
             )
 
 
-def test_SchemaValidator_agentix_hunt_mission_valid():
+def test_SchemaValidator_agentix_threat_hunt_use_case_valid():
     """
     Given:
-        - a valid AgentixHuntMission item with its _mission.yml side file,
+        - a valid AgentixThreatHuntUseCase item with its _mission.yml side file,
           plus an unknown top-level field (ignored by the strict model)
     When:
         - execute the SchemaValidator (ST110 validation) on the item
@@ -1563,30 +1563,30 @@ def test_SchemaValidator_agentix_hunt_mission_valid():
         - Ensure no structure error is reported; the side file is not validated
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_hunt_mission_object,
+        create_agentix_threat_hunt_use_case_object,
     )
 
-    item = create_agentix_hunt_mission_object(
+    item = create_agentix_threat_hunt_use_case_object(
         paths=["some_future_field"], values=["value"]
     )
 
     assert not SchemaValidator().obtain_invalid_content_items([item])
 
 
-def test_SchemaValidator_agentix_hunt_mission_missing_description():
+def test_SchemaValidator_agentix_threat_hunt_use_case_missing_description():
     """
     Given:
-        - an AgentixHuntMission item without the mandatory 'description'
+        - an AgentixThreatHuntUseCase item without the mandatory 'description'
     When:
         - execute the SchemaValidator (ST110 validation) on the item
     Then:
         - Ensure the validation fails on 'description'
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_hunt_mission_object,
+        create_agentix_threat_hunt_use_case_object,
     )
 
-    item = create_agentix_hunt_mission_object(keys_to_remove=["description"])
+    item = create_agentix_threat_hunt_use_case_object(keys_to_remove=["description"])
 
     results = SchemaValidator().obtain_invalid_content_items([item])
     assert len(results) == 1

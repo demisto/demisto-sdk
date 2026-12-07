@@ -6,7 +6,7 @@ from demisto_sdk.commands.common.constants import ExecutionMode
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
-    AgentixHuntMission,
+    AgentixThreatHuntUseCase,
     AgentixSkill,
     Job,
 )
@@ -85,7 +85,7 @@ ContentTypes = Union[
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
-    AgentixHuntMission,
+    AgentixThreatHuntUseCase,
     Knowledge,
 ]
 

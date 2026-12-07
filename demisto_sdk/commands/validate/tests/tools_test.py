@@ -158,10 +158,10 @@ def test_is_indicator_pb_negative_case():
     "git_status",
     [None, "M", "A"],
 )
-def test_should_skip_rn_check_agentix_hunt_mission(git_status):
+def test_should_skip_rn_check_agentix_threat_hunt_use_case(git_status):
     """
     Given:
-        - An AgentixHuntMission, unchanged, modified or added.
+        - An AgentixThreatHuntUseCase, unchanged, modified or added.
     When:
         - Calling should_skip_rn_check.
     Then:
@@ -169,10 +169,10 @@ def test_should_skip_rn_check_agentix_hunt_mission(git_status):
     """
     from demisto_sdk.commands.common.constants import GitStatuses
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_hunt_mission_object,
+        create_agentix_threat_hunt_use_case_object,
     )
     from demisto_sdk.commands.validate.tools import should_skip_rn_check
 
-    item = create_agentix_hunt_mission_object()
+    item = create_agentix_threat_hunt_use_case_object()
     item.git_status = GitStatuses(git_status) if git_status else None
     assert should_skip_rn_check(item)

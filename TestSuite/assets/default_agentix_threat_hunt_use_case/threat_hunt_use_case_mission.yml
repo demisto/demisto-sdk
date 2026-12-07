@@ -1,5 +1,5 @@
 id: 457d2e03-2f95-53cb-8c79-3605015fbeb9
-name: sample-hunt-mission
+name: sample-threat-hunt-use-case
 origin: ootb
 default_lookback_days: 7
 tags:

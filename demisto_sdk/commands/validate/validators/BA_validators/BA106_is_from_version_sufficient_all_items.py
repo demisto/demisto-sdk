@@ -5,13 +5,13 @@ from typing import Dict, Iterable, List, Union
 from packaging.version import Version
 
 from demisto_sdk.commands.common.constants import (
-    DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION,
+    DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION,
 )
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
-from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
-    AgentixHuntMission,
+from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
+    AgentixThreatHuntUseCase,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
@@ -86,7 +86,7 @@ ContentTypes = Union[
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
-    AgentixHuntMission,
+    AgentixThreatHuntUseCase,
     Knowledge,
 ]
 
@@ -122,7 +122,7 @@ FROM_VERSION_DICT: Dict[ContentType, str] = {
     ContentType.AGENTIX_ACTION: "8.12.0",
     ContentType.AGENTIX_AGENT: "8.12.0",
     ContentType.AGENTIX_SKILL: "8.15.0",
-    ContentType.AGENTIX_HUNT_MISSION: DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION,
+    ContentType.AGENTIX_THREAT_HUNT_USE_CASE: DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION,
     ContentType.KNOWLEDGE: "8.15.0",
 }
 

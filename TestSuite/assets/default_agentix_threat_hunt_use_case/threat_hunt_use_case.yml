@@ -1,7 +1,7 @@
 commonfields:
-  id: sample-hunt-mission
+  id: sample-threat-hunt-use-case
   version: -1
-name: Sample Hunt Mission
+name: Sample Threat Hunt Use Case
 description: Find which remote access tools run in the tenant and decide whether any use of them is adversary activity.
 fromversion: 8.15.0
 supportedModules:

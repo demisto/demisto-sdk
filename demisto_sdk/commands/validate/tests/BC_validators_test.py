@@ -2202,13 +2202,13 @@ def test_IsSupportedModulesAdded_renamed_without_added_modules():
     assert len(res) == 0
 
 
-def _agentix_hunt_mission(**overrides):
-    """An AgentixHuntMission for the BC validators below; overrides are item YAML key paths."""
+def _agentix_threat_hunt_use_case(**overrides):
+    """An AgentixThreatHuntUseCase for the BC validators below; overrides are item YAML key paths."""
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_hunt_mission_object,
+        create_agentix_threat_hunt_use_case_object,
     )
 
-    return create_agentix_hunt_mission_object(
+    return create_agentix_threat_hunt_use_case_object(
         paths=list(overrides), values=list(overrides.values())
     )
 
@@ -2220,16 +2220,16 @@ def _agentix_hunt_mission(**overrides):
         pytest.param("8.16.0", 1, id="changed"),
     ],
 )
-def test_IsValidFromversionOnModifiedValidator_agentix_hunt_mission(
+def test_IsValidFromversionOnModifiedValidator_agentix_threat_hunt_use_case(
     old_fromversion, expected_failures
 ):
     """
-    Given: a modified AgentixHuntMission whose fromversion did or did not change.
+    Given: a modified AgentixThreatHuntUseCase whose fromversion did or did not change.
     When: running BC106.
     Then: only the changed fromversion fails.
     """
-    item = _agentix_hunt_mission()
-    item.old_base_content_object = _agentix_hunt_mission(fromversion=old_fromversion)
+    item = _agentix_threat_hunt_use_case()
+    item.old_base_content_object = _agentix_threat_hunt_use_case(fromversion=old_fromversion)
     results = IsValidFromversionOnModifiedValidator().obtain_invalid_content_items(
         [item]
     )
@@ -2243,20 +2243,20 @@ def test_IsValidFromversionOnModifiedValidator_agentix_hunt_mission(
         pytest.param(["agentix"], 1, id="module added"),
     ],
 )
-def test_IsSupportedModulesAdded_agentix_hunt_mission(old_modules, expected_failures):
+def test_IsSupportedModulesAdded_agentix_threat_hunt_use_case(old_modules, expected_failures):
     """
-    Given: a modified AgentixHuntMission whose supportedModules did or did not grow.
+    Given: a modified AgentixThreatHuntUseCase whose supportedModules did or did not grow.
     When: running BC117.
-    Then: only the added module fails, naming the AgentixHuntMission type.
+    Then: only the added module fails, naming the AgentixThreatHuntUseCase type.
     """
-    item = _agentix_hunt_mission(supportedModules=["agentix", "xsiam"])
+    item = _agentix_threat_hunt_use_case(supportedModules=["agentix", "xsiam"])
     item.git_status = GitStatuses.MODIFIED
-    item.old_base_content_object = _agentix_hunt_mission(supportedModules=old_modules)
+    item.old_base_content_object = _agentix_threat_hunt_use_case(supportedModules=old_modules)
     results = IsSupportedModulesAdded().obtain_invalid_content_items([item])
     assert len(results) == expected_failures
     if expected_failures:
         assert results[0].message == (
             "The following support modules 'xsiam' have been added to the"
-            " RMM Abuse Discovery AgentixHuntMission."
+            " RMM Abuse Discovery AgentixThreatHuntUseCase."
             " Adding supported modules requires a PM approval."
         )

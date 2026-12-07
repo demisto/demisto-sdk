@@ -3824,53 +3824,53 @@ class TestAgentixBaseParser:
         assert parser.long_running_timeout_seconds is None
 
 
-class TestAgentixHuntMission:
-    """Parser, strict model and graph object of AgentixHuntMission."""
+class TestAgentixThreatHuntUseCase:
+    """Parser, strict model and graph object of AgentixThreatHuntUseCase."""
 
     @staticmethod
-    def _create_hunt_mission(
+    def _create_threat_hunt_use_case(
         pack: Pack, data: dict, with_side_file: bool = True
     ) -> Path:
-        """Writes AgentixHuntMissions/<Name>/<Name>.yml (and <Name>_mission.yml) under the pack."""
-        from demisto_sdk.commands.common.constants import AGENTIX_HUNT_MISSIONS_DIR
+        """Writes AgentixThreatHuntUseCases/<Name>/<Name>.yml (and <Name>_mission.yml) under the pack."""
+        from demisto_sdk.commands.common.constants import AGENTIX_THREAT_HUNT_USE_CASES_DIR
         from demisto_sdk.commands.common.tools import write_dict
 
-        item_dir = Path(pack.path) / AGENTIX_HUNT_MISSIONS_DIR / "RmmAbuseDiscovery"
+        item_dir = Path(pack.path) / AGENTIX_THREAT_HUNT_USE_CASES_DIR / "RmmAbuseDiscovery"
         item_dir.mkdir(parents=True)
         item_path = item_dir / "RmmAbuseDiscovery.yml"
         write_dict(item_path, data)
         if with_side_file:
             write_dict(
                 item_dir / "RmmAbuseDiscovery_mission.yml",
-                load_yaml("agentix_hunt_mission_mission.yml"),
+                load_yaml("agentix_threat_hunt_use_case_mission.yml"),
             )
         return item_path
 
     def test_parser_and_model(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntMission item YAML with its _mission.yml side file.
+            - An AgentixThreatHuntUseCase item YAML with its _mission.yml side file.
         When:
             - Parsing it and building the graph model.
         Then:
             - The parser and model carry the item fields, no structure errors are
               found, and the model points at the side file.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
-            AgentixHuntMission,
+        from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCase,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
-        item_path = self._create_hunt_mission(
-            pack, load_yaml("agentix_hunt_mission.yml")
+        item_path = self._create_threat_hunt_use_case(
+            pack, load_yaml("agentix_threat_hunt_use_case.yml")
         )
-        parser = AgentixHuntMissionParser(
+        parser = AgentixThreatHuntUseCaseParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
 
-        assert parser.content_type == ContentType.AGENTIX_HUNT_MISSION
+        assert parser.content_type == ContentType.AGENTIX_THREAT_HUNT_USE_CASE
         assert parser.object_id == "rmm-abuse-discovery"
         assert parser.name == "RMM Abuse Discovery"
         assert parser.display_name == "RMM Abuse Discovery"
@@ -3879,7 +3879,7 @@ class TestAgentixHuntMission:
         assert parser.supportedModules == ["agentix", "xsiam"]
         assert not parser.structure_errors
 
-        model = AgentixHuntMission.from_orm(parser)
+        model = AgentixThreatHuntUseCase.from_orm(parser)
         assert model.object_id == "rmm-abuse-discovery"
         assert model.display_name == "RMM Abuse Discovery"
         assert model.description.startswith("Find which remote monitoring")
@@ -3891,46 +3891,46 @@ class TestAgentixHuntMission:
     def test_parser_default_fromversion(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntMission item YAML without fromversion.
+            - An AgentixThreatHuntUseCase item YAML without fromversion.
         When:
             - Parsing it.
         Then:
-            - fromversion defaults to DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION (8.15.0),
+            - fromversion defaults to DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION (8.15.0),
               not the generic Agentix 8.12.0.
         """
         from demisto_sdk.commands.common.constants import (
-            DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION,
+            DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_hunt_mission.yml")
+        data = load_yaml("agentix_threat_hunt_use_case.yml")
         data.pop("fromversion")
-        item_path = self._create_hunt_mission(pack, data)
-        parser = AgentixHuntMissionParser(
+        item_path = self._create_threat_hunt_use_case(pack, data)
+        parser = AgentixThreatHuntUseCaseParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
-        assert DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION == "8.15.0"
-        assert parser.fromversion == DEFAULT_AGENTIX_HUNT_MISSION_FROM_VERSION
+        assert DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION == "8.15.0"
+        assert parser.fromversion == DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION
 
     def test_strict_model_ignores_unknown_fields(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntMission item YAML with a field the schema does not define.
+            - An AgentixThreatHuntUseCase item YAML with a field the schema does not define.
         When:
             - Parsing it.
         Then:
             - No structure errors are reported (Extra.ignore, like AgentixSkill).
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_hunt_mission.yml")
+        data = load_yaml("agentix_threat_hunt_use_case.yml")
         data["some_future_field"] = "value"
-        item_path = self._create_hunt_mission(pack, data)
-        parser = AgentixHuntMissionParser(
+        item_path = self._create_threat_hunt_use_case(pack, data)
+        parser = AgentixThreatHuntUseCaseParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert not parser.structure_errors
@@ -3938,20 +3938,20 @@ class TestAgentixHuntMission:
     def test_strict_model_requires_commonfields(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntMission item YAML without commonfields.
+            - An AgentixThreatHuntUseCase item YAML without commonfields.
         When:
             - Parsing it.
         Then:
             - A structure error is reported for commonfields.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_hunt_mission.yml")
+        data = load_yaml("agentix_threat_hunt_use_case.yml")
         data.pop("commonfields")
-        item_path = self._create_hunt_mission(pack, data)
-        parser = AgentixHuntMissionParser(
+        item_path = self._create_threat_hunt_use_case(pack, data)
+        parser = AgentixThreatHuntUseCaseParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert any(
@@ -3961,24 +3961,24 @@ class TestAgentixHuntMission:
     def test_side_file_missing(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntMission item YAML without its _mission.yml side file.
+            - An AgentixThreatHuntUseCase item YAML without its _mission.yml side file.
         When:
             - Building the model and reading the related file.
         Then:
             - The related file reports it does not exist.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
-            AgentixHuntMission,
+        from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCase,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
-        item_path = self._create_hunt_mission(
-            pack, load_yaml("agentix_hunt_mission.yml"), with_side_file=False
+        item_path = self._create_threat_hunt_use_case(
+            pack, load_yaml("agentix_threat_hunt_use_case.yml"), with_side_file=False
         )
-        model = AgentixHuntMission.from_orm(
-            AgentixHuntMissionParser(
+        model = AgentixThreatHuntUseCase.from_orm(
+            AgentixThreatHuntUseCaseParser(
                 item_path, list(MarketplaceVersions), pack_supported_modules=[]
             )
         )
@@ -3987,32 +3987,32 @@ class TestAgentixHuntMission:
     def test_pack_parses_one_item_and_skips_side_file(self, pack: Pack):
         """
         Given:
-            - A pack with one AgentixHuntMission (item YAML plus _mission.yml side file).
+            - A pack with one AgentixThreatHuntUseCase (item YAML plus _mission.yml side file).
         When:
             - Parsing the pack and building the Pack model.
         Then:
-            - Exactly one AgentixHuntMission is parsed; the side file is not an item.
+            - Exactly one AgentixThreatHuntUseCase is parsed; the side file is not an item.
         """
-        self._create_hunt_mission(pack, load_yaml("agentix_hunt_mission.yml"))
+        self._create_threat_hunt_use_case(pack, load_yaml("agentix_threat_hunt_use_case.yml"))
         pack_parser = PackParser(Path(pack.path))
 
-        parsed = list(pack_parser.content_items.agentix_hunt_mission)
+        parsed = list(pack_parser.content_items.agentix_threat_hunt_use_case)
         assert len(parsed) == 1
         assert parsed[0].object_id == "rmm-abuse-discovery"
         assert parsed[0].path.name == "RmmAbuseDiscovery.yml"
 
         pack_model = PackModel.from_orm(pack_parser)
         assert [
-            item.object_id for item in pack_model.content_items.agentix_hunt_mission
+            item.object_id for item in pack_model.content_items.agentix_threat_hunt_use_case
         ] == ["rmm-abuse-discovery"]
 
     @staticmethod
     def _write_hunt_folder(pack: Pack, folder: str, files: Dict[str, dict]) -> Path:
-        """Writes AgentixHuntMissions/<folder>/<file> for each given file name and content."""
-        from demisto_sdk.commands.common.constants import AGENTIX_HUNT_MISSIONS_DIR
+        """Writes AgentixThreatHuntUseCases/<folder>/<file> for each given file name and content."""
+        from demisto_sdk.commands.common.constants import AGENTIX_THREAT_HUNT_USE_CASES_DIR
         from demisto_sdk.commands.common.tools import write_dict
 
-        item_dir = Path(pack.path) / AGENTIX_HUNT_MISSIONS_DIR / folder
+        item_dir = Path(pack.path) / AGENTIX_THREAT_HUNT_USE_CASES_DIR / folder
         item_dir.mkdir(parents=True)
         for file_name, data in files.items():
             write_dict(item_dir / file_name, data)
@@ -4021,38 +4021,38 @@ class TestAgentixHuntMission:
     def test_orphan_side_file_is_skipped(self, pack: Pack, mocker):
         """
         Given:
-            - A hunt mission folder holding only its _mission.yml side file (no item YAML).
+            - A threat hunt use case folder holding only its _mission.yml side file (no item YAML).
         When:
             - Parsing the folder and the whole pack.
         Then:
             - The folder is not a content item, a warning names the folder, and the
-              pack (and its model) parses without error and without hunt missions.
+              pack (and its model) parses without error and without threat hunt use cases.
         """
         from demisto_sdk.commands.content_graph.parsers import (
-            agentix_hunt_mission as parser_module,
+            agentix_threat_hunt_use_case as parser_module,
         )
 
         item_dir = self._write_hunt_folder(
             pack,
             "Orphan",
-            {"Orphan_mission.yml": load_yaml("agentix_hunt_mission_mission.yml")},
+            {"Orphan_mission.yml": load_yaml("agentix_threat_hunt_use_case_mission.yml")},
         )
         warning = mocker.patch.object(parser_module.logger, "warning")
 
         with pytest.raises(NotAContentItemException):
-            parser_module.AgentixHuntMissionParser(
+            parser_module.AgentixThreatHuntUseCaseParser(
                 item_dir, list(MarketplaceVersions), pack_supported_modules=[]
             )
         assert any("Orphan" in str(call.args[0]) for call in warning.call_args_list)
 
         pack_parser = PackParser(Path(pack.path))
-        assert not list(pack_parser.content_items.agentix_hunt_mission)
-        assert not PackModel.from_orm(pack_parser).content_items.agentix_hunt_mission
+        assert not list(pack_parser.content_items.agentix_threat_hunt_use_case)
+        assert not PackModel.from_orm(pack_parser).content_items.agentix_threat_hunt_use_case
 
     def test_folder_name_mismatch_takes_no_item(self, pack: Pack):
         """
         Given:
-            - A hunt mission folder Foo/ holding Bar.yml and Bar_mission.yml (name mismatch).
+            - A threat hunt use case folder Foo/ holding Bar.yml and Bar_mission.yml (name mismatch).
         When:
             - Parsing the pack.
         Then:
@@ -4063,37 +4063,37 @@ class TestAgentixHuntMission:
             pack,
             "Foo",
             {
-                "Bar.yml": load_yaml("agentix_hunt_mission.yml"),
-                "Bar_mission.yml": load_yaml("agentix_hunt_mission_mission.yml"),
+                "Bar.yml": load_yaml("agentix_threat_hunt_use_case.yml"),
+                "Bar_mission.yml": load_yaml("agentix_threat_hunt_use_case_mission.yml"),
             },
         )
 
         pack_parser = PackParser(Path(pack.path))
-        assert not list(pack_parser.content_items.agentix_hunt_mission)
-        assert not PackModel.from_orm(pack_parser).content_items.agentix_hunt_mission
+        assert not list(pack_parser.content_items.agentix_threat_hunt_use_case)
+        assert not PackModel.from_orm(pack_parser).content_items.agentix_threat_hunt_use_case
 
     def test_folder_with_yaml_extension_item(self, pack: Pack):
         """
         Given:
-            - A hunt mission folder holding <Name>.yaml and <Name>_mission.yml.
+            - A threat hunt use case folder holding <Name>.yaml and <Name>_mission.yml.
         When:
             - Parsing the folder.
         Then:
             - The .yaml item file is parsed, not the side file.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
         item_dir = self._write_hunt_folder(
             pack,
             "Rmm",
             {
-                "Rmm_mission.yml": load_yaml("agentix_hunt_mission_mission.yml"),
-                "Rmm.yaml": load_yaml("agentix_hunt_mission.yml"),
+                "Rmm_mission.yml": load_yaml("agentix_threat_hunt_use_case_mission.yml"),
+                "Rmm.yaml": load_yaml("agentix_threat_hunt_use_case.yml"),
             },
         )
-        parser = AgentixHuntMissionParser(
+        parser = AgentixThreatHuntUseCaseParser(
             item_dir, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert parser.path == item_dir / "Rmm.yaml"
@@ -4102,22 +4102,22 @@ class TestAgentixHuntMission:
     def test_parsing_side_file_path_raises(self, pack: Pack):
         """
         Given:
-            - The path of a hunt mission _mission.yml side file.
+            - The path of a threat hunt use case _mission.yml side file.
         When:
-            - Constructing AgentixHuntMissionParser on that path directly.
+            - Constructing AgentixThreatHuntUseCaseParser on that path directly.
         Then:
             - NotAContentItemException is raised; the side file is never the item.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_mission import (
-            AgentixHuntMissionParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCaseParser,
         )
 
-        item_path = self._create_hunt_mission(
-            pack, load_yaml("agentix_hunt_mission.yml")
+        item_path = self._create_threat_hunt_use_case(
+            pack, load_yaml("agentix_threat_hunt_use_case.yml")
         )
 
         with pytest.raises(NotAContentItemException):
-            AgentixHuntMissionParser(
+            AgentixThreatHuntUseCaseParser(
                 item_path.parent / "RmmAbuseDiscovery_mission.yml",
                 list(MarketplaceVersions),
                 pack_supported_modules=[],
@@ -4126,55 +4126,55 @@ class TestAgentixHuntMission:
     @pytest.mark.parametrize(
         "path, expected",
         [
-            ("Packs/P/AgentixHuntMissions/Rmm/Rmm.yml", True),
-            ("Packs/P/AgentixHuntMissions/Rmm/Rmm.yaml", True),
-            ("Packs/P/AgentixHuntMissions/Rmm/Rmm_mission.yml", False),
-            ("Packs/P/AgentixHuntMissions/Rmm/Rmm_mission.yaml", False),
-            ("Packs/P/AgentixHuntMissions/Rmm/Rmm_Mission.yml", False),
-            ("Packs/P/AgentixHuntMissions/Rmm/Bar.yml", False),
-            ("Packs/P/AgentixHuntMissions/Rmm/Rmm_test.yml", False),
-            ("Packs/P/AgentixHuntMissions/Rmm/README.md", False),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm.yml", True),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm.yaml", True),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm_mission.yml", False),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm_mission.yaml", False),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm_Mission.yml", False),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Bar.yml", False),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm_test.yml", False),
+            ("Packs/P/AgentixThreatHuntUseCases/Rmm/README.md", False),
             ("Packs/P/AgentixSkills/Rmm/Rmm.yml", False),
         ],
     )
     def test_match(self, path: str, expected: bool):
         """
         Given:
-            - Paths under AgentixHuntMissions and elsewhere.
+            - Paths under AgentixThreatHuntUseCases and elsewhere.
         When:
-            - Calling AgentixHuntMission.match.
+            - Calling AgentixThreatHuntUseCase.match.
         Then:
             - Only the item YAML matches; the _mission.yml side file never does.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_hunt_mission import (
-            AgentixHuntMission,
+        from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
+            AgentixThreatHuntUseCase,
         )
 
         assert (
-            AgentixHuntMission.match({"commonfields": {"id": "x"}}, Path(path))
+            AgentixThreatHuntUseCase.match({"commonfields": {"id": "x"}}, Path(path))
             is expected
         )
 
     def test_content_type_by_path_and_folder(self):
         """
         Given:
-            - The AgentixHuntMission content type and a path to its item YAML.
+            - The AgentixThreatHuntUseCase content type and a path to its item YAML.
         When:
             - Converting folder, path and release-note header.
         Then:
-            - The folder is AGENTIX_HUNT_MISSIONS_DIR, by_path resolves the type, and
+            - The folder is AGENTIX_THREAT_HUNT_USE_CASES_DIR, by_path resolves the type, and
               the RN header round-trips.
         """
-        from demisto_sdk.commands.common.constants import AGENTIX_HUNT_MISSIONS_DIR
+        from demisto_sdk.commands.common.constants import AGENTIX_THREAT_HUNT_USE_CASES_DIR
 
-        content_type = ContentType.AGENTIX_HUNT_MISSION
-        assert content_type.as_folder == AGENTIX_HUNT_MISSIONS_DIR
-        assert AGENTIX_HUNT_MISSIONS_DIR in ContentType.folders()
+        content_type = ContentType.AGENTIX_THREAT_HUNT_USE_CASE
+        assert content_type.as_folder == AGENTIX_THREAT_HUNT_USE_CASES_DIR
+        assert AGENTIX_THREAT_HUNT_USE_CASES_DIR in ContentType.folders()
         assert (
-            ContentType.by_path(Path("Packs/P/AgentixHuntMissions/Rmm/Rmm.yml"))
+            ContentType.by_path(Path("Packs/P/AgentixThreatHuntUseCases/Rmm/Rmm.yml"))
             == content_type
         )
-        assert content_type.as_rn_header == "Hunt Missions"
+        assert content_type.as_rn_header == "Threat Hunt Use Cases"
         assert (
-            ContentType.convert_header_to_content_type("Hunt Missions") == content_type
+            ContentType.convert_header_to_content_type("Threat Hunt Use Cases") == content_type
         )

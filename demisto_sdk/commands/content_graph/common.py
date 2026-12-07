@@ -119,7 +119,7 @@ class ContentType(StrEnum):
     AGENTIX_ACTION = "AgentixAction"
     AGENTIX_ACTION_TEST = "AgentixActionTest"
     AGENTIX_SKILL = "AgentixSkill"
-    AGENTIX_HUNT_MISSION = "AgentixHuntMission"
+    AGENTIX_THREAT_HUNT_USE_CASE = "AgentixThreatHuntUseCase"
     KNOWLEDGE = "Knowledge"
     CONNECTOR = "Connector"
 
@@ -416,8 +416,8 @@ class ContentType(StrEnum):
             return "Actions"
         elif self == ContentType.AGENTIX_SKILL:
             return "Skills"
-        elif self == ContentType.AGENTIX_HUNT_MISSION:
-            return "Hunt Missions"
+        elif self == ContentType.AGENTIX_THREAT_HUNT_USE_CASE:
+            return "Threat Hunt Use Cases"
         elif self == ContentType.KNOWLEDGE:
             return "Knowledge"
         separated_str = pascalToSpace(self)
@@ -448,8 +448,8 @@ class ContentType(StrEnum):
             return ContentType.AGENTIX_ACTION
         elif header == "Skills":
             return ContentType.AGENTIX_SKILL
-        elif header == "Hunt Missions":
-            return ContentType.AGENTIX_HUNT_MISSION
+        elif header == "Threat Hunt Use Cases":
+            return ContentType.AGENTIX_THREAT_HUNT_USE_CASE
         elif header == "Knowledge":
             return ContentType.KNOWLEDGE
         normalized_header = header.rstrip("s").replace(" ", "_").upper()

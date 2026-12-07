@@ -438,7 +438,8 @@ def test_parse_error_reports_e0001():
         pytest.param(
             b"x = 1\x00\n",
             None,
-            "Parsing failed: 'source code string cannot contain null bytes'",
+            # The exact text depends on the Python version.
+            "cannot contain null bytes",
             id="null byte",
         ),
     ],
@@ -461,7 +462,8 @@ def test_lint_file_decoding(tmp_path, data, expected_line, expected_message):
         assert [(f.line, f.code) for f in result.findings] == [(expected_line, "E9002")]
     else:
         assert [(f.line, f.col, f.code) for f in result.findings] == [(1, 0, "E0001")]
-        assert result.findings[0].message == expected_message
+        assert "Parsing failed:" in result.findings[0].message
+        assert expected_message in result.findings[0].message
 
 
 @pytest.mark.parametrize(

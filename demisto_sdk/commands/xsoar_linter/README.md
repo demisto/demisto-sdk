@@ -65,4 +65,3 @@ Existing `# pylint:` disable comments are still read, the same as `# xsoar-lint:
 | `checkers/base_checker.py`, `partner_checker.py`, `certified_partner_checker.py`, `xsoar_checker.py` | The rules, one checker per support level. |
 
 To add a rule: add a `Rule` to the `RULES` list of the checker for its support level, and report it from a `visit_<NodeType>` method (for example `visit_Call`) with `self.report(code, node)`.
-

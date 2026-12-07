@@ -28,7 +28,7 @@ class AgentixThreatHuntUseCaseParser(
 
     Lives at ``Packs/<Pack>/AgentixThreatHuntUseCase/<Name>/`` with ``<Name>.yml`` (the
     item: ``commonfields``, ``name``, ``description``, ...) and the side file
-    ``<Name>_threat_hunt_use_case.yml`` (the use case body, copied verbatim). Only
+    ``<Name>_threathuntusecase.yml`` (the use case body, copied verbatim). Only
     ``<Name>.yml`` is parsed as the item.
     """
 

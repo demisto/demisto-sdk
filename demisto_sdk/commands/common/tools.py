@@ -1721,7 +1721,7 @@ def get_dict_from_file(
 
 
 def is_agentix_threat_hunt_use_case_side_file(path: Path) -> bool:
-    """Whether the path is an AgentixThreatHuntUseCase ``<Name>_threat_hunt_use_case.yml`` side file (any case, .yml or .yaml)."""
+    """Whether the path is an AgentixThreatHuntUseCase ``<Name>_threathuntusecase.yml`` side file (any case, .yml or .yaml)."""
     side_file_stem_suffix = Path(AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX).stem.lower()
     return (
         AGENTIX_THREAT_HUNT_USE_CASE_DIR in path.parts

@@ -258,7 +258,7 @@ class InvalidAgentixThreatHuntUseCaseFileName(InvalidPathException):
     message = (
         "AgentixThreatHuntUseCase files must be placed in a subfolder under AgentixThreatHuntUseCase, "
         "e.g. `AgentixThreatHuntUseCase/{UseCaseName}/{UseCaseName}.yml` or "
-        "`AgentixThreatHuntUseCase/{UseCaseName}/{UseCaseName}_threat_hunt_use_case.yml`"
+        "`AgentixThreatHuntUseCase/{UseCaseName}/{UseCaseName}_threathuntusecase.yml`"
     )
 
 

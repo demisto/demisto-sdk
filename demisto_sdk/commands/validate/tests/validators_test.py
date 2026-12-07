@@ -1127,7 +1127,7 @@ def test_get_items_status_threat_hunt_use_case_side_file_maps_to_item_yml(
 ):
     """
     Given:
-    - A changed AgentixThreatHuntUseCase side file (<Name>_threat_hunt_use_case.yml).
+    - A changed AgentixThreatHuntUseCase side file (<Name>_threathuntusecase.yml).
     When:
     - Calling get_items_status (git mode).
     Then:
@@ -1136,7 +1136,7 @@ def test_get_items_status_threat_hunt_use_case_side_file_maps_to_item_yml(
       side file marks the item MODIFIED so it is still validated.
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
-    side_path = item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_threathuntusecase.yml"
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
 
     results = Initializer().get_items_status({side_path: git_status})
@@ -1155,7 +1155,7 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(
 ):
     """
     Given:
-    - A deleted AgentixThreatHuntUseCase item yml and its deleted _threat_hunt_use_case.yml side file.
+    - A deleted AgentixThreatHuntUseCase item yml and its deleted _threathuntusecase.yml side file.
     When:
     - Calling get_items_status (git mode), in either input order.
     Then:
@@ -1163,7 +1163,7 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_threathuntusecase.yml"
     entries = [(yml_path, GitStatuses.DELETED), (side_path, GitStatuses.DELETED)]
     if side_file_first:
         entries.reverse()
@@ -1177,7 +1177,7 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_deleted(
 def test_get_items_status_threat_hunt_use_case_item_and_side_file_collapse():
     """
     Given:
-    - A modified AgentixThreatHuntUseCase item yml and its modified _threat_hunt_use_case.yml side file.
+    - A modified AgentixThreatHuntUseCase item yml and its modified _threathuntusecase.yml side file.
     When:
     - Calling get_items_status (git mode).
     Then:
@@ -1185,7 +1185,7 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_collapse():
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_threathuntusecase.yml"
 
     results = Initializer().get_items_status(
         {yml_path: GitStatuses.MODIFIED, side_path: GitStatuses.MODIFIED}
@@ -1199,7 +1199,7 @@ def test_get_items_status_threat_hunt_use_case_item_and_side_file_collapse():
 def test_collect_related_files_main_items_threat_hunt_use_case_side_file():
     """
     Given:
-    - An AgentixThreatHuntUseCase side file (<Name>_threat_hunt_use_case.yml) given with -i.
+    - An AgentixThreatHuntUseCase side file (<Name>_threathuntusecase.yml) given with -i.
     When:
     - Calling collect_related_files_main_items.
     Then:
@@ -1207,7 +1207,7 @@ def test_collect_related_files_main_items_threat_hunt_use_case_side_file():
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixThreatHuntUseCase/RmmAbuseDiscovery")
     results = Initializer().collect_related_files_main_items(
-        {item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml"}
+        {item_dir / "RmmAbuseDiscovery_threathuntusecase.yml"}
     )
     assert results == {item_dir / "RmmAbuseDiscovery.yml"}
 

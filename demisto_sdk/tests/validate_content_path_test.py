@@ -755,14 +755,14 @@ def test_agentix_skill_file_at_depth_one_invalid():
     "file_name",
     [
         "TestUseCase.yml",
-        "TestUseCase_threat_hunt_use_case.yml",
+        "TestUseCase_threathuntusecase.yml",
     ],
 )
 def test_agentix_threat_hunt_use_case_file_valid(file_name: str):
     """
     Given:
         A valid agentix threat hunt use case file name: the item <UseCaseName>.yml or its
-        <UseCaseName>_threat_hunt_use_case.yml side file.
+        <UseCaseName>_threathuntusecase.yml side file.
     When:
         Running validate_path
     Then:
@@ -776,7 +776,7 @@ def test_agentix_threat_hunt_use_case_file_valid(file_name: str):
     "file_name",
     [
         "WrongName.yml",
-        "WrongName_threat_hunt_use_case.yml",
+        "WrongName_threathuntusecase.yml",
         "TestUseCase.json",
         "TestUseCase_threat_hunt_use_case.md",
         "TestUseCase_test.yml",
@@ -788,7 +788,7 @@ def test_agentix_threat_hunt_use_case_file_invalid(file_name: str):
     """
     Given:
         An agentix threat hunt use case file whose name does not match its folder, or
-        uses another suffix than <folder>.yml / <folder>_threat_hunt_use_case.yml
+        uses another suffix than <folder>.yml / <folder>_threathuntusecase.yml
     When:
         Running validate_path
     Then:
@@ -802,7 +802,7 @@ def test_agentix_threat_hunt_use_case_file_invalid(file_name: str):
 
 
 @pytest.mark.parametrize(
-    "file_name", ["TestUseCase.yml", "TestUseCase_threat_hunt_use_case.yml"]
+    "file_name", ["TestUseCase.yml", "TestUseCase_threathuntusecase.yml"]
 )
 def test_agentix_threat_hunt_use_case_file_at_depth_one_invalid(file_name: str):
     """

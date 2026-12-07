@@ -3831,7 +3831,7 @@ class TestAgentixThreatHuntUseCase:
     def _create_threat_hunt_use_case(
         pack: Pack, data: dict, with_side_file: bool = True
     ) -> Path:
-        """Writes AgentixThreatHuntUseCase/<Name>/<Name>.yml (and <Name>_threat_hunt_use_case.yml) under the pack."""
+        """Writes AgentixThreatHuntUseCase/<Name>/<Name>.yml (and <Name>_threathuntusecase.yml) under the pack."""
         from demisto_sdk.commands.common.constants import (
             AGENTIX_THREAT_HUNT_USE_CASE_DIR,
         )
@@ -3845,7 +3845,7 @@ class TestAgentixThreatHuntUseCase:
         write_dict(item_path, data)
         if with_side_file:
             write_dict(
-                item_dir / "RmmAbuseDiscovery_threat_hunt_use_case.yml",
+                item_dir / "RmmAbuseDiscovery_threathuntusecase.yml",
                 load_yaml("agentix_threat_hunt_use_case_companion.yml"),
             )
         return item_path
@@ -3853,7 +3853,7 @@ class TestAgentixThreatHuntUseCase:
     def test_parser_and_model(self, pack: Pack):
         """
         Given:
-            - An AgentixThreatHuntUseCase item YAML with its _threat_hunt_use_case.yml side file.
+            - An AgentixThreatHuntUseCase item YAML with its _threathuntusecase.yml side file.
         When:
             - Parsing it and building the graph model.
         Then:
@@ -3868,7 +3868,7 @@ class TestAgentixThreatHuntUseCase:
         )
 
         item_path = self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threat_hunt_use_case.yml")
+            pack, load_yaml("agentix_threathuntusecase.yml")
         )
         parser = AgentixThreatHuntUseCaseParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
@@ -3891,7 +3891,7 @@ class TestAgentixThreatHuntUseCase:
         assert side_file.exist
         assert (
             side_file.file_path
-            == item_path.parent / "RmmAbuseDiscovery_threat_hunt_use_case.yml"
+            == item_path.parent / "RmmAbuseDiscovery_threathuntusecase.yml"
         )
         assert "name: rmm-abuse-discovery" in side_file.file_content
 
@@ -3912,7 +3912,7 @@ class TestAgentixThreatHuntUseCase:
             AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_threat_hunt_use_case.yml")
+        data = load_yaml("agentix_threathuntusecase.yml")
         data.pop("fromversion")
         item_path = self._create_threat_hunt_use_case(pack, data)
         parser = AgentixThreatHuntUseCaseParser(
@@ -3934,7 +3934,7 @@ class TestAgentixThreatHuntUseCase:
             AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_threat_hunt_use_case.yml")
+        data = load_yaml("agentix_threathuntusecase.yml")
         data["some_future_field"] = "value"
         item_path = self._create_threat_hunt_use_case(pack, data)
         parser = AgentixThreatHuntUseCaseParser(
@@ -3955,7 +3955,7 @@ class TestAgentixThreatHuntUseCase:
             AgentixThreatHuntUseCaseParser,
         )
 
-        data = load_yaml("agentix_threat_hunt_use_case.yml")
+        data = load_yaml("agentix_threathuntusecase.yml")
         data.pop("commonfields")
         item_path = self._create_threat_hunt_use_case(pack, data)
         parser = AgentixThreatHuntUseCaseParser(
@@ -3968,7 +3968,7 @@ class TestAgentixThreatHuntUseCase:
     def test_side_file_missing(self, pack: Pack):
         """
         Given:
-            - An AgentixThreatHuntUseCase item YAML without its _threat_hunt_use_case.yml side file.
+            - An AgentixThreatHuntUseCase item YAML without its _threathuntusecase.yml side file.
         When:
             - Building the model and reading the related file.
         Then:
@@ -3982,7 +3982,7 @@ class TestAgentixThreatHuntUseCase:
         )
 
         item_path = self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threat_hunt_use_case.yml"), with_side_file=False
+            pack, load_yaml("agentix_threathuntusecase.yml"), with_side_file=False
         )
         model = AgentixThreatHuntUseCase.from_orm(
             AgentixThreatHuntUseCaseParser(
@@ -3994,14 +3994,14 @@ class TestAgentixThreatHuntUseCase:
     def test_pack_parses_one_item_and_skips_side_file(self, pack: Pack):
         """
         Given:
-            - A pack with one AgentixThreatHuntUseCase (item YAML plus _threat_hunt_use_case.yml side file).
+            - A pack with one AgentixThreatHuntUseCase (item YAML plus _threathuntusecase.yml side file).
         When:
             - Parsing the pack and building the Pack model.
         Then:
             - Exactly one AgentixThreatHuntUseCase is parsed; the side file is not an item.
         """
         self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threat_hunt_use_case.yml")
+            pack, load_yaml("agentix_threathuntusecase.yml")
         )
         pack_parser = PackParser(Path(pack.path))
 
@@ -4033,7 +4033,7 @@ class TestAgentixThreatHuntUseCase:
     def test_orphan_side_file_is_skipped(self, pack: Pack, mocker):
         """
         Given:
-            - A threat hunt use case folder holding only its _threat_hunt_use_case.yml side file (no item YAML).
+            - A threat hunt use case folder holding only its _threathuntusecase.yml side file (no item YAML).
         When:
             - Parsing the folder and the whole pack.
         Then:
@@ -4048,7 +4048,7 @@ class TestAgentixThreatHuntUseCase:
             pack,
             "Orphan",
             {
-                "Orphan_threat_hunt_use_case.yml": load_yaml(
+                "Orphan_threathuntusecase.yml": load_yaml(
                     "agentix_threat_hunt_use_case_companion.yml"
                 )
             },
@@ -4070,7 +4070,7 @@ class TestAgentixThreatHuntUseCase:
     def test_folder_name_mismatch_takes_no_item(self, pack: Pack):
         """
         Given:
-            - A threat hunt use case folder Foo/ holding Bar.yml and Bar_threat_hunt_use_case.yml (name mismatch).
+            - A threat hunt use case folder Foo/ holding Bar.yml and Bar_threathuntusecase.yml (name mismatch).
         When:
             - Parsing the pack.
         Then:
@@ -4081,8 +4081,8 @@ class TestAgentixThreatHuntUseCase:
             pack,
             "Foo",
             {
-                "Bar.yml": load_yaml("agentix_threat_hunt_use_case.yml"),
-                "Bar_threat_hunt_use_case.yml": load_yaml(
+                "Bar.yml": load_yaml("agentix_threathuntusecase.yml"),
+                "Bar_threathuntusecase.yml": load_yaml(
                     "agentix_threat_hunt_use_case_companion.yml"
                 ),
             },
@@ -4097,7 +4097,7 @@ class TestAgentixThreatHuntUseCase:
     def test_folder_with_yaml_extension_item(self, pack: Pack):
         """
         Given:
-            - A threat hunt use case folder holding <Name>.yaml and <Name>_threat_hunt_use_case.yml.
+            - A threat hunt use case folder holding <Name>.yaml and <Name>_threathuntusecase.yml.
         When:
             - Parsing the folder.
         Then:
@@ -4111,10 +4111,10 @@ class TestAgentixThreatHuntUseCase:
             pack,
             "Rmm",
             {
-                "Rmm_threat_hunt_use_case.yml": load_yaml(
+                "Rmm_threathuntusecase.yml": load_yaml(
                     "agentix_threat_hunt_use_case_companion.yml"
                 ),
-                "Rmm.yaml": load_yaml("agentix_threat_hunt_use_case.yml"),
+                "Rmm.yaml": load_yaml("agentix_threathuntusecase.yml"),
             },
         )
         parser = AgentixThreatHuntUseCaseParser(
@@ -4126,7 +4126,7 @@ class TestAgentixThreatHuntUseCase:
     def test_parsing_side_file_path_raises(self, pack: Pack):
         """
         Given:
-            - The path of a threat hunt use case _threat_hunt_use_case.yml side file.
+            - The path of a threat hunt use case _threathuntusecase.yml side file.
         When:
             - Constructing AgentixThreatHuntUseCaseParser on that path directly.
         Then:
@@ -4137,12 +4137,12 @@ class TestAgentixThreatHuntUseCase:
         )
 
         item_path = self._create_threat_hunt_use_case(
-            pack, load_yaml("agentix_threat_hunt_use_case.yml")
+            pack, load_yaml("agentix_threathuntusecase.yml")
         )
 
         with pytest.raises(NotAContentItemException):
             AgentixThreatHuntUseCaseParser(
-                item_path.parent / "RmmAbuseDiscovery_threat_hunt_use_case.yml",
+                item_path.parent / "RmmAbuseDiscovery_threathuntusecase.yml",
                 list(MarketplaceVersions),
                 pack_supported_modules=[],
             )
@@ -4153,7 +4153,7 @@ class TestAgentixThreatHuntUseCase:
             ("Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm.yml", True),
             ("Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm.yaml", True),
             (
-                "Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm_threat_hunt_use_case.yml",
+                "Packs/P/AgentixThreatHuntUseCase/Rmm/Rmm_threathuntusecase.yml",
                 False,
             ),
             (
@@ -4177,7 +4177,7 @@ class TestAgentixThreatHuntUseCase:
         When:
             - Calling AgentixThreatHuntUseCase.match.
         Then:
-            - Only the item YAML matches; the _threat_hunt_use_case.yml side file never does.
+            - Only the item YAML matches; the _threathuntusecase.yml side file never does.
         """
         from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
             AgentixThreatHuntUseCase,

@@ -14,7 +14,7 @@ from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
     AgentixMarkdownUnifier,
 )
 
-# AgentixThreatHuntUseCase: the use case body lives in "<folder>_threat_hunt_use_case.yml"
+# AgentixThreatHuntUseCase: the use case body lives in "<folder>_threathuntusecase.yml"
 # and is unified (parsed) into this field.
 AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD = "content"
 
@@ -74,7 +74,7 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
 
     @classmethod
     def unify_threat_hunt_use_case(cls, path: Path, data: dict) -> dict:
-        """Unify an AgentixThreatHuntUseCase: ``<folder>_threat_hunt_use_case.yml`` into ``content``."""
+        """Unify an AgentixThreatHuntUseCase: ``<folder>_threathuntusecase.yml`` into ``content``."""
         return cls.unify(
             path,
             data,

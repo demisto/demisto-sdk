@@ -377,7 +377,7 @@ class Uploader:
         elif path.name == LISTS_DIR:
             to_upload = path.iterdir()
         else:
-            # A threat hunt use case's _threat_hunt_use_case.yml side file is unified into its item, never uploaded alone
+            # A threat hunt use case's _threathuntusecase.yml side file is unified into its item, never uploaded alone
             to_upload = (
                 p
                 for p in itertools.chain(path.glob("*.yml"), path.glob("*.json"))

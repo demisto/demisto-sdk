@@ -32,7 +32,7 @@ def threat_hunt_use_case_pack(repo: Repo, mocker) -> Pack:
     pack.pack_metadata.update({"marketplaces": ["platform"]})
     pack.create_agentix_threat_hunt_use_case(
         name=ITEM_NAME,
-        yml=load_yaml("agentix_threat_hunt_use_case.yml"),
+        yml=load_yaml("agentix_threathuntusecase.yml"),
         use_case=load_yaml("agentix_threat_hunt_use_case_companion.yml"),
     )
     return pack
@@ -52,7 +52,7 @@ def test_testsuite_pack_parses_one_threat_hunt_use_case(
     threat_hunt_use_case_pack: Pack,
 ):
     """
-    Given: a TestSuite pack created with create_agentix_threat_hunt_use_case (item YAML + _threat_hunt_use_case.yml).
+    Given: a TestSuite pack created with create_agentix_threat_hunt_use_case (item YAML + _threathuntusecase.yml).
     When: parsing the pack into the graph model.
     Then: exactly one AgentixThreatHuntUseCase is parsed, from the item YAML, and nothing else.
     """
@@ -91,7 +91,7 @@ def test_testsuite_default_threat_hunt_use_case_parses(repo: Repo):
 
 def test_prepare_for_upload_inlines_use_case(threat_hunt_use_case_pack: Pack):
     """
-    Given: an AgentixThreatHuntUseCase with a _threat_hunt_use_case.yml side file.
+    Given: an AgentixThreatHuntUseCase with a _threathuntusecase.yml side file.
     When: calling prepare_for_upload for the platform marketplace.
     Then: the item fields are kept and the parsed side file is under ``content``.
     """
@@ -107,14 +107,14 @@ def test_prepare_for_upload_inlines_use_case(threat_hunt_use_case_pack: Pack):
 
 def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
     """
-    Given: an AgentixThreatHuntUseCase without a _threat_hunt_use_case.yml side file.
+    Given: an AgentixThreatHuntUseCase without a _threathuntusecase.yml side file.
     When: calling prepare_for_upload.
     Then: the item is prepared without ``content`` (no error).
     """
     mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
     pack = repo.create_pack("NoSideFile")
     pack.create_agentix_threat_hunt_use_case(
-        name=ITEM_NAME, yml=load_yaml("agentix_threat_hunt_use_case.yml")
+        name=ITEM_NAME, yml=load_yaml("agentix_threathuntusecase.yml")
     )
 
     data = _only_threat_hunt_use_case(pack).prepare_for_upload(
@@ -159,7 +159,7 @@ def test_pack_dump_writes_one_unified_item(
     threat_hunt_use_case_pack: Pack, tmp_path: Path
 ):
     """
-    Given: a pack with one AgentixThreatHuntUseCase (item YAML + _threat_hunt_use_case.yml).
+    Given: a pack with one AgentixThreatHuntUseCase (item YAML + _threathuntusecase.yml).
     When: dumping the pack, as prepare-content and the zipped upload do.
     Then: the AgentixThreatHuntUseCase folder holds exactly one unified item file; the side file is
           not dumped on its own anywhere.
@@ -172,7 +172,7 @@ def test_pack_dump_writes_one_unified_item(
         p.name for p in (output / AGENTIX_THREAT_HUNT_USE_CASE_DIR).iterdir()
     )
     assert dumped == [f"agentixthreathuntusecase-{ITEM_NAME}.yml"]
-    assert not [p for p in output.rglob("*_threat_hunt_use_case.yml")]
+    assert not [p for p in output.rglob("*_threathuntusecase.yml")]
     unified = yaml.load(
         (output / AGENTIX_THREAT_HUNT_USE_CASE_DIR / dumped[0]).read_text()
     )
@@ -185,7 +185,7 @@ def test_zip_upload_includes_only_unified_item(
     """
     Given: a pack with one AgentixThreatHuntUseCase.
     When: uploading the pack zipped (``upload -z``), with the server call mocked.
-    Then: the uploaded zip has the unified item under AgentixThreatHuntUseCase/ and no _threat_hunt_use_case.yml.
+    Then: the uploaded zip has the unified item under AgentixThreatHuntUseCase/ and no _threathuntusecase.yml.
     """
     from demisto_sdk.commands.content_graph.objects import pack as pack_module
 
@@ -216,7 +216,7 @@ def test_zip_upload_includes_only_unified_item(
     assert hunt_files == [
         f"{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/agentixthreathuntusecase-{ITEM_NAME}.yml"
     ]
-    assert not [n for n in uploaded["names"] if n.endswith("_threat_hunt_use_case.yml")]
+    assert not [n for n in uploaded["names"] if n.endswith("_threathuntusecase.yml")]
 
 
 def test_single_item_upload_is_zip_only(threat_hunt_use_case_pack: Pack):
@@ -234,7 +234,7 @@ def test_single_item_upload_is_zip_only(threat_hunt_use_case_pack: Pack):
 @pytest.mark.parametrize(
     "side_file_name",
     [
-        pytest.param(f"{ITEM_NAME}_threat_hunt_use_case.yml", id="side file .yml"),
+        pytest.param(f"{ITEM_NAME}_threathuntusecase.yml", id="side file .yml"),
         pytest.param(f"{ITEM_NAME}_threat_hunt_use_case.yaml", id="side file .yaml"),
         pytest.param(
             f"{ITEM_NAME}_Threat_Hunt_Use_Case.yml", id="side file mixed case"
@@ -268,7 +268,7 @@ def test_upload_entity_dir_skips_side_file(tmp_path: Path, side_file_name: str):
 
 def test_upload_entity_dir_mismatched_name(tmp_path: Path):
     """
-    Given: an item folder Foo/ under AgentixThreatHuntUseCase holding Bar.yml and Bar_threat_hunt_use_case.yml.
+    Given: an item folder Foo/ under AgentixThreatHuntUseCase holding Bar.yml and Bar_threathuntusecase.yml.
     When: uploading that folder as an entity dir.
     Then: the side file is skipped and Bar.yml is passed on, where _upload_single
           reports it (it is not a valid item), instead of being silently dropped.
@@ -280,7 +280,7 @@ def test_upload_entity_dir_mismatched_name(tmp_path: Path):
     item_dir = tmp_path / "Packs" / "P" / AGENTIX_THREAT_HUNT_USE_CASE_DIR / "Foo"
     item_dir.mkdir(parents=True)
     (item_dir / "Bar.yml").write_text("name: x\n")
-    (item_dir / "Bar_threat_hunt_use_case.yml").write_text("name: x\n")
+    (item_dir / "Bar_threathuntusecase.yml").write_text("name: x\n")
 
     uploader = Uploader.__new__(Uploader)
     with patch.object(Uploader, "_upload_single", return_value=True) as upload_single:
@@ -308,7 +308,7 @@ def test_format_registration():
 
 def test_format_keeps_item_fields_and_drops_unknown(threat_hunt_use_case_pack: Pack):
     """
-    Given: an AgentixThreatHuntUseCase item YAML with an unknown key, and its _threat_hunt_use_case.yml.
+    Given: an AgentixThreatHuntUseCase item YAML with an unknown key, and its _threathuntusecase.yml.
     When: running format on the item YAML.
     Then: format succeeds, keeps the item fields, drops the unknown key, and leaves the side
           file untouched.

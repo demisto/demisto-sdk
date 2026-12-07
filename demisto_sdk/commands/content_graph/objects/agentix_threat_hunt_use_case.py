@@ -22,7 +22,7 @@ class AgentixThreatHuntUseCase(
     """Represents an AgentixThreatHuntUseCase content item.
 
     Lives under ``Packs/<Pack>/AgentixThreatHuntUseCase/<Name>/`` as ``<Name>.yml``
-    (the item) plus the ``<Name>_threat_hunt_use_case.yml`` side file (the use case body).
+    (the item) plus the ``<Name>_threathuntusecase.yml`` side file (the use case body).
     """
 
     @staticmethod
@@ -38,7 +38,7 @@ class AgentixThreatHuntUseCase(
 
     @cached_property
     def threat_hunt_use_case_content_file(self) -> ThreatHuntUseCaseContentRelatedFile:
-        """Accessor for the related ``<Name>_threat_hunt_use_case.yml`` side file."""
+        """Accessor for the related ``<Name>_threathuntusecase.yml`` side file."""
         return ThreatHuntUseCaseContentRelatedFile(self.path, git_sha=self.git_sha)
 
     def prepare_for_upload(
@@ -46,6 +46,6 @@ class AgentixThreatHuntUseCase(
         current_marketplace: MarketplaceVersions = MarketplaceVersions.PLATFORM,
         **kwargs,
     ) -> dict:
-        """Inline the parsed ``<Name>_threat_hunt_use_case.yml`` into ``content``, as AgentixSkill does with ``_skill.md``."""
+        """Inline the parsed ``<Name>_threathuntusecase.yml`` into ``content``, as AgentixSkill does with ``_skill.md``."""
         data = super().prepare_for_upload(current_marketplace)
         return AgentixYamlUnifier.unify_threat_hunt_use_case(self.path, data)

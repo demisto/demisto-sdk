@@ -338,12 +338,12 @@ class SkillContentRelatedFile(TextFiles):
 
 
 class ThreatHuntUseCaseContentRelatedFile(TextFiles):
-    """Related file for the AgentixThreatHuntUseCase body (<Name>_threat_hunt_use_case.yml)."""
+    """Related file for the AgentixThreatHuntUseCase body (<Name>_threathuntusecase.yml)."""
 
     file_type = RelatedFileType.THREAT_HUNT_USE_CASE_CONTENT
 
     def get_optional_paths(self) -> List[Path]:
-        """The side file is ``<folder>_threat_hunt_use_case.yml``, next to ``<folder>.yml``."""
+        """The side file is ``<folder>_threathuntusecase.yml``, next to ``<folder>.yml``."""
         return [
             self.main_file_path.parent
             / f"{self.main_file_path.parts[-2]}{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}"

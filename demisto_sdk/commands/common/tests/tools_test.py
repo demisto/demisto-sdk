@@ -2680,11 +2680,11 @@ def test_string_to_bool_error(value: str):
             FileType.AGENTIX_THREAT_HUNT_USE_CASE,
         ),
         (
-            f"Packs/myPack/{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/MyUseCase/MyUseCase_threat_hunt_use_case.yml",
+            f"Packs/myPack/{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/MyUseCase/MyUseCase_threathuntusecase.yml",
             None,
         ),
         (
-            f"Packs/myPack/{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/MyUseCase/MyUseCase_threat_hunt_use_case.yaml",
+            f"Packs/myPack/{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/MyUseCase/MyUseCase_threathuntusecase.yaml",
             None,
         ),
         (
@@ -2705,13 +2705,13 @@ def test_find_type_by_path(path: Path, expected_type: Optional[FileType]):
 @pytest.mark.parametrize(
     "file_name, expected",
     [
-        pytest.param("Foo_threat_hunt_use_case.yml", True, id="side file .yml"),
-        pytest.param("Foo_threat_hunt_use_case.yaml", True, id="side file .yaml"),
+        pytest.param("Foo_threathuntusecase.yml", True, id="side file .yml"),
+        pytest.param("Foo_threathuntusecase.yaml", True, id="side file .yaml"),
         pytest.param("Foo_Threat_Hunt_Use_Case.yml", True, id="side file mixed case"),
         pytest.param("Foo_THREAT_HUNT_USE_CASE.YAML", True, id="side file upper case"),
         pytest.param("Bar.yml", False, id="mismatched item name"),
         pytest.param("Foo.yml", False, id="item yml"),
-        pytest.param("Foo_threat_hunt_use_case.md", False, id="not yaml"),
+        pytest.param("Foo_threathuntusecase.md", False, id="not yaml"),
     ],
 )
 def test_is_agentix_threat_hunt_use_case_side_file(file_name: str, expected: bool):
@@ -2721,7 +2721,7 @@ def test_is_agentix_threat_hunt_use_case_side_file(file_name: str, expected: boo
     When:
         - Calling is_agentix_threat_hunt_use_case_side_file.
     Then:
-        - Only a YAML file whose stem ends in _threat_hunt_use_case (any case) is a side file.
+        - Only a YAML file whose stem ends in _threathuntusecase (any case) is a side file.
     """
     from demisto_sdk.commands.common.tools import (
         is_agentix_threat_hunt_use_case_side_file,
@@ -2734,7 +2734,7 @@ def test_is_agentix_threat_hunt_use_case_side_file(file_name: str, expected: boo
 def test_is_agentix_threat_hunt_use_case_side_file_outside_hunt_folder():
     """
     Given:
-        - A _threat_hunt_use_case.yml file outside AgentixThreatHuntUseCase.
+        - A _threathuntusecase.yml file outside AgentixThreatHuntUseCase.
     When:
         - Calling is_agentix_threat_hunt_use_case_side_file.
     Then:
@@ -2745,7 +2745,7 @@ def test_is_agentix_threat_hunt_use_case_side_file_outside_hunt_folder():
     )
 
     assert not is_agentix_threat_hunt_use_case_side_file(
-        Path("Packs/myPack/AgentixSkills/Foo/Foo_threat_hunt_use_case.yml")
+        Path("Packs/myPack/AgentixSkills/Foo/Foo_threathuntusecase.yml")
     )
 
 
@@ -2754,8 +2754,8 @@ def test_is_agentix_threat_hunt_use_case_side_file_outside_hunt_folder():
     [
         pytest.param("Foo.yml", FileType.AGENTIX_THREAT_HUNT_USE_CASE, id="item yml"),
         pytest.param("Foo.yaml", FileType.AGENTIX_THREAT_HUNT_USE_CASE, id="item yaml"),
-        pytest.param("Foo_threat_hunt_use_case.yml", None, id="side file .yml"),
-        pytest.param("Foo_threat_hunt_use_case.yaml", None, id="side file .yaml"),
+        pytest.param("Foo_threathuntusecase.yml", None, id="side file .yml"),
+        pytest.param("Foo_threathuntusecase.yaml", None, id="side file .yaml"),
         pytest.param("Foo_Threat_Hunt_Use_Case.yml", None, id="side file mixed case"),
         pytest.param("Bar.yml", None, id="mismatched item name"),
     ],

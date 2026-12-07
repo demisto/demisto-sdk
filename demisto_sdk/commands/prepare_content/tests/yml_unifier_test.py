@@ -297,6 +297,11 @@ def test_insert_description_to_yml_with_no_detailed_desc(tmp_path):
         ("Cymulate v2", "preview", "Cymulate v2 (Preview)"),
         ("Cymulate v2 (Preview)", "preview", "Cymulate v2 (Preview)"),
         (
+            "Cymulate v2 (Developer Contribution)",
+            "preview",
+            "Cymulate v2 (Developer Contribution) (Preview)",
+        ),
+        (
             "Cymulate v2 (Preview)",
             "partner",
             "Cymulate v2 (Preview) (Partner Contribution)",

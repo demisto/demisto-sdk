@@ -771,12 +771,12 @@ class IntegrationScriptUnifier(Unifier):
         if (
             display_name
             and contributor_type
-            and " Contribution)" not in display_name
-            and not (
-                contributor_type == PREVIEW_SUPPORT
-                and display_name.endswith(PREVIEW_DISPLAY_NAME)
-            )
             and contributor_type != "xsoar"
+            and (
+                not display_name.endswith(PREVIEW_DISPLAY_NAME)
+                if contributor_type == PREVIEW_SUPPORT
+                else " Contribution)" not in display_name
+            )
         ):
             display_name += IntegrationScriptUnifier.get_display_name_suffix(
                 contributor_type

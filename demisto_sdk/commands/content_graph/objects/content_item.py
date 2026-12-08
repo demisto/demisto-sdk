@@ -21,20 +21,22 @@ if TYPE_CHECKING:
 
 from pydantic import DirectoryPath, Field, fields, validator
 
-from demisto_sdk.commands.common.constants import PACKS_FOLDER, MarketplaceVersions
+from demisto_sdk.commands.common.constants import (
+    PACKS_FOLDER,
+    MarketplaceVersions,
+)
 from demisto_sdk.commands.common.content_constant_paths import CONTENT_PATH
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import (
     get_file,
     get_pack_name,
     get_relative_path,
+    remove_ci_injected_keys,
     replace_incident_to_alert,
     write_dict,
 )
 from demisto_sdk.commands.content_graph.common import (
-    ENABLE_SPLIT_PACKS,
     EXCLUDE_FROM_TIGHTLY_COUPLED_KEY,
-    MANAGED_PAIRED_KEY,
     ContentType,
     RelationshipType,
     append_supported_modules,
@@ -62,6 +64,7 @@ class ContentItem(BaseContent):
     support: str = ""
     is_silent: bool = False
     exclude_from_tightly_coupled: bool = False
+    is_content_private: bool = False
     upload_path: Optional[Path] = None
 
     @validator("path", always=True)
@@ -285,21 +288,6 @@ class ContentItem(BaseContent):
             fields_to_exclude=fields_to_exclude,
         )
 
-    def _add_managed_paired(self, data: dict) -> dict:
-        if not ENABLE_SPLIT_PACKS:
-            return data
-        try:
-            pack = self.in_pack
-            if pack is None:
-                return data
-            if pack.is_managed_paired() and pack._is_item_tightly_coupled(self):
-                data[MANAGED_PAIRED_KEY] = True
-        except Exception as error:
-            logger.warning(
-                f"Could not resolve {MANAGED_PAIRED_KEY} for {self.path}: {error}"
-            )
-        return data
-
     def prepare_for_upload(
         self,
         current_marketplace: MarketplaceVersions = MarketplaceVersions.XSOAR,
@@ -307,7 +295,7 @@ class ContentItem(BaseContent):
     ) -> dict:
         if not self.path.exists():
             raise FileNotFoundError(f"Could not find file {self.path}")
-        data = self.data
+        data = self._data_without_build_flags()
         # Replace incorrect marketplace references
         data = replace_marketplace_references(data, current_marketplace, str(self.path))
         if current_marketplace == MarketplaceVersions.PLATFORM:
@@ -317,10 +305,13 @@ class ContentItem(BaseContent):
         else:
             if "supportedModules" in data:
                 del data["supportedModules"]
-        # SDK-only build-time flag - must never be uploaded to the server.
-        data.pop(EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, None)
-        data = self._add_managed_paired(data)
         return MarketplaceSuffixPreparer.prepare(data, current_marketplace)
+
+    def _data_without_build_flags(self) -> dict:
+        """A copy of ``self.data`` without the SDK-only and CI-injected keys (``self.data`` is cached)."""
+        data = remove_ci_injected_keys(dict(self.data))
+        data.pop(EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, None)
+        return data
 
     def summary(
         self,

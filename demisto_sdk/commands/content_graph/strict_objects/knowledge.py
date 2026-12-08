@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from pydantic import Field
+from pydantic import Extra, Field
 
 from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import (
@@ -16,7 +16,15 @@ from demisto_sdk.commands.content_graph.strict_objects.common import (
 )
 
 
-class _StrictCollection(BaseStrictModel):
+class _StrictKnowledge(BaseStrictModel):
+    class Config:
+        """
+        Unknown top-level fields are ignored (not forbidden), so a knowledge item
+        carrying a field not yet defined in this schema does not fail ST110.
+        """
+
+        extra = Extra.ignore
+
     supportedFeatures: Optional[SupportedFeaturesList] = None
     common_fields: CommonFields = Field(..., alias="commonfields")  # type:ignore[valid-type]
     name: str
@@ -25,10 +33,10 @@ class _StrictCollection(BaseStrictModel):
     supportedModules: Optional[List[str]] = Field(None, alias="supportedModules")
 
 
-StrictCollection = create_model(
-    model_name="StrictCollection",
+StrictKnowledge = create_model(
+    model_name="StrictKnowledge",
     base_models=(
-        _StrictCollection,
+        _StrictKnowledge,
         BaseOptionalVersionYaml,
         NAME_DYNAMIC_MODEL,
         DESCRIPTION_DYNAMIC_MODEL,

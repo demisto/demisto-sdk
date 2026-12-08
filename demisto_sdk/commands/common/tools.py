@@ -61,8 +61,8 @@ from demisto_sdk.commands.common.constants import (
     ALL_FILES_VALIDATION_IGNORE_WHITELIST,
     API_MODULES_PACK,
     ASSETS_MODELING_RULES_DIR,
+    CI_INJECTED_KEYS,
     CLASSIFIERS_DIR,
-    COLLECTIONS_DIR,
     CONF_JSON_FILE_NAME,
     CONNECTORS_FOLDER,
     CONTENT_ENTITIES_DIRS,
@@ -88,6 +88,7 @@ from demisto_sdk.commands.common.constants import (
     INTEGRATIONS_DIR,
     ISO_TIMESTAMP_FORMAT,
     JOBS_DIR,
+    KNOWLEDGE_DIR,
     LAYOUT_RULES_DIR,
     LAYOUTS_DIR,
     LISTS_DIR,
@@ -1859,8 +1860,8 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
         elif AGENTIX_SKILLS_DIR in path.parts:
             return FileType.AGENTIX_SKILL
 
-        elif COLLECTIONS_DIR in path.parts:
-            return FileType.COLLECTION
+        elif KNOWLEDGE_DIR in path.parts:
+            return FileType.KNOWLEDGE
 
     elif path.name == FileType.PACK_IGNORE:
         return FileType.PACK_IGNORE
@@ -1929,7 +1930,6 @@ def find_type(
         CaseLayout,
         CaseLayoutRule,
         Classifier,
-        Collection,
         CorrelationRule,
         Dashboard,
         GenericDefinition,
@@ -1942,6 +1942,7 @@ def find_type(
         IndicatorType,
         Integration,
         Job,
+        Knowledge,
         Layout,
         LayoutRule,
         Mapper,
@@ -2129,8 +2130,8 @@ def find_type(
     if AgentixSkill.match(_dict, Path(path)):
         return FileType.AGENTIX_SKILL
 
-    if Collection.match(_dict, Path(path)):
-        return FileType.COLLECTION
+    if Knowledge.match(_dict, Path(path)):
+        return FileType.KNOWLEDGE
 
     return None
 
@@ -4229,6 +4230,13 @@ def parse_int_or_default(value: Any, default: int) -> int:
 
 def get_all_repo_pack_ids() -> list:
     return [path.name for path in (Path(get_content_path()) / PACKS_DIR).iterdir()]
+
+
+def remove_ci_injected_keys(raw_data: Any) -> Any:
+    """Returns the data without the CI-injected keys (non-dict data is returned as is)."""
+    if not isinstance(raw_data, dict):
+        return raw_data
+    return {k: v for k, v in raw_data.items() if k not in CI_INJECTED_KEYS}
 
 
 def get_value(obj: dict, paths: Union[str, List[str]], defaultParam=None):

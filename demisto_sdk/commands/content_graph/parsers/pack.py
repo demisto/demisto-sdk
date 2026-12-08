@@ -12,6 +12,7 @@ from demisto_sdk.commands.common.constants import (
     BASE_PACK,
     DEPRECATED_DESC_REGEX,
     DEPRECATED_NO_REPLACE_DESC_REGEX,
+    IS_CONTENT_PRIVATE_ONLY_KEY,
     PACK_DEFAULT_MARKETPLACES,
     PACK_NAME_DEPRECATED_REGEX,
     MarketplaceVersions,
@@ -24,6 +25,7 @@ from demisto_sdk.commands.common.tools import (
     get_json,
     get_pack_ignore_content,
     get_pack_latest_rn_version,
+    remove_ci_injected_keys,
 )
 from demisto_sdk.commands.content_graph.common import (
     DEFAULT_DERIVED_PACK_SOURCE,
@@ -120,7 +122,7 @@ class PackContentItems:
         )
         self.agentix_agent = ContentItemsList(content_type=ContentType.AGENTIX_AGENT)
         self.agentix_skill = ContentItemsList(content_type=ContentType.AGENTIX_SKILL)
-        self.collection = ContentItemsList(content_type=ContentType.COLLECTION)
+        self.knowledge = ContentItemsList(content_type=ContentType.KNOWLEDGE)
 
     def iter_lists(self) -> Iterator[ContentItemsList]:
         yield from vars(self).values()
@@ -190,7 +192,6 @@ class PackMetadataParser:
             self.commit = ""
         self.downloads: int = 0
         self.tags: List[str] = metadata.get("tags") or []
-        self.default_data_source_id: str = metadata.get("defaultDataSource") or ""
         self.keywords: List[str] = metadata.get("keywords", [])
         self.search_rank: int = 0
         self.videos: List[str] = metadata.get("videos", [])
@@ -215,6 +216,9 @@ class PackMetadataParser:
         self.source: str = metadata.get("source", "")
         self.managed: bool = metadata.get("managed", False)
         self.internal: bool = metadata.get("internal", False)
+        self.is_content_private_only: bool = (
+            metadata.get(IS_CONTENT_PRIVATE_ONLY_KEY) is True
+        )
         # Per-pack override of the derived twin's source; see ``resolve_derived_pack_source()``.
         self.derived_source: Optional[str] = metadata.get("derivedSource")
 
@@ -588,7 +592,6 @@ class PackParser(BaseContentParser, PackMetadataParser):
             "supportedFeatures": "supportedFeatures",
             "disable_monthly": "disableMonthly",
             "content_commit_hash": "contentCommitHash",
-            "default_data_source_id": "defaultDataSource",
             "source": "source",
             "managed": "managed",
             "internal": "internal",
@@ -632,7 +635,7 @@ def validate_structure(file: Path, pydantic_error_list: list) -> None:
     """
     try:
         if file.stem == "pack_metadata":
-            StrictPackMetadata.parse_obj(get_file(file))
+            StrictPackMetadata.parse_obj(remove_ci_injected_keys(get_file(file)))
         else:
             StrictReleaseNotesConfig.parse_obj(get_file(file))
     except pydantic.error_wrappers.ValidationError as e:
@@ -674,7 +677,6 @@ class DerivedPackParser:
         self.commit = original_parser.commit
         self.downloads = original_parser.downloads
         self.tags = original_parser.tags
-        self.default_data_source_id = original_parser.default_data_source_id
         self.keywords = original_parser.keywords
         self.search_rank = original_parser.search_rank
         self.videos = original_parser.videos
@@ -689,6 +691,7 @@ class DerivedPackParser:
         self.disable_monthly = original_parser.disable_monthly
         self.content_commit_hash = original_parser.content_commit_hash
         self.hybrid = original_parser.hybrid
+        self.is_content_private_only = original_parser.is_content_private_only
         self.pack_metadata_dict = original_parser.pack_metadata_dict.copy()
         self.supportedModules = original_parser.supportedModules
 

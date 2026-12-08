@@ -6,6 +6,7 @@ from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.parsers import (
     IntegrationParser,
     ModelingRuleParser,
+    PlaybookParser,
     ScriptParser,
 )
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
@@ -137,6 +138,38 @@ def test_SchemaValidator_extra_field(pack: Pack):
         == "Structure error (value_error.extra) in field EXTRA_FIELD of integration_0.yml:"
         " The field EXTRA_FIELD is extra and extra fields not permitted"
     )
+
+
+def test_SchemaValidator_playbook_ai_task_prompt_fields(pack: Pack):
+    """
+    Given:
+        - A playbook with an AI task carrying aiTaskId, aiTaskName and content.
+    When:
+        - Executing the SchemaValidator (ST110) on the playbook.
+    Then:
+        - Ensure no structure errors are returned for the AI prompt fields.
+    """
+    playbook = pack.create_playbook(yml=load_yaml("playbook.yml"))
+    task = playbook.yml.read_dict()["tasks"]["0"]
+    task["type"] = "aiTask"
+    task["task"].update(
+        {
+            "aiTaskId": "prompt-id",
+            "aiTaskName": "My Prompt",
+            "content": {
+                "userprompt": "Summarize the alert",
+                "promptConfig": {"temperature": 0.5},
+                "args": [{"name": "alert_id"}],
+            },
+        }
+    )
+    playbook.yml.update({"tasks": {"0": task}})
+    playbook_parser = PlaybookParser(
+        Path(playbook.path), list(MarketplaceVersions), pack_supported_modules=[]
+    )
+
+    results = SchemaValidator().obtain_invalid_content_items([playbook_parser])
+    assert not results
 
 
 def test_SchemaValidator_prompt_config_valid_model_tier(pack: Pack):
@@ -309,6 +342,108 @@ def test_modeling_rule_parser_errors_check(pack: Pack):
         "value could not be parsed to a boolean",
     } == error_messages
     assert {"value_error.missing", "type_error.bool"} == error_types
+
+
+VALID_MODELING_RULE_YML = {
+    "id": "Tanium_ModelingRule",
+    "name": "Tanium",
+    "fromversion": "8.2.0",
+    "toversion": "6.99.99",
+    "tags": "",
+    "rules": "",
+    "schema": "",
+}
+
+
+def test_modeling_rule_parser_schema_with_descriptions(pack: Pack):
+    """
+    Given:
+        - a modeling rule whose schema contains dataset_description and field_description fields
+    When:
+        - execute the ModelingRuleParser
+    Then:
+        - Ensure there are no structure errors
+    """
+    modeling_rule = pack.create_modeling_rule(
+        yml=VALID_MODELING_RULE_YML,
+        schema={
+            "tanium_integrity_monitor_raw": {
+                "dataset_description": "Audit logs collected from Tanium.",
+                "_raw_log": {
+                    "type": "string",
+                    "is_array": False,
+                    "field_description": "The raw log.",
+                },
+            }
+        },
+    )
+    modeling_rule_parser = ModelingRuleParser(
+        path=modeling_rule.yml.obj_path,
+        pack_marketplaces=[MarketplaceVersions.XSOAR],
+        pack_supported_modules=[],
+    )
+    assert modeling_rule_parser.structure_errors == []
+
+
+@pytest.mark.parametrize(
+    "schema, expected_error_type",
+    [
+        pytest.param(
+            {
+                "tanium_integrity_monitor_raw": {
+                    "_raw_log": {
+                        "type": "string",
+                        "is_array": False,
+                        "field_description": "  ",
+                    }
+                }
+            },
+            "value_error.any_str.min_length",
+            id="empty field_description",
+        ),
+        pytest.param(
+            {
+                "tanium_integrity_monitor_raw": {
+                    "dataset_description": "",
+                    "_raw_log": {"type": "string", "is_array": False},
+                }
+            },
+            "value_error",
+            id="empty dataset_description",
+        ),
+        pytest.param(
+            {
+                "tanium_integrity_monitor_raw": {
+                    "dataset_description": 5,
+                    "_raw_log": {"type": "string", "is_array": False},
+                }
+            },
+            "value_error",
+            id="non string dataset_description",
+        ),
+    ],
+)
+def test_modeling_rule_parser_schema_with_empty_descriptions(
+    pack: Pack, schema: dict, expected_error_type: str
+):
+    """
+    Given:
+        - a modeling rule whose schema contains an empty or invalid description field
+    When:
+        - execute the ModelingRuleParser
+    Then:
+        - Ensure a single structure error of the expected type is returned
+    """
+    modeling_rule = pack.create_modeling_rule(
+        yml=VALID_MODELING_RULE_YML, schema=schema
+    )
+    modeling_rule_parser = ModelingRuleParser(
+        path=modeling_rule.yml.obj_path,
+        pack_marketplaces=[MarketplaceVersions.XSOAR],
+        pack_supported_modules=[],
+    )
+    assert len(modeling_rule_parser.structure_errors) == 1
+    assert modeling_rule_parser.structure_errors[0].error_type == expected_error_type
 
 
 def test_pack_parser_sanity_check(pack: Pack):
@@ -771,7 +906,7 @@ def test_SupportedModulesIsNotEmpty_missing_field(pack: Pack):
         - Ensure the validation passes without any errors (missing field is allowed).
     """
     script = create_script_object()
-    script.supportedModules = ["C3", "X0", "X1", "X3"]
+    script.supportedModules = ["xsiam", "agentix", "edr", "asm"]
 
     results = SupportedModulesIsNotEmpty().obtain_invalid_content_items([script])
     assert len(results) == 0
@@ -1162,6 +1297,36 @@ def test_SchemaValidator_isArray_marketplace_suffixes_in_argument__valid(pack: P
         Path(integration.path), list(MarketplaceVersions), pack_supported_modules=[]
     )
     results = SchemaValidator().obtain_invalid_content_items([integration_parser])
+    assert len(results) == 0
+
+
+def test_SchemaValidator_agentix_action_with_unknown_field__valid(pack: Pack):
+    """
+    Given:
+        - An agentix action with a top-level field not defined in the strict schema.
+    When:
+        - Running the SchemaValidator (ST110 validation).
+    Then:
+        - The validation should pass, as unknown fields are ignored for agentix actions.
+    """
+    from demisto_sdk.commands.content_graph.parsers.agentix_action import (
+        AgentixActionParser,
+    )
+
+    # given
+    agentix_action_data = load_yaml("agentix_action.yml")
+    agentix_action_data["someunknownfield"] = "value"
+    agentix_action = pack.create_agentix_action(
+        "TestAgentixActionUnknownField", agentix_action_data
+    )
+    parser = AgentixActionParser(
+        Path(agentix_action.path), list(MarketplaceVersions), pack_supported_modules=[]
+    )
+
+    # when
+    results = SchemaValidator().obtain_invalid_content_items([parser])
+
+    # then
     assert len(results) == 0
 
 

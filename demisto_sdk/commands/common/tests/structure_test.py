@@ -546,6 +546,39 @@ class TestStructureValidator:
         structure = StructureValidator(str(tmp_path / "integration-editid.yml"))
         assert structure.is_valid_scheme()
 
+    def test_playbook_with_ai_task(self, mocker, tmp_path):
+        """
+        Given:
+            - A playbook with an aiTask task carrying aiTaskId, aiTaskName and content.
+        When:
+            - Running the scheme validation.
+        Then:
+            - Ensure the playbook is valid.
+        """
+        mocker.patch.object(
+            StructureValidator, "get_file_type", return_value=FileType.PLAYBOOK
+        )
+        mocker.patch.object(
+            StructureValidator,
+            "scheme_of_file_by_path",
+            return_value=FileType.PLAYBOOK,
+        )
+        yml = get_file(VALID_PLAYBOOK_ID_PATH)
+        task = next(iter(yml["tasks"].values()))
+        task["type"] = "aiTask"
+        task["task"]["type"] = "aiTask"
+        task["task"].update(
+            {
+                "aiTaskId": "prompt-id",
+                "aiTaskName": "My Prompt",
+                "content": {"userprompt": "Summarize the alert"},
+            }
+        )
+        write_dict(tmp_path / "playbook-ai.yml", yml)
+
+        structure = StructureValidator(str(tmp_path / "playbook-ai.yml"))
+        assert structure.is_valid_scheme()
+
 
 class TestGetMatchingRegex:
     INPUTS = [
@@ -777,36 +810,11 @@ class TestGetMatchingRegex:
         ({"breakingChanges": False, "breakingChangesNotes": "BC"}, True),
         ({"breakingChanges": "true", "breakingChangesNotes": "BC"}, False),
         ({"breakingChanges": True, "breakingChangesNotes": True}, False),
-        # forceUpdate object (ConnectUS / Managed Content) - CIAC-17085 / CIAC-17086.
+        # forceUpdate is no longer supported (CIAC-18913 / CIAC-18915).
         (
             {
                 "breakingChanges": True,
                 "forceUpdate": {"breakingChangesNotesLoosely": "Loosely BC note."},
-            },
-            True,
-        ),
-        (
-            {
-                "breakingChanges": True,
-                "forceUpdate": {"breakingChangesNotesTightly": "Tightly BC note."},
-            },
-            True,
-        ),
-        (
-            {
-                "breakingChanges": True,
-                "forceUpdate": {
-                    "breakingChangesNotesLoosely": "Loosely BC note.",
-                    "breakingChangesNotesTightly": "Tightly BC note.",
-                },
-            },
-            True,
-        ),
-        # An unknown field nested in forceUpdate must be rejected (Extra.forbid).
-        (
-            {
-                "breakingChanges": True,
-                "forceUpdate": {"unknownField": "value"},
             },
             False,
         ),
@@ -852,6 +860,24 @@ class TestXSIAMStructureValidator(TestStructureValidator):
         """Given a valid modeling rule schema, make sure its schema is valid."""
         modeling_rule_schema = pack.create_modeling_rule("modeling_rule").schema
         validator = StructureValidator(modeling_rule_schema.path)
+        assert validator.is_valid_scheme()
+
+    def test_valid_modeling_rule_schema_with_descriptions(self, pack: Pack):
+        """Given a valid modeling rule schema with descriptions, make sure its schema is valid."""
+        schema_content = {
+            "test_audit_raw": {
+                "dataset_description": "Audit logs.",
+                "name": {
+                    "type": "string",
+                    "is_array": False,
+                    "field_description": "User name",
+                },
+            }
+        }
+        modeling_rule = pack.create_modeling_rule(
+            "modeling_rule_desc", schema=schema_content
+        )
+        validator = StructureValidator(modeling_rule.schema.path)
         assert validator.is_valid_scheme()
 
     def test_invalid_modeling_rule_schema_bad_type(self, pack: Pack):

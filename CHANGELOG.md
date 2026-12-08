@@ -1,4 +1,50 @@
 # Changelog
+## 1.39.16 (2026-12-01)
+### Breaking
+* Removed support for the `forceUpdate` object (`breakingChangesNotesLoosely` and `breakingChangesNotesTightly`) in release notes config files (`ReleaseNotes/x_x_x.json`). Config files that contain `forceUpdate` now fail schema validation. [#5566](https://github.com/demisto/demisto-sdk/pull/5566)
+
+### Feature
+* Added support for the externally injected `is_content_private` (content items) and `is_content_private_only` (pack_metadata.json) flags. They are parsed into the content graph, accepted by schema validation, and always stripped from uploaded packs and created artifacts. As a side effect, legacy artifacts of files that carry these flags are re-serialized (formatting may change) instead of being copied as is. [#5567](https://github.com/demisto/demisto-sdk/pull/5567)
+* Added support for the `aiTaskName` and `content` fields in playbook AI tasks. The **validate** command no longer fails on them. [#5575](https://github.com/demisto/demisto-sdk/pull/5575)
+* Added the `--connectus-version` option (or the `DEMISTO_SDK_CONNECTUS_VERSION` environment variable) to the **validate** command. Validators that set `min_connectus_version` are skipped when the given Connectus version is lower (compared on major.minor). When no version is given, all validators run. [#5561](https://github.com/demisto/demisto-sdk/pull/5561)
+
+### Fix
+* Fixed an issue where the **format** command, **validate --fix** and the contribution flow removed the `aiTaskId`, `aiTaskName` and `content` fields from playbook AI tasks, and where the **format** command reported a schema error on tasks of type `aiTask`. [#5575](https://github.com/demisto/demisto-sdk/pull/5575)
+* Fixed an issue where the **prepare-content** command inlined the same API module more than once when it was also imported by another API module. [#5570](https://github.com/demisto/demisto-sdk/pull/5570)
+
+
+## 1.39.15 (2026-11-15)
+### Feature
+* Updated the **ST110** validation to ignore unknown top-level fields in AgentixAction, AgentixAgent, AgentixSkill and Knowledge content items instead of failing on them. [#5552](https://github.com/demisto/demisto-sdk/pull/5552)
+
+### Fix
+* Fixed an issue where the ***export-api*** command produced an almost empty output file containing only the `export-api` command itself. The output now includes the full API of all demisto-sdk commands. [#5557](https://github.com/demisto/demisto-sdk/pull/5557)
+
+### Internal
+* Removed the temporary **GR117** validation. **GR105** now reports duplicate AgentixAction and AgentixAgent IDs again. [#5554](https://github.com/demisto/demisto-sdk/pull/5554)
+
+
+## 1.39.14 (2026-11-10)
+### Feature
+* Added the **IN172** validation, which ensures an integration does not contain duplicate command names. [#5546](https://github.com/demisto/demisto-sdk/pull/5546)
+* Added support for the optional `dataset_description` and `field_description` fields in the modeling rules schema file (`_schema.json`), including in the strict schema model, the legacy structure schemas, **MR106** and **test-modeling-rule**. [#5558](https://github.com/demisto/demisto-sdk/pull/5558)
+* Added the **MR110** validation, requiring a non-empty `dataset_description` for every dataset and a non-empty `field_description` for every field in the schema file of a changed modeling rule. The validation runs only in use-git mode. [#5558](https://github.com/demisto/demisto-sdk/pull/5558)
+* Updated **CO161** to require the `fetch_history` action on `threat-intelligence-and-enrichment` capabilities, so feed connectors expose View Fetch History in the ConnectUs UI. [#5549](https://github.com/demisto/demisto-sdk/pull/5549)
+
+
+## 1.39.13 (2026-10-20)
+### Breaking
+* Removed the defaultDataSource field from the pack metadata schema, along with its validators PA131 (IsDefaultDataSourceProvidedValidator) and PA132 (IsValidDefaultDataSourceNameValidator), as all integrations are now shown in the Data Sources screen. [#5513](https://github.com/demisto/demisto-sdk/pull/5513)
+
+### Fix
+* Enforced `supportedModules` against `PlatformSupportedModules` in pack metadata, and unified the field's declaration across the strict schemas. [#5536](https://github.com/demisto/demisto-sdk/pull/5536)
+* Fixed the integration `supportlevelheader` structure validation (ST110) rejecting valid `community`, `partner` and `developer` values. [#5536](https://github.com/demisto/demisto-sdk/pull/5536)
+* Fixed an issue where **validate** in git mode crashed with a parse error when an Agentix agent or skill was renamed. Markdown side files (system instructions, skill markdown) are no longer parsed as content items, and the **BA114** validation no longer fails when the previous version of an item cannot be parsed. [#5539](https://github.com/demisto/demisto-sdk/pull/5539)
+
+### Internal
+* Renamed the Collection content item type to Knowledge. [#5494](https://github.com/demisto/demisto-sdk/pull/5494)
+
+
 ## 1.39.12 (2026-10-14)
 ### Internal
 * Added the **managedPaired** field to tightly coupled content items during prepare. [#5531](https://github.com/demisto/demisto-sdk/pull/5531)

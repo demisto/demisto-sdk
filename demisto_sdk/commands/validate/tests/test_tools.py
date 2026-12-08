@@ -6,6 +6,7 @@ from unittest.mock import patch
 from packaging.version import Version
 
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_JOBS_DIR,
     RELEASE_NOTES_DIR,
     MarketplaceVersions,
 )
@@ -14,6 +15,7 @@ from demisto_sdk.commands.common.handlers import DEFAULT_YAML_HANDLER as yaml
 from demisto_sdk.commands.common.tools import set_value
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_job import AgentixJob
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
@@ -55,6 +57,7 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action import (
     AgentixActionParser,
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
+from demisto_sdk.commands.content_graph.parsers.agentix_job import AgentixJobParser
 from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.connector import ConnectorParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
@@ -1036,6 +1039,49 @@ def create_agentix_skill_object(
         Path(agentix_skill.path), list(MarketplaceVersions), pack_supported_modules=[]
     )
     return AgentixSkill.from_orm(parser)
+
+
+def create_agentix_job_object(
+    paths: Optional[List[str]] = None,
+    values: Optional[List[Any]] = None,
+    pack_info: Optional[Dict[str, Any]] = None,
+    agentix_job_name: str = "TestAgentixJob",
+    remove_keys: Optional[List[str]] = None,
+) -> AgentixJob:
+    """Create an AgentixJob object from a minimal Agentix Job yml structure.
+
+    Args:
+        paths: Paths of keys to set in the default yml.
+        values: Values to set for those paths.
+        pack_info: Pack metadata to set on the pack holding the item.
+        agentix_job_name: The item folder and file name.
+        remove_keys: Root keys to remove from the default yml.
+
+    Returns:
+        The AgentixJob object.
+    """
+    yml_content: Dict[str, Any] = {
+        "id": "test-agentix-job",
+        "version": -1,
+        "name": "Test Agentix Job",
+        "jobType": "agent_to_entity",
+        "fromversion": "8.15.0",
+    }
+    update_keys(yml_content, paths, values)
+    for key in remove_keys or []:
+        yml_content.pop(key, None)
+    pack = REPO.create_pack()
+    if pack_info:
+        pack.set_data(**pack_info)
+    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / agentix_job_name
+    item_dir.mkdir(parents=True)
+    pack._create_yaml_based(agentix_job_name, item_dir, yml_content)
+    parser = AgentixJobParser(
+        item_dir / f"{agentix_job_name}.yml",
+        list(MarketplaceVersions),
+        pack_supported_modules=[],
+    )
+    return AgentixJob.from_orm(parser)
 
 
 def create_connector_object(

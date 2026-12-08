@@ -57,6 +57,7 @@ from requests.exceptions import HTTPError
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_JOBS_DIR,
     AGENTIX_SKILLS_DIR,
     ALL_FILES_VALIDATION_IGNORE_WHITELIST,
     API_MODULES_PACK,
@@ -1863,6 +1864,9 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
         elif KNOWLEDGE_DIR in path.parts:
             return FileType.KNOWLEDGE
 
+        elif AGENTIX_JOBS_DIR in path.parts:
+            return FileType.AGENTIX_JOB
+
     elif path.name == FileType.PACK_IGNORE:
         return FileType.PACK_IGNORE
 
@@ -1925,6 +1929,7 @@ def find_type(
     from demisto_sdk.commands.content_graph.objects import (
         AgentixAction,
         AgentixAgent,
+        AgentixJob,
         AgentixSkill,
         CaseField,
         CaseLayout,
@@ -2132,6 +2137,9 @@ def find_type(
 
     if Knowledge.match(_dict, Path(path)):
         return FileType.KNOWLEDGE
+
+    if AgentixJob.match(_dict, Path(path)):
+        return FileType.AGENTIX_JOB
 
     return None
 

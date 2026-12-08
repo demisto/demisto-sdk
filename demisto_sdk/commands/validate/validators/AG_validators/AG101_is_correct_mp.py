@@ -5,6 +5,7 @@ from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
+    AgentixJob,
     AgentixSkill,
 )
 from demisto_sdk.commands.content_graph.objects.script import Script
@@ -13,12 +14,23 @@ from demisto_sdk.commands.validate.validators.base_validator import (
     ValidationResult,
 )
 
-ContentTypes = Union[AgentixAgent, AgentixAction, AgentixSkill, Script]
+ContentTypes = Union[AgentixAgent, AgentixAction, AgentixSkill, AgentixJob, Script]
+
+# Agentix content types that must always be uploaded to platform only.
+PLATFORM_ONLY_CONTENT_TYPES = [
+    ContentType.AGENTIX_AGENT,
+    ContentType.AGENTIX_ACTION,
+    ContentType.AGENTIX_SKILL,
+    ContentType.AGENTIX_JOB,
+]
 
 
 class IsCorrectMPValidator(BaseValidator[ContentTypes]):
     error_code = "AG101"
-    description = f"Content items of type {', '.join(filter(None, [ContentType.AGENTIX_AGENT, ContentType.AGENTIX_ACTION, ContentType.AGENTIX_SKILL, ContentType.SCRIPT]))} with isllm=true should be uploaded to platform only."
+    description = (
+        f"Content items of type {', '.join(PLATFORM_ONLY_CONTENT_TYPES)}, "
+        f"and {ContentType.SCRIPT} items with isllm=true, should be uploaded to platform only."
+    )
     rationale = "These types of items should be uploaded to platform only."
     error_message = "The following Agentix related content item '{0}' should have only marketplace 'platform'."
     expected_git_statuses = [
@@ -42,14 +54,9 @@ class IsCorrectMPValidator(BaseValidator[ContentTypes]):
         ]
 
     def is_invalid_marketplace(self, content_item: ContentTypes) -> bool:
-        if (
-            content_item.content_type
-            in [
-                ContentType.AGENTIX_AGENT,
-                ContentType.AGENTIX_ACTION,
-                ContentType.AGENTIX_SKILL,
-            ]
-        ) or (content_item.content_type == ContentType.SCRIPT and content_item.is_llm):  # type: ignore
+        if (content_item.content_type in PLATFORM_ONLY_CONTENT_TYPES) or (
+            content_item.content_type == ContentType.SCRIPT and content_item.is_llm  # type: ignore
+        ):
             return (
                 len(content_item.marketplaces) > 1
                 or len(content_item.marketplaces) == 0

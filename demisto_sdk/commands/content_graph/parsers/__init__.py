@@ -14,6 +14,7 @@ __all__ = [
     "IndicatorTypeParser",
     "IntegrationParser",
     "JobParser",
+    "AgentixJobParser",
     "LayoutParser",
     "ListParser",
     "MapperParser",
@@ -51,6 +52,7 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action_test import (
     AgentixActionTestParser,
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
+from demisto_sdk.commands.content_graph.parsers.agentix_job import AgentixJobParser
 from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.assets_modeling_rule import (
     AssetsModelingRuleParser,

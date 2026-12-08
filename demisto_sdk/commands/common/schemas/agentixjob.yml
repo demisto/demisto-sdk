@@ -1,0 +1,73 @@
+type: map
+mapping:
+  id:
+    type: str
+    required: true
+  version:
+    type: int
+    required: true
+  name:
+    type: str
+    required: true
+  description:
+    type: str
+  system:
+    type: bool
+  locked:
+    type: bool
+  fromversion:
+    type: str
+  toversion:
+    type: str
+  marketplaces:
+    type: seq
+    sequence:
+    - type: str
+  supportedModules:
+    type: seq
+    sequence:
+    - type: str
+  supportedFeatures:
+    type: seq
+    sequence:
+    - type: str
+  jobType:
+    type: str
+    required: true
+  jobName:
+    type: str
+  uniquenessKey:
+    type: str
+  metadata:
+    type: map
+    mapping:
+      agent_id:
+        type: str
+      prompt_id:
+        type: str
+      regex;(.+):
+        type: any
+  entityType:
+    type: str
+  entityId:
+    type: str
+  assignee:
+    type: str
+  status:
+    type: str
+  triggerType:
+    type: str
+    enum: ['interval', 'onetime']
+  triggerSpec:
+    type: map
+    mapping:
+      intervalMinutes:
+        type: int
+      count:
+        type: int
+      regex;(.+):
+        type: any
+  queuePolicy:
+    type: str
+  is_content_private:
+    type: bool

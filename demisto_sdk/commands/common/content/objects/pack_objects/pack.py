@@ -464,10 +464,18 @@ class Pack:
 
         """
         try:
-            full_command = f"{sign_directory} {dumped_pack_dir} keyfile base64"
+            full_command = [
+                str(sign_directory),
+                str(dumped_pack_dir),
+                "keyfile",
+                "base64",
+            ]
 
             signing_process = subprocess.Popen(
-                full_command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True
+                full_command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                shell=False,
             )
             output, err = signing_process.communicate()
             signing_process.wait()

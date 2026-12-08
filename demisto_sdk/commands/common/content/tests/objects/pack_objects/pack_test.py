@@ -1,3 +1,4 @@
+import os
 from contextlib import contextmanager
 from pathlib import Path
 from shutil import rmtree
@@ -193,3 +194,38 @@ def test_sign_pack_success(repo, mocker, fake_process, monkeypatch, caplog):
     content_object_pack.sign_pack(content_object_pack.path, signer_path)
 
     assert f"Signed {content_object_pack.path.name} pack successfully" in caplog.text
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Uses a POSIX shell script as the signer")
+def test_sign_pack_does_not_execute_shell_metacharacters(tmp_path, monkeypatch):
+    """
+    Regression test for CRTX-295906 (command injection via pack directory name).
+
+    When:
+        - Signing a pack whose directory name contains shell metacharacters.
+
+    Given:
+        - A pack directory named `CraftedPack;cp keyfile captured-key;#`.
+        - A harmless local signer script that records its arguments.
+
+    Then:
+        - Verify the injected `cp` command was not executed.
+        - Verify the signer received the crafted path as a single argument.
+    """
+    from demisto_sdk.commands.common.content.objects.pack_objects.pack import Pack
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "keyfile").write_text("synthetic-key")
+
+    pack_dir = tmp_path / "CraftedPack;cp keyfile captured-key;#"
+    pack_dir.mkdir()
+
+    args_file = tmp_path / "signer_args.txt"
+    signer = tmp_path / "synthetic-signer"
+    signer.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{args_file}"\nexit 0\n')
+    signer.chmod(0o700)
+
+    Pack(pack_dir).sign_pack(pack_dir, signer)
+
+    assert not (tmp_path / "captured-key").exists()
+    assert args_file.read_text().splitlines() == [str(pack_dir), "keyfile", "base64"]

@@ -1,7 +1,7 @@
 import zipfile
 from fnmatch import fnmatch
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 
 from pydantic import DirectoryPath
 
@@ -37,8 +37,6 @@ class AgentixFlow(AgentixBase, content_type=ContentType.AGENTIX_FLOW):
     ``dump`` writes the YAML, with ``artifact`` set to the zip file name, and
     ``agentixflow-<FlowName>.zip`` (the code) next to it.
     """
-
-    supportedModules: Optional[list[str]] = None
 
     @staticmethod
     def match(_dict: dict, path: Path) -> bool:

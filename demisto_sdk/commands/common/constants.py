@@ -2083,6 +2083,7 @@ class PlatformSupportedModules(StrEnum):
     EMAIL_SECURITY = "email_security"
     XTI = "xti"
     DATA_SECURITY = "data_security"
+    DATA_PIPELINE_GB = "data_pipeline_gb"
 
 
 # The complete set of platform supported modules.

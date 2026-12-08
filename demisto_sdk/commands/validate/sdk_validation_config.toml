@@ -79,6 +79,7 @@ ignorable_errors = [
   "AS103",
   "AG112",
   "AG117",
+  "CO103",
   "CO104",
   "CO105",
   "CO116",

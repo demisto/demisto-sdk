@@ -6,6 +6,7 @@ from demisto_sdk.commands.content_graph.objects.agentix_action import (
     AgentixAction,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
@@ -61,13 +62,13 @@ from demisto_sdk.commands.validate.validators.AG_validators.AG118_is_action_eval
 def test_is_forbidden_content_item():
     """
     Given
-    - One valid AgentixAgent item.
+    - One valid AgentixAgent item and one AgentixFlow item.
 
     When
     - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
 
     Then
-    - Make sure one failure is returned and the error message contains the informative message.
+    - Make sure both items fail and the error message contains the informative message.
     """
 
     content_items = [
@@ -89,15 +90,28 @@ def test_is_forbidden_content_item():
             deprecated=False,
             id="",
             node_id="",
-        )
+        ),
+        AgentixFlow(
+            id="flow",
+            node_id="",
+            path=Path("test.yml"),
+            marketplaces=["platform"],
+            name="flow",
+            display_name="flow",
+            description="",
+            fromversion="",
+            toversion="",
+            deprecated=False,
+        ),
     ]
     expected_msg = "The following Agentix related content item 'display Name' should not be uploaded through content repo, please move it to content-test-conf repo."
     results = IsForbiddenContentItemValidator().obtain_invalid_content_items(
         content_items
     )
 
-    assert len(results) == 1
+    assert len(results) == 2
     assert results[0].message == expected_msg
+    assert results[1].content_object.display_name == "flow"
 
 
 def test_is_correct_marketplace():
@@ -277,6 +291,43 @@ def test_is_correct_marketplace():
     assert results[0].message == (
         "The following Agentix related content item 'test' should have only marketplace 'platform'."
     )
+
+
+@pytest.mark.parametrize(
+    "marketplaces, is_invalid",
+    [
+        pytest.param(["platform"], False, id="platform-only"),
+        pytest.param(["xsoar"], True, id="other-marketplace"),
+        pytest.param(["platform", "xsoar"], True, id="extra-marketplace"),
+    ],
+)
+def test_is_correct_marketplace_agentix_flow(marketplaces, is_invalid):
+    """
+    Given
+    - An AgentixFlow with the given marketplaces.
+
+    When
+    - Calling the IsCorrectMPValidator obtain_invalid_content_items function.
+
+    Then
+    - Only a flow that is not platform-only fails.
+    """
+    flow = AgentixFlow(
+        id="flow",
+        node_id="",
+        path=Path("test.yml"),
+        marketplaces=marketplaces,
+        name="flow",
+        display_name="flow",
+        description="",
+        fromversion="",
+        toversion="",
+        deprecated=False,
+    )
+
+    results = IsCorrectMPValidator().obtain_invalid_content_items([flow])
+
+    assert len(results) == int(is_invalid)
 
 
 def test_is_valid_color():

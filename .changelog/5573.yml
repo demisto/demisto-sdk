@@ -1,0 +1,10 @@
+changes:
+- description: The ***xsoar-lint*** command no longer uses pylint. It runs the same rules with Python's built-in `ast` module, and reports the same codes and messages. pylint and the pylint plugins were removed, and `pylint` is no longer installed with demisto-sdk.
+  type: breaking
+- description: "Added the `# xsoar-lint:` prefix for disable comments in the ***xsoar-lint*** command (for example `# xsoar-lint: disable=E9002`). Existing `# pylint:` comments still work."
+  type: feature
+- description: "Added the `# xsoar-lint: skip-parse-file` comment to the ***xsoar-lint*** command, to skip files that use Python syntax newer than the Python demisto-sdk runs on."
+  type: feature
+- description: The ***xsoar-lint*** command now prints file paths relative to the content root.
+  type: fix
+pr_number: 5573

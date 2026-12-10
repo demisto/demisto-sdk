@@ -122,7 +122,14 @@ class IntegrationScriptUnifier(Unifier):
                 package_path, is_script_package
             )
 
-            if IntegrationScriptUnifier.is_contributor_pack(contributor_type):
+            if PREVIEW_SUPPORT in (
+                contributor_type,
+                yml_unified.get(SUPPORT_LEVEL_HEADER),
+            ):
+                yml_unified["display"] = IntegrationScriptUnifier.get_display_name(
+                    yml_unified["display"], PREVIEW_SUPPORT
+                )
+            elif IntegrationScriptUnifier.is_contributor_pack(contributor_type):
                 contributor_email = metadata_data.get("email", "")
                 contributor_url = metadata_data.get("url", "")
                 author = metadata_data.get("author")
@@ -132,10 +139,6 @@ class IntegrationScriptUnifier(Unifier):
                     contributor_email,
                     contributor_url,
                     author,
-                )
-            elif contributor_type == PREVIEW_SUPPORT:
-                yml_unified["display"] = IntegrationScriptUnifier.get_display_name(
-                    yml_unified["display"], contributor_type
                 )
 
         if custom:

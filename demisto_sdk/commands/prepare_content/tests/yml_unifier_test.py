@@ -1952,6 +1952,59 @@ def test_unify_preview_pack(mocker, repo):
     assert PREVIEW_UNIFY["detaileddescription"] == "test details"
 
 
+def test_unify_preview_support_level_header(mocker, repo):
+    """
+    Given
+        - An integration with supportlevelheader: preview in an XSOAR supported pack.
+    When
+        - Running unify on it.
+    Then
+        - Ensure the display name gets exactly one " (Preview)" suffix.
+        - Ensure the detailed description is unchanged.
+    """
+    unified = {
+        "script": {},
+        "type": "python",
+        "image": "image",
+        "detaileddescription": "test details",
+        "display": "test",
+        "supportlevelheader": "preview",
+    }
+    pack = repo.create_pack("PackName")
+    integration = pack.create_integration("integration", "bla", INTEGRATION_YAML)
+    pack.pack_metadata.write_json(PACK_METADATA_XSOAR)
+    for method in (
+        "insert_script_to_yml",
+        "insert_image_to_yml",
+        "insert_description_to_yml",
+    ):
+        mocker.patch.object(
+            IntegrationScriptUnifier, method, return_value=(unified, "")
+        )
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "get_data",
+        return_value=(PACK_METADATA_XSOAR, pack.pack_metadata.path),
+    )
+
+    with ChangeCWD(pack.repo_path):
+        result = CliRunner(mix_stderr=False).invoke(
+            app,
+            [
+                UNIFY_CMD,
+                "-i",
+                integration.path,
+                "-o",
+                integration.path,
+                "--console-log-threshold",
+                "DEBUG",
+            ],
+        )
+    assert "Created unified yml:" in result.output
+    assert unified["display"] == "test (Preview)"
+    assert unified["detaileddescription"] == "test details"
+
+
 def test_add_contributors_support(tmp_path):
     """
     Given:

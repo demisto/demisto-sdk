@@ -303,7 +303,9 @@ def test_sign_pack_does_not_execute_shell_metacharacters(tmp_path, monkeypatch):
         - Verify the injected `cp` command was not executed.
         - Verify the signer received the crafted path as a single argument.
     """
-    from demisto_sdk.commands.common.content.objects.pack_objects import pack as pack_module
+    from demisto_sdk.commands.common.content.objects.pack_objects import (
+        pack as pack_module,
+    )
 
     monkeypatch.setattr(pack_module, "SIGNABLE_PACK_DIR_NAME_PATTERN", r".*")
     monkeypatch.chdir(tmp_path)

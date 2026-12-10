@@ -58,6 +58,8 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
+    AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
     ALL_FILES_VALIDATION_IGNORE_WHITELIST,
     API_MODULES_PACK,
     ASSETS_MODELING_RULES_DIR,
@@ -1718,6 +1720,16 @@ def get_dict_from_file(
     return {}, None
 
 
+def is_agentix_threat_hunt_use_case_side_file(path: Path) -> bool:
+    """Whether the path is an AgentixThreatHuntUseCase ``<Name>_threathuntusecase.yml`` side file (any case, .yml or .yaml)."""
+    side_file_stem_suffix = Path(AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX).stem.lower()
+    return (
+        AGENTIX_THREAT_HUNT_USE_CASE_DIR in path.parts
+        and path.suffix.lower() in {".yml", ".yaml"}
+        and path.stem.lower().endswith(side_file_stem_suffix)
+    )
+
+
 @lru_cache
 def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
     """Find FileType value of a path, without accessing the file.
@@ -1860,6 +1872,16 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
         elif AGENTIX_SKILLS_DIR in path.parts:
             return FileType.AGENTIX_SKILL
 
+        elif AGENTIX_THREAT_HUNT_USE_CASE_DIR in path.parts:
+            # Only <Name>/<Name>.yml is the item; side files, tests and mismatched names are not
+            if (
+                is_agentix_threat_hunt_use_case_side_file(path)
+                or path.stem.endswith("_test")
+                or path.stem != path.parent.name
+            ):
+                return None
+            return FileType.AGENTIX_THREAT_HUNT_USE_CASE
+
         elif KNOWLEDGE_DIR in path.parts:
             return FileType.KNOWLEDGE
 
@@ -1926,6 +1948,7 @@ def find_type(
         AgentixAction,
         AgentixAgent,
         AgentixSkill,
+        AgentixThreatHuntUseCase,
         CaseField,
         CaseLayout,
         CaseLayoutRule,
@@ -1966,6 +1989,9 @@ def find_type(
     type_by_path = find_type_by_path(path)
     if type_by_path:
         return type_by_path
+    if is_agentix_threat_hunt_use_case_side_file(Path(path)):
+        # Side file of an AgentixThreatHuntUseCase, never matched by content
+        return None
     try:
         if not _dict and not file_type:
             _dict, file_type = get_dict_from_file(
@@ -2129,6 +2155,9 @@ def find_type(
 
     if AgentixSkill.match(_dict, Path(path)):
         return FileType.AGENTIX_SKILL
+
+    if AgentixThreatHuntUseCase.match(_dict, Path(path)):
+        return FileType.AGENTIX_THREAT_HUNT_USE_CASE
 
     if Knowledge.match(_dict, Path(path)):
         return FileType.KNOWLEDGE

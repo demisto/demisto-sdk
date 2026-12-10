@@ -1253,3 +1253,42 @@ def test_AG112_skill_description_counts_toward_budget():
 
     assert len(results) == 1
     assert "is too large" in results[0].message
+
+
+@pytest.mark.parametrize(
+    "marketplaces, expected_failures",
+    [
+        pytest.param(["platform"], 0, id="platform only"),
+        pytest.param(["xsoar"], 1, id="xsoar"),
+        pytest.param(["platform", "xsoar_saas"], 1, id="platform and xsoar_saas"),
+    ],
+)
+def test_is_correct_marketplace_agentix_threat_hunt_use_case(
+    marketplaces, expected_failures
+):
+    """
+    Given
+    - An AgentixThreatHuntUseCase item with a given marketplaces list.
+
+    When
+    - Calling the IsCorrectMPValidator (AG101) obtain_invalid_content_items function.
+
+    Then
+    - Only an item whose marketplaces are not exactly ['platform'] fails.
+    """
+    from demisto_sdk.commands.common.constants import MarketplaceVersions
+    from demisto_sdk.commands.validate.tests.test_tools import (
+        create_agentix_threat_hunt_use_case_object,
+    )
+
+    item = create_agentix_threat_hunt_use_case_object()
+    # Set on the model: the parser keeps only 'platform' (the supported marketplace).
+    item.marketplaces = [MarketplaceVersions(mp) for mp in marketplaces]
+    results = IsCorrectMPValidator().obtain_invalid_content_items([item])
+
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert results[0].message == (
+            "The following Agentix related content item 'RMM Abuse Discovery'"
+            " should have only marketplace 'platform'."
+        )

@@ -5089,3 +5089,130 @@ def test_InvalidSupportedModulesForFetchTypeValidator_all_required_params_have_t
         f"Required params missing a SERVER_LEVEL_PARAM_TEMPLATES entry: "
         f"{sorted(missing_templates)}"
     )
+
+
+def _agentix_threat_hunt_use_case(**overrides):
+    """An AgentixThreatHuntUseCase for the BA validators below; overrides are item YAML key paths."""
+    from demisto_sdk.commands.validate.tests.test_tools import (
+        create_agentix_threat_hunt_use_case_object,
+    )
+
+    return create_agentix_threat_hunt_use_case_object(
+        paths=list(overrides), values=list(overrides.values())
+    )
+
+
+@pytest.mark.parametrize(
+    "overrides, expected_failures",
+    [
+        pytest.param({}, 0, id="valid"),
+        pytest.param({"commonfields.version": 3}, 1, id="version not -1"),
+    ],
+)
+def test_IsValidVersionValidator_agentix_threat_hunt_use_case(
+    overrides, expected_failures
+):
+    """
+    Given: an AgentixThreatHuntUseCase with commonfields.version -1, or another value.
+    When: running BA100.
+    Then: only the item with a version other than -1 fails.
+    """
+    item = _agentix_threat_hunt_use_case(**overrides)
+    results = IsValidVersionValidator().obtain_invalid_content_items([item])
+    assert len(results) == expected_failures
+
+
+@pytest.mark.parametrize(
+    "object_id, expected_failures",
+    [
+        pytest.param("rmm-abuse-discovery", 0, id="valid"),
+        pytest.param("rmm/abuse-discovery", 1, id="slash in id"),
+    ],
+)
+def test_IDContainSlashesValidator_agentix_threat_hunt_use_case(
+    object_id, expected_failures
+):
+    """
+    Given: an AgentixThreatHuntUseCase whose id has no slash, or has one.
+    When: running BA105.
+    Then: only the id with a slash fails, naming the AgentixThreatHuntUseCase type.
+    """
+    results = IDContainSlashesValidator().obtain_invalid_content_items(
+        [_agentix_threat_hunt_use_case(**{"commonfields.id": object_id})]
+    )
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert results[0].message.startswith("The AgentixThreatHuntUseCase ID field")
+
+
+@pytest.mark.parametrize(
+    "fromversion, expected_failures",
+    [
+        pytest.param("8.15.0", 0, id="8.15.0 is enough"),
+        pytest.param("8.12.0", 1, id="8.12.0 is too low"),
+    ],
+)
+def test_IsFromVersionSufficientAllItemsValidator_agentix_threat_hunt_use_case(
+    fromversion, expected_failures
+):
+    """
+    Given: an AgentixThreatHuntUseCase with fromversion 8.15.0 or 8.12.0.
+    When: running BA106 (FROM_VERSION_DICT floor 8.15.0) and its fix.
+    Then: 8.12.0 fails and the fix raises it to 8.15.0.
+    """
+    item = _agentix_threat_hunt_use_case(fromversion=fromversion)
+    results = IsFromVersionSufficientAllItemsValidator().obtain_invalid_content_items(
+        [item]
+    )
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert results[0].message == (
+            "The AgentixThreatHuntUseCase from version field is either missing or insufficient,"
+            " need at least 8.15.0, current is 8.12.0."
+        )
+        IsFromVersionSufficientAllItemsValidator().fix(item)
+        assert item.fromversion == "8.15.0"
+
+
+@pytest.mark.parametrize(
+    "overrides, expected_failures",
+    [
+        pytest.param({}, 0, id="valid"),
+        pytest.param({"name": "RMM Abuse Discovery "}, 1, id="trailing space in name"),
+    ],
+)
+def test_IsContentItemNameContainTrailingSpacesValidator_agentix_threat_hunt_use_case(
+    overrides, expected_failures
+):
+    """
+    Given: an AgentixThreatHuntUseCase whose name has no trailing space, or has one.
+    When: running BA113.
+    Then: only the name with a trailing space fails.
+    """
+    results = (
+        IsContentItemNameContainTrailingSpacesValidator().obtain_invalid_content_items(
+            [_agentix_threat_hunt_use_case(**overrides)]
+        )
+    )
+    assert len(results) == expected_failures
+
+
+@pytest.mark.parametrize(
+    "toversion, expected_failures",
+    [
+        pytest.param("99.99.99", 0, id="valid"),
+        pytest.param("8.14.0", 1, id="toversion below fromversion"),
+    ],
+)
+def test_FromToVersionSyncedValidator_agentix_threat_hunt_use_case(
+    toversion, expected_failures
+):
+    """
+    Given: an AgentixThreatHuntUseCase (fromversion 8.15.0) with a higher or lower toversion.
+    When: running BA118.
+    Then: only the item whose toversion is not above fromversion fails.
+    """
+    results = FromToVersionSyncedValidator().obtain_invalid_content_items(
+        [_agentix_threat_hunt_use_case(toversion=toversion)]
+    )
+    assert len(results) == expected_failures

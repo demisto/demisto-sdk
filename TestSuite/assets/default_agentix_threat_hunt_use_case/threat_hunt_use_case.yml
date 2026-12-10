@@ -1,0 +1,12 @@
+commonfields:
+  id: sample-threat-hunt-use-case
+  version: -1
+name: Sample Threat Hunt Use Case
+description: Find which remote access tools run in the tenant and decide whether any use of them is adversary activity.
+sub_type: threathunt
+fromversion: 8.15.0
+supportedModules:
+  - agentix
+  - xsiam
+marketplaces:
+  - platform

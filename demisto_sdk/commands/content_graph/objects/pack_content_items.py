@@ -10,6 +10,9 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
+from demisto_sdk.commands.content_graph.objects.agentix_threat_hunt_use_case import (
+    AgentixThreatHuntUseCase,
+)
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
 )
@@ -118,6 +121,9 @@ class PackContentItems(BaseModel):
         [], alias=ContentType.AGENTIX_ACTION_TEST.value
     )
     agentix_skill: List[AgentixSkill] = Field([], alias=ContentType.AGENTIX_SKILL.value)
+    agentix_threat_hunt_use_case: List[AgentixThreatHuntUseCase] = Field(
+        [], alias=ContentType.AGENTIX_THREAT_HUNT_USE_CASE.value
+    )
     knowledge: List[Knowledge] = Field([], alias=ContentType.KNOWLEDGE.value)
 
     def __iter__(self) -> Generator[ContentItem, Any, Any]:  # type: ignore

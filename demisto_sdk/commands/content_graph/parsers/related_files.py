@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Set, Union
 
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
     AUTHOR_IMAGE_FILE_NAME,
     PACKS_PACK_IGNORE_FILE_NAME,
     PACKS_README_FILE_NAME,
@@ -43,6 +44,7 @@ class RelatedFileType(Enum):
     VERSION_CONFIG = "version_config"
     SYSTEM_INSTRUCTIONS = "system_instructions"
     SKILL_CONTENT = "skill_content"
+    THREAT_HUNT_USE_CASE_CONTENT = "threat_hunt_use_case_content"
     CONNECTOR_CONNECTION = "connector_connection"
     CONNECTOR_CAPABILITIES = "connector_capabilities"
     CONNECTOR_CONFIGURATIONS = "connector_configurations"
@@ -332,6 +334,19 @@ class SkillContentRelatedFile(TextFiles):
         """
         return [
             self.main_file_path.parent / f"{self.main_file_path.parts[-2]}_skill.md"
+        ]
+
+
+class ThreatHuntUseCaseContentRelatedFile(TextFiles):
+    """Related file for the AgentixThreatHuntUseCase body (<Name>_threathuntusecase.yml)."""
+
+    file_type = RelatedFileType.THREAT_HUNT_USE_CASE_CONTENT
+
+    def get_optional_paths(self) -> List[Path]:
+        """The side file is ``<folder>_threathuntusecase.yml``, next to ``<folder>.yml``."""
+        return [
+            self.main_file_path.parent
+            / f"{self.main_file_path.parts[-2]}{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}"
         ]
 
 

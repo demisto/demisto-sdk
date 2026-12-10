@@ -28,6 +28,7 @@ from demisto_sdk.commands.common.tools import (
     find_type,
     get_demisto_version,
     get_file,
+    is_agentix_threat_hunt_use_case_side_file,
     string_to_bool,
 )
 from demisto_sdk.commands.content_graph.common import (
@@ -376,7 +377,12 @@ class Uploader:
         elif path.name == LISTS_DIR:
             to_upload = path.iterdir()
         else:
-            to_upload = itertools.chain(path.glob("*.yml"), path.glob("*.json"))
+            # A threat hunt use case's _threathuntusecase.yml side file is unified into its item, never uploaded alone
+            to_upload = (
+                p
+                for p in itertools.chain(path.glob("*.yml"), path.glob("*.json"))
+                if not is_agentix_threat_hunt_use_case_side_file(p)
+            )
 
         return all(self._upload_single(item) for item in to_upload)
 

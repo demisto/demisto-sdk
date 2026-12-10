@@ -1,0 +1,4 @@
+changes:
+- description: Added support for the "data_pipeline_gb" supported module and connector license.
+  type: feature
+pr_number: '5583'

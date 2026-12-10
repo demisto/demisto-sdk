@@ -222,7 +222,7 @@ def test_sign_pack_rejects_invalid_pack_dir_name(
     tmp_path, monkeypatch, caplog, pack_dir_name
 ):
     """
-    Regression test for CRTX-295906 (command injection via pack directory name).
+    Regression test for CRTX-295906.
 
     When:
         - Signing a pack whose directory name contains disallowed characters.
@@ -289,7 +289,7 @@ def test_sign_pack_allows_valid_pack_dir_name(tmp_path, monkeypatch, pack_dir_na
 @pytest.mark.skipif(os.name == "nt", reason="Uses a POSIX shell script as the signer")
 def test_sign_pack_does_not_execute_shell_metacharacters(tmp_path, monkeypatch):
     """
-    Regression test for CRTX-295906 (command injection via pack directory name).
+    Regression test for CRTX-295906.
 
     When:
         - Signing a pack whose directory name contains shell metacharacters,

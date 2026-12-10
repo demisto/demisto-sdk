@@ -1,0 +1,4 @@
+changes:
+- description: Fixed an issue where shell metacharacters in a pack directory name were interpreted by the shell when signing packs. The signing tool is now run without a shell, and packs with invalid directory names are skipped.
+  type: fix
+pr_number: '5584'

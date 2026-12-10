@@ -157,7 +157,7 @@ def test_sign_pack_error_from_subprocess(
     signer_path = Path("./signer")
 
     fake_process.register_subprocess(
-        f"{signer_path} {pack.path} keyfile base64", stderr=["error"]
+        [str(signer_path), str(pack.path), "keyfile", "base64"], stderr=["error"]
     )
 
     content_object_pack.sign_pack(content_object_pack.path, signer_path)
@@ -188,12 +188,102 @@ def test_sign_pack_success(repo, mocker, fake_process, monkeypatch, caplog):
     signer_path = Path("./signer")
 
     fake_process.register_subprocess(
-        f"{signer_path} {pack.path} keyfile base64", stdout=["success"]
+        [str(signer_path), str(pack.path), "keyfile", "base64"], stdout=["success"]
     )
 
     content_object_pack.sign_pack(content_object_pack.path, signer_path)
 
     assert f"Signed {content_object_pack.path.name} pack successfully" in caplog.text
+
+
+def _create_recording_signer(tmp_path: Path) -> Tuple[Path, Path]:
+    """Creates a harmless signer script that records the arguments it was called with."""
+    args_file = tmp_path / "signer_args.txt"
+    signer = tmp_path / "synthetic-signer"
+    signer.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{args_file}"\nexit 0\n')
+    signer.chmod(0o700)
+    return signer, args_file
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Uses a POSIX shell script as the signer")
+@pytest.mark.parametrize(
+    "pack_dir_name",
+    [
+        "CraftedPack;cp keyfile captured-key;#",
+        "Pack$(cp keyfile captured-key)",
+        "Pack`cp keyfile captured-key`",
+        "Pack|cp keyfile captured-key",
+        "Pack With Spaces",
+        "-Pack",
+        ".Pack",
+    ],
+)
+def test_sign_pack_rejects_invalid_pack_dir_name(
+    tmp_path, monkeypatch, caplog, pack_dir_name
+):
+    """
+    Regression test for CRTX-295906 (command injection via pack directory name).
+
+    When:
+        - Signing a pack whose directory name contains disallowed characters.
+
+    Given:
+        - A pack directory with shell metacharacters, spaces, or a leading '-' or '.'.
+        - A harmless local signer script that records its arguments.
+
+    Then:
+        - Verify the signer was not invoked and no injected command was executed.
+        - Verify an error is written to the logger.
+    """
+    from demisto_sdk.commands.common.content.objects.pack_objects.pack import Pack
+
+    caplog.set_level("ERROR")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "keyfile").write_text("synthetic-key")
+    pack_dir = tmp_path / pack_dir_name
+    pack_dir.mkdir()
+    signer, args_file = _create_recording_signer(tmp_path)
+
+    Pack(pack_dir).sign_pack(pack_dir, signer)
+
+    assert not args_file.exists()
+    assert not (tmp_path / "captured-key").exists()
+    assert "contains characters that are not allowed" in caplog.text
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Uses a POSIX shell script as the signer")
+@pytest.mark.parametrize(
+    "pack_dir_name",
+    [
+        "Pack1",
+        "AWS-ACM",
+        "Blockade.io",
+        "3CXDesktopApp_Supply_Chain_Attack",
+        "CVE_2022_3786_and_CVE_2022_3602_-_OpenSSL_X.509_Buffer_Overflows",
+    ],
+)
+def test_sign_pack_allows_valid_pack_dir_name(tmp_path, monkeypatch, pack_dir_name):
+    """
+    When:
+        - Signing a pack with a valid directory name.
+
+    Given:
+        - Pack directory names in the formats used by existing content packs.
+        - A harmless local signer script that records its arguments.
+
+    Then:
+        - Verify the signer is invoked with the pack path as a single argument.
+    """
+    from demisto_sdk.commands.common.content.objects.pack_objects.pack import Pack
+
+    monkeypatch.chdir(tmp_path)
+    pack_dir = tmp_path / pack_dir_name
+    pack_dir.mkdir()
+    signer, args_file = _create_recording_signer(tmp_path)
+
+    Pack(pack_dir).sign_pack(pack_dir, signer)
+
+    assert args_file.read_text().splitlines() == [str(pack_dir), "keyfile", "base64"]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Uses a POSIX shell script as the signer")
@@ -202,7 +292,8 @@ def test_sign_pack_does_not_execute_shell_metacharacters(tmp_path, monkeypatch):
     Regression test for CRTX-295906 (command injection via pack directory name).
 
     When:
-        - Signing a pack whose directory name contains shell metacharacters.
+        - Signing a pack whose directory name contains shell metacharacters,
+          with the pack directory name validation disabled.
 
     Given:
         - A pack directory named `CraftedPack;cp keyfile captured-key;#`.
@@ -212,20 +303,17 @@ def test_sign_pack_does_not_execute_shell_metacharacters(tmp_path, monkeypatch):
         - Verify the injected `cp` command was not executed.
         - Verify the signer received the crafted path as a single argument.
     """
-    from demisto_sdk.commands.common.content.objects.pack_objects.pack import Pack
+    import demisto_sdk.commands.common.content.objects.pack_objects.pack as pack_module
 
+    monkeypatch.setattr(pack_module, "SIGNABLE_PACK_DIR_NAME_PATTERN", r".*")
     monkeypatch.chdir(tmp_path)
     (tmp_path / "keyfile").write_text("synthetic-key")
 
     pack_dir = tmp_path / "CraftedPack;cp keyfile captured-key;#"
     pack_dir.mkdir()
+    signer, args_file = _create_recording_signer(tmp_path)
 
-    args_file = tmp_path / "signer_args.txt"
-    signer = tmp_path / "synthetic-signer"
-    signer.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{args_file}"\nexit 0\n')
-    signer.chmod(0o700)
-
-    Pack(pack_dir).sign_pack(pack_dir, signer)
+    pack_module.Pack(pack_dir).sign_pack(pack_dir, signer)
 
     assert not (tmp_path / "captured-key").exists()
     assert args_file.read_text().splitlines() == [str(pack_dir), "keyfile", "base64"]

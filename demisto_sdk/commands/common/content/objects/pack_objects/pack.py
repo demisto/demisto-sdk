@@ -88,6 +88,9 @@ from demisto_sdk.commands.common.content.objects_factory import path_to_pack_obj
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import is_object_in_id_set
 
+# Allowed characters for a pack directory name that is passed to the signing tool.
+SIGNABLE_PACK_DIR_NAME_PATTERN = r"[A-Za-z0-9][A-Za-z0-9_.\-]*"
+
 
 class Pack:
     def __init__(self, path: Union[str, Path]):
@@ -463,11 +466,28 @@ class Pack:
             sign_directory (Path): Path to the signDirectory executable file.
 
         """
+        pack_dir_name = Path(str(dumped_pack_dir)).name
+        if not regex.fullmatch(SIGNABLE_PACK_DIR_NAME_PATTERN, pack_dir_name):
+            logger.error(
+                f"Skipped signing pack {self.path.name}: the pack directory name {pack_dir_name!r} "
+                "contains characters that are not allowed. Allowed characters are letters, digits, "
+                "'_', '-' and '.', and the name must start with a letter or a digit."
+            )
+            return
+
         try:
-            full_command = f"{sign_directory} {dumped_pack_dir} keyfile base64"
+            full_command = [
+                str(sign_directory),
+                str(dumped_pack_dir),
+                "keyfile",
+                "base64",
+            ]
 
             signing_process = subprocess.Popen(
-                full_command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True
+                full_command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                shell=False,
             )
             output, err = signing_process.communicate()
             signing_process.wait()

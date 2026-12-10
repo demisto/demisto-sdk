@@ -144,7 +144,7 @@ AGENTIX_SKILLS_DIR = "AgentixSkills"
 # Singular folder name (no trailing 's'), like Knowledge.
 AGENTIX_THREAT_HUNT_USE_CASE_DIR = "AgentixThreatHuntUseCase"
 # Side file next to <Name>.yml holding the threat hunt use case body; not an item itself.
-AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX = "_threathuntusecase.yml"
+AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX = "_agentixusecase.yml"
 KNOWLEDGE_DIR = "Knowledge"
 
 # NAMES OF ENTITIES

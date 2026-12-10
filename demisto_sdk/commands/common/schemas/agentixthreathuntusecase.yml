@@ -16,6 +16,9 @@ mapping:
   description:
     type: str
     required: true
+  sub_type:
+    type: str
+    required: false
   tags:
     type: seq
     sequence:

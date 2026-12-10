@@ -12,7 +12,7 @@ from demisto_sdk.commands.prepare_content.agentix_yaml_unifier import (
 
 
 def _main_file(tmp_path: Path, side_file_text: str = "") -> Path:
-    """Creates <tmp>/Rmm/Rmm.yml and, when text is given, <tmp>/Rmm/Rmm_threathuntusecase.yml."""
+    """Creates <tmp>/Rmm/Rmm.yml and, when text is given, <tmp>/Rmm/Rmm_agentixusecase.yml."""
     package_path = tmp_path / "Rmm"
     package_path.mkdir()
     if side_file_text:
@@ -32,7 +32,7 @@ def test_target_field_is_content():
 
 def test_unify_threat_hunt_use_case_inlines_parsed_side_file(tmp_path: Path):
     """
-    Given: an item folder with a ``<Name>_threathuntusecase.yml`` side file (block scalar, list, nested map).
+    Given: an item folder with a ``<Name>_agentixusecase.yml`` side file (block scalar, list, nested map).
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: ``content`` holds the parsed YAML (not the raw text), and the input dict is not mutated.
     """
@@ -59,6 +59,25 @@ def test_unify_threat_hunt_use_case_inlines_parsed_side_file(tmp_path: Path):
     assert "content" not in data
 
 
+def test_unify_threat_hunt_use_case_keeps_sub_type(tmp_path: Path):
+    """
+    Given: an item dict with ``sub_type: threathunt`` and a ``<Name>_agentixusecase.yml`` side file.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: ``sub_type`` is passed through unchanged next to the inlined ``content``.
+    """
+    main_file = _main_file(tmp_path, "name: rmm\n")
+    data = {
+        "commonfields": {"id": "rmm", "version": -1},
+        "name": "RMM",
+        "sub_type": "threathunt",
+    }
+
+    unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
+
+    assert unified["sub_type"] == "threathunt"
+    assert unified["content"] == {"name": "rmm"}
+
+
 @pytest.mark.parametrize(
     "side_file_text",
     [
@@ -71,7 +90,7 @@ def test_unify_threat_hunt_use_case_leaves_content_unset(
     tmp_path: Path, side_file_text: str
 ):
     """
-    Given: a missing or empty ``<Name>_threathuntusecase.yml``.
+    Given: a missing or empty ``<Name>_agentixusecase.yml``.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: the data is returned unchanged, without ``content`` (warn and continue).
     """
@@ -95,7 +114,7 @@ def test_unify_threat_hunt_use_case_broken_side_file_raises(
     tmp_path: Path, side_file_text: str, reason: str
 ):
     """
-    Given: a ``<Name>_threathuntusecase.yml`` that fails to parse, has duplicate keys, or whose
+    Given: a ``<Name>_agentixusecase.yml`` that fails to parse, has duplicate keys, or whose
            top-level value is not a mapping.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: a ValueError naming the side file path and the reason is raised.

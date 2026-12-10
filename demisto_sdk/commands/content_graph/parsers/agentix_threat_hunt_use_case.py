@@ -1,5 +1,6 @@
 from functools import cached_property
 from pathlib import Path
+from typing import Optional
 
 from demisto_sdk.commands.common.constants import (
     DEFAULT_AGENTIX_THREAT_HUNT_USE_CASE_FROM_VERSION,
@@ -28,7 +29,7 @@ class AgentixThreatHuntUseCaseParser(
 
     Lives at ``Packs/<Pack>/AgentixThreatHuntUseCase/<Name>/`` with ``<Name>.yml`` (the
     item: ``commonfields``, ``name``, ``description``, ...) and the side file
-    ``<Name>_threathuntusecase.yml`` (the use case body, copied verbatim). Only
+    ``<Name>_agentixusecase.yml`` (the use case body, copied verbatim). Only
     ``<Name>.yml`` is parsed as the item.
     """
 
@@ -50,8 +51,13 @@ class AgentixThreatHuntUseCaseParser(
 
     @cached_property
     def field_mapping(self):
-        super().field_mapping.update({"display": "name"})
+        super().field_mapping.update({"display": "name", "sub_type": "sub_type"})
         return super().field_mapping
+
+    @property
+    def sub_type(self) -> Optional[str]:
+        """The optional use case sub type (e.g. ``threathunt``); None when absent."""
+        return get_value(self.yml_data, self.field_mapping.get("sub_type", ""))
 
     @property
     def fromversion(self) -> str:

@@ -1,5 +1,6 @@
 from functools import cached_property
 from pathlib import Path
+from typing import Optional
 
 from demisto_sdk.commands.common.constants import (
     AGENTIX_THREAT_HUNT_USE_CASE_DIR,
@@ -22,8 +23,11 @@ class AgentixThreatHuntUseCase(
     """Represents an AgentixThreatHuntUseCase content item.
 
     Lives under ``Packs/<Pack>/AgentixThreatHuntUseCase/<Name>/`` as ``<Name>.yml``
-    (the item) plus the ``<Name>_threathuntusecase.yml`` side file (the use case body).
+    (the item) plus the ``<Name>_agentixusecase.yml`` side file (the use case body).
+    ``sub_type`` (e.g. ``threathunt``) is optional and is kept as is in the uploaded item.
     """
+
+    sub_type: Optional[str] = None
 
     @staticmethod
     def match(_dict: dict, path: Path) -> bool:
@@ -38,7 +42,7 @@ class AgentixThreatHuntUseCase(
 
     @cached_property
     def threat_hunt_use_case_content_file(self) -> ThreatHuntUseCaseContentRelatedFile:
-        """Accessor for the related ``<Name>_threathuntusecase.yml`` side file."""
+        """Accessor for the related ``<Name>_agentixusecase.yml`` side file."""
         return ThreatHuntUseCaseContentRelatedFile(self.path, git_sha=self.git_sha)
 
     def prepare_for_upload(
@@ -46,6 +50,6 @@ class AgentixThreatHuntUseCase(
         current_marketplace: MarketplaceVersions = MarketplaceVersions.PLATFORM,
         **kwargs,
     ) -> dict:
-        """Inline the parsed ``<Name>_threathuntusecase.yml`` into ``content``, as AgentixSkill does with ``_skill.md``."""
+        """Inline the parsed ``<Name>_agentixusecase.yml`` into ``content``, as AgentixSkill does with ``_skill.md``."""
         data = super().prepare_for_upload(current_marketplace)
         return AgentixYamlUnifier.unify_threat_hunt_use_case(self.path, data)

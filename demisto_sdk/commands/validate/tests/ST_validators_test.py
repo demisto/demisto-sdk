@@ -1555,7 +1555,7 @@ class TestStandardizedIdAndNameFields:
 def test_SchemaValidator_agentix_threat_hunt_use_case_valid():
     """
     Given:
-        - a valid AgentixThreatHuntUseCase item with its _threathuntusecase.yml side file,
+        - a valid AgentixThreatHuntUseCase item with its _agentixusecase.yml side file,
           plus an unknown top-level field (ignored by the strict model)
     When:
         - execute the SchemaValidator (ST110 validation) on the item

@@ -1054,7 +1054,7 @@ def create_agentix_threat_hunt_use_case_object(
 ) -> AgentixThreatHuntUseCase:
     """Create an AgentixThreatHuntUseCase object from the graph test data, with altered fields.
 
-    ``use_case`` replaces the ``_agentixusecase.yml`` side file content; ``keys_to_remove``
+    ``use_case`` replaces the ``_threathuntusecase.yml`` side file content; ``keys_to_remove``
     drops top-level keys from the item YAML.
     """
     yml = load_yaml("agentix_threat_hunt_use_case.yml")
@@ -1070,7 +1070,7 @@ def create_agentix_threat_hunt_use_case_object(
         use_case=(
             use_case
             if use_case is not None
-            else load_yaml("agentix_threat_hunt_use_case_agentixusecase.yml")
+            else load_yaml("agentix_threat_hunt_use_case_companion.yml")
         ),
     )
     parser = AgentixThreatHuntUseCaseParser(

@@ -162,6 +162,9 @@ class ContentType(StrEnum):
             return "classifier-mapper"
         elif self == ContentType.KNOWLEDGE:
             return "agentixknowledgecollection"
+        elif self == ContentType.AGENTIX_THREAT_HUNT_USE_CASE:
+            # Unified file prefix: agentixusecase-<Name>.yml
+            return "agentixusecase"
         return self.lower()
 
     # def __hash__(self) -> int:

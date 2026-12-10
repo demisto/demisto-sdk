@@ -12,7 +12,7 @@ class StrictAgentixThreatHuntUseCase(AgentixBase):
 
     Uses the ``AgentixBase`` schema (``commonfields``, ``name``, ``description``
     and the common Agentix fields) plus the optional ``sub_type`` (e.g.
-    ``threathunt``). The use case body lives in the ``<Name>_agentixusecase.yml``
+    ``threathunt``). The use case body lives in the ``<Name>_threathuntusecase.yml``
     side file and is not part of this model.
     """
 

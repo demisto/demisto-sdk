@@ -15,7 +15,7 @@ class AgentixThreatHuntUseCase(YAML):
     """A TestSuite representation of an AgentixThreatHuntUseCase content item.
 
     Each use case lives in its own folder under ``AgentixThreatHuntUseCase/`` with
-    ``<Name>.yml`` (the item) and ``<Name>_agentixusecase.yml`` (the use case body).
+    ``<Name>.yml`` (the item) and ``<Name>_threathuntusecase.yml`` (the use case body).
     The side file is written only when use case content is given.
     """
 
@@ -38,12 +38,12 @@ class AgentixThreatHuntUseCase(YAML):
         )
 
     def write_use_case(self, use_case: dict) -> None:
-        """Write the ``<Name>_agentixusecase.yml`` side file."""
+        """Write the ``<Name>_threathuntusecase.yml`` side file."""
         with open(self.use_case_path, "w") as f:
             yaml.dump(use_case, f)
 
     def read_use_case(self) -> dict:
-        """Read the ``<Name>_agentixusecase.yml`` side file."""
+        """Read the ``<Name>_threathuntusecase.yml`` side file."""
         return yaml.load(self.use_case_path.open())
 
     def build(
@@ -62,10 +62,12 @@ class AgentixThreatHuntUseCase(YAML):
         name: str = "Sample Threat Hunt Use Case",
         use_case_id: str = "sample-threat-hunt-use-case",
     ):
-        """Write the default item YAML and ``_agentixusecase.yml`` from ``assets/default_agentix_threat_hunt_use_case/``."""
+        """Write the default item YAML and ``_threathuntusecase.yml`` from ``assets/default_agentix_threat_hunt_use_case/``."""
         with open(DEFAULT_ASSETS_DIR / "threat_hunt_use_case.yml") as fh:
             yml = yaml.load(fh)
-        with open(DEFAULT_ASSETS_DIR / "threat_hunt_use_case_agentixusecase.yml") as fh:
+        with open(
+            DEFAULT_ASSETS_DIR / "threat_hunt_use_case_threathuntusecase.yml"
+        ) as fh:
             use_case = yaml.load(fh)
         yml["commonfields"]["id"] = use_case_id
         yml["name"] = name

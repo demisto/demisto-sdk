@@ -20,7 +20,11 @@ from demisto_sdk.commands.common.constants import (
     TYPE_PWSH,
     TYPE_PYTHON,
 )
-from demisto_sdk.commands.common.content_constant_paths import CONTENT_PATH, PYTHONPATH
+from demisto_sdk.commands.common.content_constant_paths import (
+    API_MODULES_SCRIPTS_DIR,
+    CONTENT_PATH,
+    PYTHONPATH,
+)
 from demisto_sdk.commands.common.cpu_count import cpu_count
 from demisto_sdk.commands.common.docker_helper import (
     EXTENDED_REPOSITORY_SEGMENT,
@@ -42,6 +46,9 @@ from demisto_sdk.commands.content_graph.objects.integration_script import (
     IntegrationScript,
 )
 from demisto_sdk.commands.pre_commit.hooks.hook import GeneratedHooks, Hook
+from demisto_sdk.commands.prepare_content.integration_script_unifier import (
+    IntegrationScriptUnifier,
+)
 
 
 class DockerImageFlagOption(Enum):
@@ -256,6 +263,34 @@ def compose_docker_environment_variables(env: dict, mypy_path: bool = False) -> 
     return " ".join(f' --env "{key}={value}"' for key, value in env_vars.items())
 
 
+def get_missing_api_modules(code: str, _visited: Optional[Set[str]] = None) -> Set[str]:
+    """
+    Returns the names of the API modules imported by the given code (directly or through
+    other API modules) that do not exist locally under the ApiModules pack.
+    This happens, for example, when an API module lives in a private repository.
+
+    Args:
+        code: The integration/script code.
+
+    Returns:
+        Set[str]: The names of the missing API modules.
+    """
+    visited = _visited if _visited is not None else set()
+    missing: Set[str] = set()
+    for module_name in IntegrationScriptUnifier.check_api_module_imports(code).values():
+        if module_name in visited:
+            continue
+        visited.add(module_name)
+        module_path = API_MODULES_SCRIPTS_DIR / module_name / f"{module_name}.py"
+        if not module_path.exists():
+            missing.add(module_name)
+            continue
+        missing |= get_missing_api_modules(
+            module_path.read_text(encoding="utf-8"), visited
+        )
+    return missing
+
+
 def _split_by_objects(
     files_with_objects: List[Tuple[Path, IntegrationScript]],
     config_arg: Optional[Tuple[str, str]],
@@ -305,6 +340,35 @@ class DockerHook(Hook):
             hook.pop("copy_files", None)
             hook.pop("run_isolated", None)
             hook.pop("pass_docker_extra_args", None)
+            hook.pop("skip_missing_api_modules", None)
+
+    def _exclude_objects_with_missing_api_modules(
+        self, files_with_objects: Set[Tuple[Path, Optional[IntegrationScript]]]
+    ) -> Set[Tuple[Path, Optional[IntegrationScript]]]:
+        """
+        Excludes the files of integrations/scripts that import API modules which do not exist locally.
+
+        Args:
+            files_with_objects: The files to run on the hook, with their integration/script objects.
+
+        Returns:
+            The files whose objects have all their API modules available.
+        """
+        objects_to_exclude = set()
+        for obj in {obj for _, obj in files_with_objects if obj}:
+            if obj.is_powershell or obj.is_javascript:
+                continue
+            if missing_modules := get_missing_api_modules(obj.code_file.file_content):
+                logger.warning(
+                    f"Skipping {obj.object_id} in hook {self._get_property('id')}, "
+                    f"since the following API modules were not found: {', '.join(sorted(missing_modules))}"
+                )
+                objects_to_exclude.add(obj)
+        return {
+            (file, obj)
+            for file, obj in files_with_objects
+            if obj not in objects_to_exclude
+        }
 
     def process_image(
         self,
@@ -374,6 +438,17 @@ class DockerHook(Hook):
             for file, obj in self.context.files_to_run_with_objects
             if file in filtered_files
         }
+        if self._get_property("skip_missing_api_modules", False):
+            filtered_files_with_objects = (
+                self._exclude_objects_with_missing_api_modules(
+                    filtered_files_with_objects
+                )
+            )
+            if not filtered_files_with_objects:
+                logger.debug(
+                    "All files were excluded due to missing API modules, skipping docker preparation"
+                )
+                return []
         tag_to_files_objs = docker_tag_to_runfiles(
             filtered_files_with_objects,
             self.context.docker_image or self._get_property("docker_image", "from-yml"),

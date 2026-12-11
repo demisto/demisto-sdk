@@ -174,6 +174,13 @@ Often with commands we run in the docker we have a configuration file that is sp
       arg_name: '--config'
       file_name: 'ruff.toml'
 ```
+
+#### The skip_missing_api_modules key
+An Integration/Script may import an API module that does not exist in the current repository (for example, an API module that is only available in a private repository). Running a docker hook on such an Integration/Script fails with `ModuleNotFoundError`. To skip these Integrations/Scripts instead, set the `skip_missing_api_modules` key. A warning is logged for every skipped Integration/Script. API modules imported by other API modules are checked as well. The key supports modes, for example `skip_missing_api_modules:nightly`.
+```yaml
+  - id: simple-in-docker
+    skip_missing_api_modules: true
+```
 ### Examples:
 
 `demisto-sdk --pre-commit`

@@ -294,6 +294,18 @@ def test_insert_description_to_yml_with_no_detailed_desc(tmp_path):
         ("Cymulate v2", "xsoar", "Cymulate v2"),
         ("Cymulate v2", None, "Cymulate v2"),
         ("Cymulate v2", "community", "Cymulate v2 (Community Contribution)"),
+        ("Cymulate v2", "preview", "Cymulate v2 (Preview)"),
+        ("Cymulate v2 (Preview)", "preview", "Cymulate v2 (Preview)"),
+        (
+            "Cymulate v2 (Developer Contribution)",
+            "preview",
+            "Cymulate v2 (Developer Contribution) (Preview)",
+        ),
+        (
+            "Cymulate v2 (Preview)",
+            "partner",
+            "Cymulate v2 (Preview) (Partner Contribution)",
+        ),
         (None, "community", None),
         ("", "community", ""),
     ),
@@ -323,6 +335,11 @@ def test_get_display_name(display_name, support_level, expected_name):
         ("Cymulate v2", "xsoar", "Cymulate v2"),
         ("Cymulate v2", None, "Cymulate v2"),
         ("Cymulate v2 (Community Contribution)", "community", "Cymulate v2"),
+        ("Cymulate v2 (Preview)", "preview", "Cymulate v2"),
+        ("Cymulate v2 (Preview)", "xsoar", "Cymulate v2"),
+        ("Cymulate v2 (Preview)", "partner", "Cymulate v2"),
+        ("Cymulate v2 (Developer Contribution) (Preview)", "developer", "Cymulate v2"),
+        ("Cymulate v2 (Preview) (Partner Contribution)", "partner", "Cymulate v2"),
         (None, "community", None),
         ("", "community", ""),
     ),
@@ -1494,6 +1511,23 @@ PACK_METADATA_COMMUNITY = json.dumps(
     }
 )
 
+PACK_METADATA_PREVIEW = json.dumps(
+    {
+        "name": "test",
+        "description": "test",
+        "support": "preview",
+        "currentVersion": "1.0.0",
+        "author": "Cortex XSOAR",
+        "url": "",
+        "email": "",
+        "categories": ["Endpoint"],
+        "tags": [],
+        "useCases": [],
+        "keywords": [],
+        "created": "2020-06-15T11:49:45Z",
+    }
+)
+
 PARTNER_UNIFY = {
     "script": {},
     "type": "python",
@@ -1506,6 +1540,7 @@ PARTNER_UNIFY_NO_URL = PARTNER_UNIFY.copy()
 XSOAR_UNIFY = PARTNER_UNIFY.copy()
 COMMUNITY_UNIFY = PARTNER_UNIFY.copy()
 PARTNER_UNIFY_EMAIL_LIST = PARTNER_UNIFY.copy()
+PREVIEW_UNIFY = PARTNER_UNIFY.copy()
 
 INTEGRATION_YAML = {
     "commonfields": {"id": "IntegrationName"},
@@ -1874,6 +1909,104 @@ def test_unify_community_contributed(mocker, repo):
         "No support or maintenance is provided by the author."
         in COMMUNITY_UNIFY["detaileddescription"]
     )
+
+
+def test_unify_preview_pack(mocker, repo):
+    """
+    Given
+        - A pack with preview support.
+    When
+        - Running unify on it.
+    Then
+        - Ensure the display name gets exactly one " (Preview)" suffix.
+        - Ensure the detailed description is unchanged (no contributed-integration block).
+    """
+    pack = repo.create_pack("PackName")
+    integration = pack.create_integration("integration", "bla", INTEGRATION_YAML)
+    pack.pack_metadata.write_json(PACK_METADATA_PREVIEW)
+    for method in (
+        "insert_script_to_yml",
+        "insert_image_to_yml",
+        "insert_description_to_yml",
+    ):
+        mocker.patch.object(
+            IntegrationScriptUnifier, method, return_value=(PREVIEW_UNIFY, "")
+        )
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "get_data",
+        return_value=(PACK_METADATA_PREVIEW, pack.pack_metadata.path),
+    )
+
+    with ChangeCWD(pack.repo_path):
+        result = CliRunner(mix_stderr=False).invoke(
+            app,
+            [
+                UNIFY_CMD,
+                "-i",
+                integration.path,
+                "-o",
+                integration.path,
+                "--console-log-threshold",
+                "DEBUG",
+            ],
+        )
+    assert "Created unified yml:" in result.output
+    assert PREVIEW_UNIFY["display"] == "test (Preview)"
+    assert PREVIEW_UNIFY["detaileddescription"] == "test details"
+
+
+def test_unify_preview_support_level_header(mocker, repo):
+    """
+    Given
+        - An integration with supportlevelheader: preview in an XSOAR supported pack.
+    When
+        - Running unify on it.
+    Then
+        - Ensure the display name gets exactly one " (Preview)" suffix.
+        - Ensure the detailed description is unchanged.
+    """
+    unified = {
+        "script": {},
+        "type": "python",
+        "image": "image",
+        "detaileddescription": "test details",
+        "display": "test",
+        "supportlevelheader": "preview",
+    }
+    pack = repo.create_pack("PackName")
+    integration = pack.create_integration("integration", "bla", INTEGRATION_YAML)
+    pack.pack_metadata.write_json(PACK_METADATA_XSOAR)
+    for method in (
+        "insert_script_to_yml",
+        "insert_image_to_yml",
+        "insert_description_to_yml",
+    ):
+        mocker.patch.object(
+            IntegrationScriptUnifier, method, return_value=(unified, "")
+        )
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "get_data",
+        return_value=(PACK_METADATA_XSOAR, pack.pack_metadata.path),
+    )
+
+    with ChangeCWD(pack.repo_path):
+        result = CliRunner(mix_stderr=False).invoke(
+            app,
+            [
+                UNIFY_CMD,
+                "-i",
+                integration.path,
+                "-o",
+                integration.path,
+                "--console-log-threshold",
+                "DEBUG",
+            ],
+        )
+    assert "Created unified yml:" in result.output
+    assert unified["display"] == "test (Preview)"
+    assert unified["detaileddescription"] == "test details"
 
 
 def test_add_contributors_support(tmp_path):

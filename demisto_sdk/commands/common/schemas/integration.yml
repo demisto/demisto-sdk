@@ -75,7 +75,7 @@ mapping:
     type: bool
   supportlevelheader:
     type: str
-    enum: ['xsoar', 'partner', 'community']
+    enum: ['xsoar', 'partner', 'community', 'preview']
   configuration:
     type: seq
     required: true

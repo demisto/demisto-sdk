@@ -546,6 +546,35 @@ class TestStructureValidator:
         structure = StructureValidator(str(tmp_path / "integration-editid.yml"))
         assert structure.is_valid_scheme()
 
+    @pytest.mark.parametrize(
+        "support_level_header, expected", [("preview", True), ("not-a-level", False)]
+    )
+    def test_integration_support_level_header_scheme(
+        self, mocker, tmp_path, support_level_header, expected
+    ):
+        """
+        Given:
+            - An integration with a supportlevelheader value.
+        When:
+            - Running the legacy scheme validation (used by format).
+        Then:
+            - Ensure "preview" is accepted and unknown values are rejected.
+        """
+        mocker.patch.object(
+            StructureValidator, "get_file_type", return_value=FileType.INTEGRATION
+        )
+        mocker.patch.object(
+            StructureValidator,
+            "scheme_of_file_by_path",
+            return_value=FileType.INTEGRATION,
+        )
+        yml = get_file(VALID_INTEGRATION_TEST_PATH)
+        yml["supportlevelheader"] = support_level_header
+        write_dict(tmp_path / "integration.yml", yml)
+
+        structure = StructureValidator(str(tmp_path / "integration.yml"))
+        assert structure.is_valid_scheme() is expected
+
     def test_playbook_with_ai_task(self, mocker, tmp_path):
         """
         Given:

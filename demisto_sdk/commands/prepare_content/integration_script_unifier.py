@@ -810,6 +810,9 @@ class IntegrationScriptUnifier(Unifier):
     def remove_support_from_display_name(
         display_name: str, contributor_type: Optional[str]
     ):
+        # supportlevelheader can add the preview suffix in any pack, so strip it regardless of pack support
+        if display_name and display_name.endswith(PREVIEW_DISPLAY_NAME):
+            display_name = display_name[: -len(PREVIEW_DISPLAY_NAME)]
         if display_name and contributor_type and contributor_type != "xsoar":
             suffix = IntegrationScriptUnifier.get_display_name_suffix(contributor_type)
             if display_name.endswith(suffix):

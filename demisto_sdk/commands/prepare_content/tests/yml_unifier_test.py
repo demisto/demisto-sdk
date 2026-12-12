@@ -339,6 +339,7 @@ def test_get_display_name(display_name, support_level, expected_name):
         ("Cymulate v2 (Preview)", "xsoar", "Cymulate v2"),
         ("Cymulate v2 (Preview)", "partner", "Cymulate v2"),
         ("Cymulate v2 (Developer Contribution) (Preview)", "developer", "Cymulate v2"),
+        ("Cymulate v2 (Preview) (Partner Contribution)", "partner", "Cymulate v2"),
         (None, "community", None),
         ("", "community", ""),
     ),

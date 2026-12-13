@@ -17,6 +17,7 @@ CHECKERS_BY_SUPPORT_LEVEL: Dict[str, List[Type[Checker]]] = {
     "base": [BaseChecker],
     "community": [BaseChecker],
     "developer": [BaseChecker],
+    "preview": [BaseChecker],
     "partner": [BaseChecker, PartnerChecker],
     "certified partner": [BaseChecker, PartnerChecker, CertifiedPartnerChecker],
     "xsoar": [BaseChecker, PartnerChecker, CertifiedPartnerChecker, XsoarChecker],

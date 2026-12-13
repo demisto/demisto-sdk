@@ -135,6 +135,7 @@ class RequiredLicenseEnum(str, Enum):
     CLOUD_RUNTIME_SECURITY = "cloud_runtime_security"
     COLD_RTN = "cold_rtn"
     COMPUTE_UNIT = "compute_unit"
+    DATA_PIPELINE_GB = "data_pipeline_gb"
     EDR = "edr"
     ENDPOINT_DLP = "endpoint_dlp"
     EPP = "epp"

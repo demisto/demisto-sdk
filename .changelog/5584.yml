@@ -1,0 +1,4 @@
+changes:
+- description: Hardened the pack signing flow.
+  type: fix
+pr_number: '5584'

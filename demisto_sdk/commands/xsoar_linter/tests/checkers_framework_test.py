@@ -532,6 +532,24 @@ def test_unknown_support_level_fails_without_findings():
     assert result.findings == []
 
 
+@pytest.mark.parametrize("support_level", ["community", "developer", "preview"])
+def test_contributor_support_levels_run_base_rules_only(support_level):
+    """
+    Given:
+        - A script with a print (base rule E9002) and an untyped argument (xsoar rule W9014).
+    When:
+        - Linting it at the community, developer or preview support level.
+    Then:
+        - Ensure only the base rules run, like the former community_level_checker setup.
+    """
+    source = "def main(value):\n    print(value)\n"
+    result = lint_source(
+        source, "sample", LintSettings(support=support_level, is_script=True)
+    )
+    assert [(f.line, f.code) for f in result.findings] == [(2, "E9002")]
+    assert result.fails
+
+
 def test_format_finding_matches_hook_pattern(tmp_path):
     """
     Given:

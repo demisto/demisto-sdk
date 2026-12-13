@@ -181,7 +181,7 @@ from demisto_sdk.commands.validate.validators.CO_validators.CO195_is_classifier_
 )
 
 VALID_CONNECTION_DESCRIPTION = (
-    "Enter the credentials to securely authorize the connection"
+    "Enter the secrets to securely authorize the connection"
 )
 
 

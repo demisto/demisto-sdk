@@ -1,4 +1,6 @@
-from pydantic import Extra
+from typing import Optional
+
+from pydantic import Extra, Field
 
 from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import (
     AgentixBase,
@@ -31,3 +33,4 @@ class AgentixAgent(AgentixBase):
     sharedwithroles: list[str] = []
     knowledgeids: list[str] = []
     mcps: list[Mcp] = []
+    is_silent: Optional[bool] = Field(default=False, alias="issilent")

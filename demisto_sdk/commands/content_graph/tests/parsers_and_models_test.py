@@ -3822,3 +3822,58 @@ class TestAgentixBaseParser:
         # then
         assert parser.is_long_running is False
         assert parser.long_running_timeout_seconds is None
+
+    @pytest.mark.parametrize(
+        "issilent, expected_is_silent",
+        [
+            pytest.param(True, True, id="issilent true"),
+            pytest.param(False, False, id="issilent false"),
+            pytest.param(None, False, id="issilent missing"),
+        ],
+    )
+    def test_agentix_agent_parser_is_silent(
+        self, pack: Pack, issilent: Optional[bool], expected_is_silent: bool
+    ):
+        """
+        Given:
+            - An agentix agent with issilent set to true, false, or not set.
+        When:
+            - Creating the content item's parser and model.
+        Then:
+            - Verify is_silent is read from the issilent key on the parser and the
+              model, and defaults to False when the key is missing.
+            - Verify the issilent key is kept in the data prepared for upload.
+        """
+        from demisto_sdk.commands.content_graph.objects.agentix_agent import (
+            AgentixAgent,
+        )
+        from demisto_sdk.commands.content_graph.parsers.agentix_agent import (
+            AgentixAgentParser,
+        )
+
+        # given
+        agentix_agent_data = load_yaml("agentix_agent.yml")
+        agentix_agent_data["visibility"] = "public"
+        if issilent is not None:
+            agentix_agent_data["issilent"] = issilent
+        agentix_agent = pack.create_agentix_agent(
+            "TestAgentixAgentIsSilent", agentix_agent_data
+        )
+        agentix_agent_path = Path(agentix_agent.path)
+
+        # when
+        parser = AgentixAgentParser(
+            agentix_agent_path, list(MarketplaceVersions), pack_supported_modules=[]
+        )
+        model = AgentixAgent.from_orm(parser)
+        pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
+        model.pack = pack_model
+
+        # then
+        assert parser.is_silent is expected_is_silent
+        assert model.is_silent is expected_is_silent
+        prepared = model.prepare_for_upload(MarketplaceVersions.PLATFORM)
+        if issilent is None:
+            assert "issilent" not in prepared
+        else:
+            assert prepared["issilent"] is issilent

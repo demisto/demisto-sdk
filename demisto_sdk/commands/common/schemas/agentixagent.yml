@@ -48,6 +48,8 @@ mapping:
     - type: str
   autoenablenewactions:
     type: bool
+  issilent:
+    type: bool
   roles:
     type: seq
     sequence:

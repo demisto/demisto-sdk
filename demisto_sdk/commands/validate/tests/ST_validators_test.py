@@ -1330,6 +1330,68 @@ def test_SchemaValidator_agentix_action_with_unknown_field__valid(pack: Pack):
     assert len(results) == 0
 
 
+@pytest.mark.parametrize("issilent", [True, False])
+def test_SchemaValidator_agentix_agent_with_issilent__valid(pack: Pack, issilent):
+    """
+    Given:
+        - An agentix agent with the boolean issilent field set.
+    When:
+        - Running the SchemaValidator (ST110 validation) and parsing the strict object.
+    Then:
+        - The validation should pass, and the strict object should expose is_silent.
+    """
+    from demisto_sdk.commands.content_graph.parsers.agentix_agent import (
+        AgentixAgentParser,
+    )
+    from demisto_sdk.commands.content_graph.strict_objects.agentix_agent import (
+        AgentixAgent,
+    )
+
+    # given
+    agentix_agent_data = load_yaml("agentix_agent.yml")
+    agentix_agent_data["visibility"] = "public"
+    agentix_agent_data["issilent"] = issilent
+    agentix_agent = pack.create_agentix_agent(
+        "TestAgentixAgentIsSilent", agentix_agent_data
+    )
+    parser = AgentixAgentParser(
+        Path(agentix_agent.path), list(MarketplaceVersions), pack_supported_modules=[]
+    )
+
+    # when
+    results = SchemaValidator().obtain_invalid_content_items([parser])
+
+    # then
+    assert len(results) == 0
+    assert AgentixAgent.parse_obj(agentix_agent_data).is_silent is issilent
+
+
+def test_agentix_agent_strict_object_issilent_default_and_invalid():
+    """
+    Given:
+        - Agentix agent data without issilent, and with a non-boolean issilent.
+    When:
+        - Parsing it with the AgentixAgent strict object.
+    Then:
+        - is_silent defaults to False when missing.
+        - A non-boolean issilent value is rejected.
+    """
+    from pydantic import ValidationError
+
+    from demisto_sdk.commands.content_graph.strict_objects.agentix_agent import (
+        AgentixAgent,
+    )
+
+    # given
+    agentix_agent_data = load_yaml("agentix_agent.yml")
+    agentix_agent_data["visibility"] = "public"
+
+    # when / then
+    assert AgentixAgent.parse_obj(agentix_agent_data).is_silent is False
+    with pytest.raises(ValidationError):
+        AgentixAgent.parse_obj({**agentix_agent_data, "issilent": "not-a-bool"})
+
+
 class TestStandardizedIdAndNameFields:
     """
     Test class to validate the existence of standardized 'id' and 'name' fields

@@ -1612,11 +1612,13 @@ XSOAR_SUPPORT = "xsoar"
 PARTNER_SUPPORT = "partner"
 COMMUNITY_SUPPORT = "community"
 DEVELOPER_SUPPORT = "developer"
+PREVIEW_SUPPORT = "preview"
 PACK_SUPPORT_OPTIONS = [
     XSOAR_SUPPORT,
     PARTNER_SUPPORT,
     DEVELOPER_SUPPORT,
     COMMUNITY_SUPPORT,
+    PREVIEW_SUPPORT,
 ]
 
 
@@ -1625,6 +1627,7 @@ class SupportLevelHeader(StrEnum):
     PARTNER = PARTNER_SUPPORT
     DEVELOPER = DEVELOPER_SUPPORT
     COMMUNITY = COMMUNITY_SUPPORT
+    PREVIEW = PREVIEW_SUPPORT
 
 
 CONTRIBUTORS_LIST = [PARTNER_SUPPORT, DEVELOPER_SUPPORT, COMMUNITY_SUPPORT]
@@ -2089,6 +2092,7 @@ class PlatformSupportedModules(StrEnum):
     EMAIL_SECURITY = "email_security"
     XTI = "xti"
     DATA_SECURITY = "data_security"
+    DATA_PIPELINE_GB = "data_pipeline_gb"
 
 
 # The complete set of platform supported modules.

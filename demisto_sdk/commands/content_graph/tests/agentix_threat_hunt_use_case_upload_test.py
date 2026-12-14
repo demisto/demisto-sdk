@@ -45,9 +45,10 @@ FLAT_KEY_ORDER = [
 
 
 def _expected_body() -> dict:
-    """The test data body without the keys the flattening drops (UUID ``id`` and ``name``)."""
+    """The test data body (it has no ``id``) without the ``name`` the flattening drops."""
     body = load_yaml("agentix_threat_hunt_use_case_threathuntusecase.yml")
-    return {k: v for k, v in body.items() if k not in ("id", "name")}
+    assert "id" not in body
+    return {k: v for k, v in body.items() if k != "name"}
 
 
 def _assert_flat(unified: dict) -> None:
@@ -130,10 +131,10 @@ def test_testsuite_default_threat_hunt_use_case_parses(repo: Repo):
 
 def test_prepare_for_upload_flattens_use_case(threat_hunt_use_case_pack: Pack):
     """
-    Given: an AgentixThreatHuntUseCase with a _threathuntusecase.yml side file.
+    Given: an AgentixThreatHuntUseCase with a _threathuntusecase.yml side file without ``id``.
     When: calling prepare_for_upload for the platform marketplace.
-    Then: one flat mapping: root id/version, sub_type, the item fields, then the body keys
-          without the body UUID and name; no ``commonfields`` or ``content``.
+    Then: one flat mapping: root id (from ``commonfields.id``)/version, sub_type, the item
+          fields, then the body keys without the body name; no ``commonfields`` or ``content``.
     """
     data = _only_threat_hunt_use_case(threat_hunt_use_case_pack).prepare_for_upload(
         MarketplaceVersions.PLATFORM
@@ -141,7 +142,24 @@ def test_prepare_for_upload_flattens_use_case(threat_hunt_use_case_pack: Pack):
 
     _assert_flat(data)
     assert data["sub_hypotheses"][0]["id"] == "rmm-process-inventory"
-    assert "457d2e03-2f95-53cb-8c79-3605015fbeb9" not in data.values()
+
+
+def test_prepare_for_upload_body_with_id_raises(threat_hunt_use_case_pack: Pack):
+    """
+    Given: an AgentixThreatHuntUseCase whose _threathuntusecase.yml side file defines ``id``.
+    When: calling prepare_for_upload.
+    Then: a ValueError naming the side file is raised: the body must not define ``id``.
+    """
+    use_case = threat_hunt_use_case_pack.agentix_threat_hunt_use_cases[0]
+    use_case.write_use_case({"id": "some-id", **use_case.read_use_case()})
+
+    with pytest.raises(ValueError) as error:
+        _only_threat_hunt_use_case(threat_hunt_use_case_pack).prepare_for_upload(
+            MarketplaceVersions.PLATFORM
+        )
+
+    assert str(use_case.use_case_path) in str(error.value)
+    assert "must not define 'id'" in str(error.value)
 
 
 def test_prepare_for_upload_without_side_file(repo: Repo, mocker):

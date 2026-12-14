@@ -21,7 +21,6 @@ ITEM = {
 }
 
 BODY_TEXT = (
-    "id: 457d2e03-2f95-53cb-8c79-3605015fbeb9\n"
     "name: rmm\n"
     "origin: blog\n"
     "default_lookback_days: 7\n"
@@ -58,14 +57,19 @@ def test_sub_type_is_threathunt():
     assert AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE == "threathunt"
 
 
-def test_unify_threat_hunt_use_case_flattens_in_key_order(tmp_path: Path):
+def test_unify_threat_hunt_use_case_body_without_id_flattens_in_key_order(
+    tmp_path: Path,
+):
     """
-    Given: an item dict (commonfields, item keys) and a ``<Name>_threathuntusecase.yml`` body with
-           optional keys (source_url, threat_summary, indicators, source_and_coverage).
+    Given: an item dict (commonfields, item keys) and a ``<Name>_threathuntusecase.yml`` body
+           without ``id``, with optional keys (source_url, threat_summary, indicators,
+           source_and_coverage).
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: one flat mapping in the documented key order: head keys, other item keys, then the body
-          keys in body order without the body UUID and name; no ``commonfields`` or ``content``.
+          keys in body order without the body name; ``id`` comes from ``commonfields.id``; no
+          ``commonfields`` or ``content``.
     """
+    assert "\nid:" not in f"\n{BODY_TEXT}"
     main_file = _main_file(tmp_path, BODY_TEXT)
 
     unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, ITEM)
@@ -99,14 +103,42 @@ def test_unify_threat_hunt_use_case_flattens_in_key_order(tmp_path: Path):
     assert unified["version"] == -1
     assert unified["name"] == "rmm"
     assert unified["sub_type"] == "threathunt"
-    assert "457d2e03-2f95-53cb-8c79-3605015fbeb9" not in unified.values()
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(ITEM, id="item with commonfields.id"),
+        pytest.param(
+            {k: v for k, v in ITEM.items() if k != "commonfields"},
+            id="item without any id",
+        ),
+    ],
+)
+def test_unify_threat_hunt_use_case_body_id_raises(tmp_path: Path, data: dict):
+    """
+    Given: a ``<Name>_threathuntusecase.yml`` body that defines ``id``, with an item that sets
+           ``commonfields.id`` or sets no id at all.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: a ValueError naming the body file is raised: the body must not define ``id``, because
+          the use case id comes from ``commonfields.id``.
+    """
+    main_file = _main_file(tmp_path, f"id: some-id\n{BODY_TEXT}")
+    side_file = main_file.parent / f"Rmm{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}"
+
+    with pytest.raises(ValueError) as error:
+        AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
+
+    assert str(side_file) in str(error.value)
+    assert "must not define 'id'" in str(error.value)
+    assert "commonfields.id" in str(error.value)
 
 
 def test_unify_threat_hunt_use_case_keeps_body_values(tmp_path: Path):
     """
     Given: a body with a block scalar (non-ASCII), lists and nested maps.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
-    Then: each body value (minus ``id``/``name``) is equal to the parsed source, and the input
+    Then: each body value (minus ``name``) is equal to the parsed source, and the input
           dict is not mutated.
     """
     main_file = _main_file(tmp_path, BODY_TEXT)
@@ -196,7 +228,7 @@ def test_unify_threat_hunt_use_case_keeps_toversion_and_internal_in_item_order(
 )
 def test_unify_threat_hunt_use_case_key_collision_raises(tmp_path: Path, body_key: str):
     """
-    Given: a body that sets a key the item also sets (other than the dropped ``id``/``name``).
+    Given: a body that sets a key the item also sets (other than the dropped ``name``).
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
     Then: a ValueError naming the key is raised, never a silent overwrite.
     """

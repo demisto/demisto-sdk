@@ -26,8 +26,10 @@ AGENTIX_THREAT_HUNT_USE_CASE_HEAD_KEYS = (
     "sub_type",
     "fromversion",
 )
-# Body keys that are dropped: ``id`` is the body UUID and ``name`` repeats the item id.
-AGENTIX_THREAT_HUNT_USE_CASE_DROPPED_BODY_KEYS = ("id", "name")
+# Body keys that are dropped: ``name`` repeats the item id.
+AGENTIX_THREAT_HUNT_USE_CASE_DROPPED_BODY_KEYS = ("name",)
+# Body keys that are rejected: the use case ``id`` comes from the item ``commonfields.id``.
+AGENTIX_THREAT_HUNT_USE_CASE_RESERVED_BODY_KEYS = ("id",)
 
 
 class AgentixYamlUnifier(AgentixMarkdownUnifier):
@@ -113,9 +115,10 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
            ``sub_type`` (always ``threathunt``), ``fromversion``;
         2. the other item-level keys (e.g. ``toversion``, ``supportedModules``,
            ``marketplaces``, ``internal``), in their item order;
-        3. the body keys, in their body order, without the body ``id`` (UUID) and ``name``.
+        3. the body keys, in their body order, without the body ``name``.
 
-        Raises ValueError when a key is set both at the item level and in the body, when
+        Raises ValueError when the body defines ``id`` (the use case id comes from
+        ``commonfields.id``), when a key is set both at the item level and in the body, when
         ``id``/``version`` are set both in ``commonfields`` and at the item root, or when the
         item ``sub_type`` is not ``threathunt``. A body ``name`` that matches neither the item
         ``id`` nor the item ``name`` only warns (the item value is kept). A missing or empty
@@ -157,6 +160,20 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
         )
         if not body:
             return flat
+
+        if reserved := [
+            key
+            for key in AGENTIX_THREAT_HUNT_USE_CASE_RESERVED_BODY_KEYS
+            if key in body
+        ]:
+            body_file = cls._get_existing_markdown_file(
+                path.parent, file_suffix=AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX
+            )
+            raise ValueError(
+                f"'{body_file or path}': the use case body must not define "
+                f"{', '.join(repr(key) for key in reserved)}; the use case id comes from "
+                "'commonfields.id' in the item YAML"
+            )
 
         body_name = body.get("name")
         if body_name is not None and body_name not in (

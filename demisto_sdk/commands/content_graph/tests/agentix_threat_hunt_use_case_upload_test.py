@@ -22,6 +22,44 @@ from TestSuite.repo import Repo
 from TestSuite.test_tools import ChangeCWD
 
 ITEM_NAME = "RmmAbuseDiscovery"
+# Root key order of the flat unified item built from the graph test data.
+FLAT_KEY_ORDER = [
+    "id",
+    "version",
+    "name",
+    "description",
+    "sub_type",
+    "fromversion",
+    "supportedModules",
+    "marketplaces",
+    "origin",
+    "default_lookback_days",
+    "tags",
+    "objective",
+    "in_scope",
+    "sub_hypotheses_note",
+    "sub_hypotheses",
+    "investigation",
+    "baselining",
+]
+
+
+def _expected_body() -> dict:
+    """The test data body without the keys the flattening drops (UUID ``id`` and ``name``)."""
+    body = load_yaml("agentix_threat_hunt_use_case_threathuntusecase.yml")
+    return {k: v for k, v in body.items() if k not in ("id", "name")}
+
+
+def _assert_flat(unified: dict) -> None:
+    """Assert the unified item is flat, in key order, and carries the body values unchanged."""
+    assert list(unified) == FLAT_KEY_ORDER
+    assert "commonfields" not in unified
+    assert "content" not in unified
+    assert unified["id"] == "rmm-abuse-discovery"
+    assert unified["version"] == -1
+    assert unified["name"] == "RMM Abuse Discovery"
+    assert unified["sub_type"] == "threathunt"
+    assert {k: unified[k] for k in _expected_body()} == _expected_body()
 
 
 @pytest.fixture
@@ -33,7 +71,7 @@ def threat_hunt_use_case_pack(repo: Repo, mocker) -> Pack:
     pack.create_agentix_threat_hunt_use_case(
         name=ITEM_NAME,
         yml=load_yaml("agentix_threat_hunt_use_case.yml"),
-        use_case=load_yaml("agentix_threat_hunt_use_case_companion.yml"),
+        use_case=load_yaml("agentix_threat_hunt_use_case_threathuntusecase.yml"),
     )
     return pack
 
@@ -90,28 +128,27 @@ def test_testsuite_default_threat_hunt_use_case_parses(repo: Repo):
     assert threat_hunt_use_case.read_use_case()["name"] == "sample-threat-hunt-use-case"
 
 
-def test_prepare_for_upload_inlines_use_case(threat_hunt_use_case_pack: Pack):
+def test_prepare_for_upload_flattens_use_case(threat_hunt_use_case_pack: Pack):
     """
     Given: an AgentixThreatHuntUseCase with a _threathuntusecase.yml side file.
     When: calling prepare_for_upload for the platform marketplace.
-    Then: the item fields are kept and the parsed side file is under ``content``.
+    Then: one flat mapping: root id/version, sub_type, the item fields, then the body keys
+          without the body UUID and name; no ``commonfields`` or ``content``.
     """
     data = _only_threat_hunt_use_case(threat_hunt_use_case_pack).prepare_for_upload(
         MarketplaceVersions.PLATFORM
     )
 
-    assert data["commonfields"] == {"id": "rmm-abuse-discovery", "version": -1}
-    assert data["name"] == "RMM Abuse Discovery"
-    assert data["sub_type"] == "threathunt"
-    assert data["content"] == load_yaml("agentix_threat_hunt_use_case_companion.yml")
-    assert data["content"]["sub_hypotheses"][0]["id"] == "rmm-process-inventory"
+    _assert_flat(data)
+    assert data["sub_hypotheses"][0]["id"] == "rmm-process-inventory"
+    assert "457d2e03-2f95-53cb-8c79-3605015fbeb9" not in data.values()
 
 
 def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
     """
     Given: an AgentixThreatHuntUseCase without a _threathuntusecase.yml side file.
     When: calling prepare_for_upload.
-    Then: the item is prepared without ``content`` (no error).
+    Then: the flat item is prepared without body keys, ``content`` or ``commonfields`` (no error).
     """
     mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
     pack = repo.create_pack("NoSideFile")
@@ -124,7 +161,11 @@ def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
     )
 
     assert "content" not in data
+    assert "commonfields" not in data
+    assert data["id"] == "rmm-abuse-discovery"
     assert data["name"] == "RMM Abuse Discovery"
+    assert data["sub_type"] == "threathunt"
+    assert "origin" not in data
 
 
 def test_prepare_upload_manager_single_item(
@@ -133,7 +174,7 @@ def test_prepare_upload_manager_single_item(
     """
     Given: the path of an AgentixThreatHuntUseCase item YAML.
     When: running prepare-content (PrepareUploadManager) on it.
-    Then: one unified file named agentixusecase-<Name>.yml is written, with the use case body under ``content``.
+    Then: one unified file named agentixusecase-<Name>.yml is written, holding the flat item.
     """
     from demisto_sdk.commands.content_graph.objects import content_item
     from demisto_sdk.commands.prepare_content.prepare_upload_manager import (
@@ -154,8 +195,7 @@ def test_prepare_upload_manager_single_item(
 
     assert output == tmp_path / f"agentixusecase-{ITEM_NAME}.yml"
     unified = yaml.load(output.read_text())
-    assert unified["content"]["name"] == "rmm-abuse-discovery"
-    assert unified["sub_type"] == "threathunt"
+    _assert_flat(unified)
 
 
 def test_pack_dump_writes_one_unified_item(
@@ -165,7 +205,8 @@ def test_pack_dump_writes_one_unified_item(
     Given: a pack with one AgentixThreatHuntUseCase (item YAML + _threathuntusecase.yml).
     When: dumping the pack, as prepare-content and the zipped upload do.
     Then: the AgentixThreatHuntUseCase folder holds exactly one unified item file,
-          agentixusecase-<Name>.yml; the side file is not dumped on its own anywhere.
+          agentixusecase-<Name>.yml, holding the flat item; the side file is not dumped on
+          its own anywhere.
     """
     output = tmp_path / "out"
 
@@ -179,8 +220,7 @@ def test_pack_dump_writes_one_unified_item(
     unified = yaml.load(
         (output / AGENTIX_THREAT_HUNT_USE_CASE_DIR / dumped[0]).read_text()
     )
-    assert unified["content"] == load_yaml("agentix_threat_hunt_use_case_companion.yml")
-    assert unified["sub_type"] == "threathunt"
+    _assert_flat(unified)
 
 
 def test_zip_upload_includes_only_unified_item(
@@ -189,15 +229,19 @@ def test_zip_upload_includes_only_unified_item(
     """
     Given: a pack with one AgentixThreatHuntUseCase.
     When: uploading the pack zipped (``upload -z``), with the server call mocked.
-    Then: the uploaded zip has the unified item under AgentixThreatHuntUseCase/ and no _threathuntusecase.yml.
+    Then: the uploaded zip has the flat unified item under AgentixThreatHuntUseCase/ and no
+          _threathuntusecase.yml.
     """
     from demisto_sdk.commands.content_graph.objects import pack as pack_module
 
     uploaded = {}
+    unified_name = f"{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/agentixusecase-{ITEM_NAME}.yml"
 
     def _fake_upload_zip(path: Path, **kwargs) -> bool:
         with zipfile.ZipFile(path) as zip_file:
             uploaded["names"] = zip_file.namelist()
+            if unified_name in uploaded["names"]:
+                uploaded["unified"] = yaml.load(zip_file.read(unified_name).decode())
         return True
 
     mocker.patch.object(pack_module, "upload_zip", side_effect=_fake_upload_zip)
@@ -217,10 +261,9 @@ def test_zip_upload_includes_only_unified_item(
         for n in uploaded["names"]
         if AGENTIX_THREAT_HUNT_USE_CASE_DIR in n and not n.endswith("/")
     ]
-    assert hunt_files == [
-        f"{AGENTIX_THREAT_HUNT_USE_CASE_DIR}/agentixusecase-{ITEM_NAME}.yml"
-    ]
+    assert hunt_files == [unified_name]
     assert not [n for n in uploaded["names"] if n.endswith("_threathuntusecase.yml")]
+    _assert_flat(uploaded["unified"])
 
 
 def test_unified_file_prefix_is_agentixusecase():

@@ -24,7 +24,7 @@ class AgentixThreatHuntUseCase(
 
     Lives under ``Packs/<Pack>/AgentixThreatHuntUseCase/<Name>/`` as ``<Name>.yml``
     (the item) plus the ``<Name>_threathuntusecase.yml`` side file (the use case body).
-    ``sub_type`` (e.g. ``threathunt``) is optional and is kept as is in the uploaded item.
+    ``sub_type`` is optional in the source item; the uploaded item always has ``sub_type: threathunt``.
     """
 
     sub_type: Optional[str] = None
@@ -50,6 +50,11 @@ class AgentixThreatHuntUseCase(
         current_marketplace: MarketplaceVersions = MarketplaceVersions.PLATFORM,
         **kwargs,
     ) -> dict:
-        """Inline the parsed ``<Name>_threathuntusecase.yml`` into ``content``, as AgentixSkill does with ``_skill.md``."""
+        """Flatten the item and the parsed ``<Name>_threathuntusecase.yml`` into one mapping.
+
+        Used by prepare-content, ``Pack.dump`` and the zipped upload. The result has root
+        ``id``/``version`` (no ``commonfields``), ``sub_type: threathunt`` and the body keys
+        at the root (no ``content``); see ``AgentixYamlUnifier.unify_threat_hunt_use_case``.
+        """
         data = super().prepare_for_upload(current_marketplace)
         return AgentixYamlUnifier.unify_threat_hunt_use_case(self.path, data)

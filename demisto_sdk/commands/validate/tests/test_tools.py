@@ -1070,7 +1070,7 @@ def create_agentix_threat_hunt_use_case_object(
         use_case=(
             use_case
             if use_case is not None
-            else load_yaml("agentix_threat_hunt_use_case_companion.yml")
+            else load_yaml("agentix_threat_hunt_use_case_threathuntusecase.yml")
         ),
     )
     parser = AgentixThreatHuntUseCaseParser(

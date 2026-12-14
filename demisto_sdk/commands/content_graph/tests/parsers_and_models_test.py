@@ -3846,7 +3846,7 @@ class TestAgentixThreatHuntUseCase:
         if with_side_file:
             write_dict(
                 item_dir / "RmmAbuseDiscovery_threathuntusecase.yml",
-                load_yaml("agentix_threat_hunt_use_case_companion.yml"),
+                load_yaml("agentix_threat_hunt_use_case_threathuntusecase.yml"),
             )
         return item_path
 
@@ -4155,7 +4155,7 @@ class TestAgentixThreatHuntUseCase:
             "Orphan",
             {
                 "Orphan_threathuntusecase.yml": load_yaml(
-                    "agentix_threat_hunt_use_case_companion.yml"
+                    "agentix_threat_hunt_use_case_threathuntusecase.yml"
                 )
             },
         )
@@ -4189,7 +4189,7 @@ class TestAgentixThreatHuntUseCase:
             {
                 "Bar.yml": load_yaml("agentix_threat_hunt_use_case.yml"),
                 "Bar_threathuntusecase.yml": load_yaml(
-                    "agentix_threat_hunt_use_case_companion.yml"
+                    "agentix_threat_hunt_use_case_threathuntusecase.yml"
                 ),
             },
         )
@@ -4218,7 +4218,7 @@ class TestAgentixThreatHuntUseCase:
             "Rmm",
             {
                 "Rmm_threathuntusecase.yml": load_yaml(
-                    "agentix_threat_hunt_use_case_companion.yml"
+                    "agentix_threat_hunt_use_case_threathuntusecase.yml"
                 ),
                 "Rmm.yaml": load_yaml("agentix_threat_hunt_use_case.yml"),
             },

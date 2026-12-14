@@ -6,8 +6,36 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
 )
 from demisto_sdk.commands.prepare_content.agentix_yaml_unifier import (
-    AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD,
+    AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE,
     AgentixYamlUnifier,
+)
+
+ITEM = {
+    "commonfields": {"id": "rmm", "version": -1},
+    "name": "rmm",
+    "description": "Find RMM tools.",
+    "sub_type": "threathunt",
+    "fromversion": "8.15.0",
+    "supportedModules": ["agentix", "xsiam"],
+    "marketplaces": ["platform"],
+}
+
+BODY_TEXT = (
+    "id: 457d2e03-2f95-53cb-8c79-3605015fbeb9\n"
+    "name: rmm\n"
+    "origin: blog\n"
+    "default_lookback_days: 7\n"
+    "tags:\n  - rmm\n"
+    "source_url: https://example.com/post\n"
+    "objective: |-\n  Line one.\n\n  Line two ↔ three.\n"
+    "threat_summary: |-\n  Summary.\n"
+    "in_scope: |-\n  - **AnyDesk**\n"
+    "indicators:\n  - type: sha256\n    value: abc\n"
+    "sub_hypotheses_note: Run each one.\n"
+    "sub_hypotheses:\n  - id: a\n    title: A\n"
+    "investigation: Ask.\n"
+    "baselining: Compare.\n"
+    "source_and_coverage: Coverage.\n"
 )
 
 
@@ -22,60 +50,194 @@ def _main_file(tmp_path: Path, side_file_text: str = "") -> Path:
     return package_path / "Rmm.yml"
 
 
-def test_target_field_is_content():
+def test_sub_type_is_threathunt():
     """
-    Given: the AgentixThreatHuntUseCase unify target field.
-    Then: it is ``content``.
+    Given: the AgentixThreatHuntUseCase sub type constant.
+    Then: it is ``threathunt``.
     """
-    assert AGENTIX_THREAT_HUNT_USE_CASE_TARGET_FIELD == "content"
+    assert AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE == "threathunt"
 
 
-def test_unify_threat_hunt_use_case_inlines_parsed_side_file(tmp_path: Path):
+def test_unify_threat_hunt_use_case_flattens_in_key_order(tmp_path: Path):
     """
-    Given: an item folder with a ``<Name>_threathuntusecase.yml`` side file (block scalar, list, nested map).
+    Given: an item dict (commonfields, item keys) and a ``<Name>_threathuntusecase.yml`` body with
+           optional keys (source_url, threat_summary, indicators, source_and_coverage).
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
-    Then: ``content`` holds the parsed YAML (not the raw text), and the input dict is not mutated.
+    Then: one flat mapping in the documented key order: head keys, other item keys, then the body
+          keys in body order without the body UUID and name; no ``commonfields`` or ``content``.
     """
-    main_file = _main_file(
-        tmp_path,
-        "name: rmm\n"
-        "default_lookback_days: 7\n"
-        "tags:\n  - rmm\n"
-        "objective: |-\n  Line one.\n\n  Line two ↔ three.\n"
-        "sub_hypotheses:\n  - id: a\n    title: A\n",
-    )
-    data = {"commonfields": {"id": "rmm", "version": -1}, "name": "RMM"}
+    main_file = _main_file(tmp_path, BODY_TEXT)
+
+    unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, ITEM)
+
+    assert list(unified) == [
+        "id",
+        "version",
+        "name",
+        "description",
+        "sub_type",
+        "fromversion",
+        "supportedModules",
+        "marketplaces",
+        "origin",
+        "default_lookback_days",
+        "tags",
+        "source_url",
+        "objective",
+        "threat_summary",
+        "in_scope",
+        "indicators",
+        "sub_hypotheses_note",
+        "sub_hypotheses",
+        "investigation",
+        "baselining",
+        "source_and_coverage",
+    ]
+    assert "commonfields" not in unified
+    assert "content" not in unified
+    assert unified["id"] == "rmm"
+    assert unified["version"] == -1
+    assert unified["name"] == "rmm"
+    assert unified["sub_type"] == "threathunt"
+    assert "457d2e03-2f95-53cb-8c79-3605015fbeb9" not in unified.values()
+
+
+def test_unify_threat_hunt_use_case_keeps_body_values(tmp_path: Path):
+    """
+    Given: a body with a block scalar (non-ASCII), lists and nested maps.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: each body value (minus ``id``/``name``) is equal to the parsed source, and the input
+          dict is not mutated.
+    """
+    main_file = _main_file(tmp_path, BODY_TEXT)
+    data = {**ITEM, "commonfields": dict(ITEM["commonfields"])}
 
     unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
 
-    assert unified["content"] == {
-        "name": "rmm",
-        "default_lookback_days": 7,
-        "tags": ["rmm"],
-        "objective": "Line one.\n\nLine two ↔ three.",
-        "sub_hypotheses": [{"id": "a", "title": "A"}],
-    }
-    assert unified["name"] == "RMM"
-    assert "content" not in data
+    assert unified["objective"] == "Line one.\n\nLine two ↔ three."
+    assert unified["indicators"] == [{"type": "sha256", "value": "abc"}]
+    assert unified["sub_hypotheses"] == [{"id": "a", "title": "A"}]
+    assert unified["tags"] == ["rmm"]
+    assert unified["source_and_coverage"] == "Coverage."
+    assert data == ITEM
 
 
-def test_unify_threat_hunt_use_case_keeps_sub_type(tmp_path: Path):
+def test_unify_threat_hunt_use_case_sets_sub_type_when_missing(tmp_path: Path):
     """
-    Given: an item dict with ``sub_type: threathunt`` and a ``<Name>_threathuntusecase.yml`` side file.
+    Given: an item dict without ``sub_type``.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
-    Then: ``sub_type`` is passed through unchanged next to the inlined ``content``.
+    Then: ``sub_type: threathunt`` is added right after ``description``.
     """
-    main_file = _main_file(tmp_path, "name: rmm\n")
-    data = {
-        "commonfields": {"id": "rmm", "version": -1},
-        "name": "RMM",
-        "sub_type": "threathunt",
-    }
+    main_file = _main_file(tmp_path, "name: rmm\norigin: ootb\n")
+    data = {k: v for k, v in ITEM.items() if k != "sub_type"}
 
     unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
 
     assert unified["sub_type"] == "threathunt"
-    assert unified["content"] == {"name": "rmm"}
+    assert list(unified)[:6] == [
+        "id",
+        "version",
+        "name",
+        "description",
+        "sub_type",
+        "fromversion",
+    ]
+
+
+def test_unify_threat_hunt_use_case_other_sub_type_raises(tmp_path: Path):
+    """
+    Given: an item dict with a ``sub_type`` other than ``threathunt``.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: a ValueError is raised instead of overwriting it.
+    """
+    main_file = _main_file(tmp_path, "name: rmm\n")
+
+    with pytest.raises(ValueError, match="sub_type"):
+        AgentixYamlUnifier.unify_threat_hunt_use_case(
+            main_file, {**ITEM, "sub_type": "other"}
+        )
+
+
+def test_unify_threat_hunt_use_case_keeps_toversion_and_internal_in_item_order(
+    tmp_path: Path,
+):
+    """
+    Given: an item dict with ``toversion`` and ``internal`` placed before ``fromversion``.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: they follow the head keys in their item order, before the body keys.
+    """
+    main_file = _main_file(tmp_path, "name: rmm\norigin: ootb\n")
+    data = {
+        "commonfields": {"id": "rmm", "version": -1},
+        "name": "rmm",
+        "description": "d",
+        "internal": True,
+        "toversion": "9.0.0",
+        "fromversion": "8.15.0",
+    }
+
+    unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
+
+    assert list(unified) == [
+        "id",
+        "version",
+        "name",
+        "description",
+        "sub_type",
+        "fromversion",
+        "internal",
+        "toversion",
+        "origin",
+    ]
+
+
+@pytest.mark.parametrize(
+    "body_key", ["description", "tags", "fromversion", "sub_type", "version"]
+)
+def test_unify_threat_hunt_use_case_key_collision_raises(tmp_path: Path, body_key: str):
+    """
+    Given: a body that sets a key the item also sets (other than the dropped ``id``/``name``).
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: a ValueError naming the key is raised, never a silent overwrite.
+    """
+    main_file = _main_file(tmp_path, f"name: rmm\n{body_key}: from-body\n")
+    data = {**ITEM, "tags": ["item-tag"]}
+
+    with pytest.raises(ValueError, match=f"key\\(s\\) {body_key} are set both"):
+        AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data)
+
+
+def test_unify_threat_hunt_use_case_id_in_root_and_commonfields_raises(
+    tmp_path: Path,
+):
+    """
+    Given: an item dict with ``id`` both in ``commonfields`` and at the root.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: a ValueError is raised.
+    """
+    main_file = _main_file(tmp_path, "name: rmm\n")
+
+    with pytest.raises(ValueError, match="'id' is set both"):
+        AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, {**ITEM, "id": "x"})
+
+
+def test_unify_threat_hunt_use_case_name_mismatch_warns_and_keeps_item_name(
+    tmp_path: Path, mocker
+):
+    """
+    Given: a body ``name`` that matches neither the item id nor the item name.
+    When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
+    Then: a warning is logged, the item ``name`` is kept and the body ``name`` is dropped.
+    """
+    from demisto_sdk.commands.prepare_content import agentix_yaml_unifier
+
+    warning = mocker.patch.object(agentix_yaml_unifier.logger, "warning")
+    main_file = _main_file(tmp_path, "name: other\norigin: ootb\n")
+
+    unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, ITEM)
+
+    assert unified["name"] == "rmm"
+    assert "matches neither" in warning.call_args.args[0]
 
 
 @pytest.mark.parametrize(
@@ -86,18 +248,28 @@ def test_unify_threat_hunt_use_case_keeps_sub_type(tmp_path: Path):
         pytest.param("   \n", id="whitespace-only side file"),
     ],
 )
-def test_unify_threat_hunt_use_case_leaves_content_unset(
+def test_unify_threat_hunt_use_case_without_body_returns_flat_item(
     tmp_path: Path, side_file_text: str
 ):
     """
     Given: a missing or empty ``<Name>_threathuntusecase.yml``.
     When: calling AgentixYamlUnifier.unify_threat_hunt_use_case.
-    Then: the data is returned unchanged, without ``content`` (warn and continue).
+    Then: the flat item alone is returned (warn and continue), without ``content`` or ``commonfields``.
     """
     main_file = _main_file(tmp_path, side_file_text)
-    data = {"name": "RMM"}
 
-    assert AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, data) == data
+    unified = AgentixYamlUnifier.unify_threat_hunt_use_case(main_file, ITEM)
+
+    assert list(unified) == [
+        "id",
+        "version",
+        "name",
+        "description",
+        "sub_type",
+        "fromversion",
+        "supportedModules",
+        "marketplaces",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -127,6 +299,22 @@ def test_unify_threat_hunt_use_case_broken_side_file_raises(
 
     assert str(side_file) in str(error.value)
     assert reason in str(error.value)
+
+
+def test_unify_inserts_parsed_side_file_into_target_field(tmp_path: Path):
+    """
+    Given: a YAML side file.
+    When: calling the base AgentixYamlUnifier.unify with a target field.
+    Then: the parsed side file is set under the target field (base behaviour is unchanged).
+    """
+    unified = AgentixYamlUnifier.unify(
+        _main_file(tmp_path, "name: rmm\n"),
+        {"a": 1},
+        target_field="body",
+        file_suffix=AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
+    )
+
+    assert unified == {"a": 1, "body": {"name": "rmm"}}
 
 
 def test_unify_without_target_field_raises(tmp_path: Path):

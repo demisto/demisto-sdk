@@ -8,7 +8,6 @@ from pydantic import ValidationError
 
 from demisto_sdk.commands.common.constants import (
     AGENTIX_JOBS_DIR,
-    FILETYPE_TO_DEFAULT_FROMVERSION,
     FileType,
     GitStatuses,
     MarketplaceVersions,
@@ -132,24 +131,14 @@ def test_agentix_job_content_type_naming():
     [
         pytest.param({"version": "not-an-int"}, "version", id="version not int"),
         pytest.param({"jobType": None}, "jobType", id="jobType missing"),
-        pytest.param({"triggerType": "weekly"}, "triggerType", id="bad triggerType"),
-        pytest.param({"metadata": "agent"}, "metadata", id="metadata not a map"),
-        pytest.param(
-            {"triggerSpec": {"intervalMinutes": "often"}},
-            "triggerSpec",
-            id="intervalMinutes not int",
-        ),
-        pytest.param(
-            {"marketplaces": ["not-a-marketplace"]},
-            "marketplaces",
-            id="unknown marketplace",
-        ),
+        pytest.param({"id": None}, "id", id="id missing"),
+        pytest.param({"name": None}, "name", id="name missing"),
     ],
 )
 def test_strict_agentix_job_rejects_bad_structure(overrides, error_field):
     """
     Given:
-        - An Agentix Job dict with a missing required field or a wrongly typed field.
+        - An Agentix Job dict missing a required field or with a non-int version.
     When:
         - Parsing it with StrictAgentixJob.
     Then:
@@ -162,36 +151,47 @@ def test_strict_agentix_job_rejects_bad_structure(overrides, error_field):
     assert error_field in {error["loc"][0] for error in exc.value.errors()}
 
 
-def test_strict_agentix_job_accepts_valid_shapes():
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({}, id="full example"),
+        pytest.param({"triggerType": "weekly"}, id="unknown triggerType"),
+        pytest.param({"status": "SOMETHING"}, id="unknown status"),
+        pytest.param({"jobType": "not_a_known_type"}, id="unknown jobType"),
+        pytest.param({"metadata": "agent"}, id="metadata not a map"),
+        pytest.param(
+            {"triggerSpec": {"intervalMinutes": "often"}}, id="intervalMinutes not int"
+        ),
+        pytest.param({"marketplaces": ["not-a-marketplace"]}, id="unknown marketplace"),
+        pytest.param({"unknownTopLevel": 1}, id="unknown top-level key"),
+        pytest.param({"is_content_private": True}, id="CI-injected key"),
+    ],
+)
+def test_strict_agentix_job_leaves_business_rules_to_agentix_content(overrides):
     """
     Given:
-        - The full Agentix Job example, a minimal one (required fields only),
-          and one with unknown top-level, metadata and triggerSpec keys.
+        - An Agentix Job with values the server or agentix-content (job.yml,
+          AG127/AG128) reject, or unknown keys.
     When:
-        - Parsing them with StrictAgentixJob.
+        - Parsing it with StrictAgentixJob.
     Then:
-        - All are accepted; extra metadata/triggerSpec keys are kept.
+        - It is accepted: the SDK checks only id, version, name and jobType.
     """
-    full = StrictAgentixJob.parse_obj(AGENTIX_JOB_YML)
-    assert full.metadata.agent_id == "followup-agent"
-    assert full.triggerSpec.intervalMinutes == 30
+    StrictAgentixJob.parse_obj({**AGENTIX_JOB_YML, **overrides})
 
+
+def test_strict_agentix_job_requires_only_four_fields():
+    """
+    Given:
+        - An Agentix Job with only id, version, name and jobType.
+    When:
+        - Parsing it with StrictAgentixJob.
+    Then:
+        - It is accepted.
+    """
     StrictAgentixJob.parse_obj(
         {"id": "j", "version": -1, "name": "J", "jobType": "agent_to_entity"}
     )
-
-    extra = StrictAgentixJob.parse_obj(
-        {
-            **AGENTIX_JOB_YML,
-            "unknownTopLevel": 1,
-            "is_content_private": True,
-            "triggerType": "onetime",
-            "metadata": {"agent_id": "a", "extra": {"nested": 1}},
-            "triggerSpec": {"count": 1, "cron": "* * * * *"},
-        }
-    )
-    assert extra.metadata.extra == {"nested": 1}
-    assert extra.triggerSpec.cron == "* * * * *"
 
 
 def test_agentix_job_parser_and_model(repo: Repo):
@@ -496,50 +496,24 @@ def test_agentix_job_agent_dependency_skipped(repo: Repo, metadata):
     assert not parser.relationships.get(RelationshipType.USES_BY_ID)
 
 
-def test_agentix_job_format_preserves_all_keys(repo: Repo, mocker):
+def test_agentix_job_format_resets_root_version(repo: Repo, mocker):
     """
     Given:
-        - A full Agentix Job YAML (root id/version, no commonfields).
+        - An Agentix Job YAML with a non-default root version.
     When:
         - Running the agentixjob formatter on it.
     Then:
-        - Every key and value survives, root version stays -1,
-          and no commonfields is added.
-    """
-    mocker.patch.object(update_generic, "get_remote_file", return_value={})
-    _, item_path = _create_agentix_job(repo)
-
-    formatter = GenericAgentixFormat(
-        input=str(item_path), path=AGENTIX_JOB_SCHEMA_PATH, assume_answer=True
-    )
-    assert formatter.run_format() == SUCCESS_RETURN_CODE
-
-    data = get_yaml(item_path)
-    assert data == AGENTIX_JOB_YML
-    assert "commonfields" not in data
-    assert data["version"] == -1
-
-
-def test_agentix_job_format_sets_defaults(repo: Repo, mocker):
-    """
-    Given:
-        - An Agentix Job YAML without fromversion, with a non-default version,
-          an unknown key, and extra metadata keys.
-    When:
-        - Running the agentixjob formatter on it.
-    Then:
-        - fromversion defaults to 8.15.0, version is reset to -1 at the root,
-          the unknown root key is removed, and extra metadata keys are kept.
+        - It succeeds, the required keys survive, version is reset to -1 at the
+          root and no commonfields is added. Format keeps only the minimal
+          schema keys; jobs are produced by agentix-content, not formatted.
     """
     mocker.patch.object(update_generic, "get_remote_file", return_value={})
     pack = repo.create_pack("AgentixJobPack")
     item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
     item_dir.mkdir(parents=True)
-    yml = {k: v for k, v in AGENTIX_JOB_YML.items() if k != "fromversion"}
-    yml["version"] = 3
-    yml["unknownKey"] = "drop-me"
-    yml["metadata"] = {**AGENTIX_JOB_YML["metadata"], "extra": {"nested": 1}}
-    pack._create_yaml_based(AGENTIX_JOB_NAME, item_dir, yml)
+    pack._create_yaml_based(
+        AGENTIX_JOB_NAME, item_dir, {**AGENTIX_JOB_YML, "version": 3}
+    )
     item_path = item_dir / f"{AGENTIX_JOB_NAME}.yml"
 
     formatter = GenericAgentixFormat(
@@ -548,15 +522,10 @@ def test_agentix_job_format_sets_defaults(repo: Repo, mocker):
     assert formatter.run_format() == SUCCESS_RETURN_CODE
 
     data = get_yaml(item_path)
-    assert (
-        data["fromversion"]
-        == FILETYPE_TO_DEFAULT_FROMVERSION[FileType.AGENTIX_JOB]
-        == "8.15.0"
-    )
+    for key in ("id", "name", "jobType"):
+        assert data[key] == AGENTIX_JOB_YML[key], key
     assert data["version"] == -1
-    assert "unknownKey" not in data
     assert "commonfields" not in data
-    assert data["metadata"]["extra"] == {"nested": 1}
 
 
 def test_agentix_job_format_module_mapping():
@@ -570,21 +539,29 @@ def test_agentix_job_format_module_mapping():
     )
 
 
-def test_agentix_job_schema_validates_example(repo: Repo):
+def test_agentix_job_schema_validates_minimal_job(repo: Repo):
     """
     Given:
-        - The full Agentix Job example YAML.
+        - An Agentix Job with only the required keys and the CI-injected flag.
     When:
         - Validating it against the agentixjob.yml pykwalify schema.
     Then:
-        - It is valid.
+        - It is valid, so the schema file is well formed and requires only
+          the fields StrictAgentixJob requires.
     """
     from pykwalify.core import Core
 
-    _, item_path = _create_agentix_job(repo)
-    Core(source_file=str(item_path), schema_files=[AGENTIX_JOB_SCHEMA_PATH]).validate(
-        raise_exception=True
+    pack = repo.create_pack("AgentixJobPack")
+    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    item_dir.mkdir(parents=True)
+    minimal = {k: AGENTIX_JOB_YML[k] for k in ("id", "version", "name", "jobType")}
+    pack._create_yaml_based(
+        AGENTIX_JOB_NAME, item_dir, {**minimal, "is_content_private": True}
     )
+    Core(
+        source_file=str(item_dir / f"{AGENTIX_JOB_NAME}.yml"),
+        schema_files=[AGENTIX_JOB_SCHEMA_PATH],
+    ).validate(raise_exception=True)
 
 
 @pytest.mark.parametrize("git_status", [GitStatuses.MODIFIED, GitStatuses.ADDED, None])
@@ -614,7 +591,8 @@ def test_agentix_job_run_format_on_file_skips_legacy_validate(repo: Repo, mocker
           (the `demisto-sdk format` default).
     Then:
         - Format succeeds without errors (the legacy validate, which does not
-          support agentixjob, is skipped like for Agentix items).
+          support agentixjob, is skipped like for Agentix items) and keeps
+          the required keys.
     """
     mocker.patch.object(update_generic, "get_remote_file", return_value={})
     _, item_path = _create_agentix_job(repo)
@@ -629,4 +607,6 @@ def test_agentix_job_run_format_on_file_skips_legacy_validate(repo: Repo, mocker
     )
     assert info
     assert not errors
-    assert get_yaml(item_path) == AGENTIX_JOB_YML
+    data = get_yaml(item_path)
+    for key in ("id", "version", "name", "jobType"):
+        assert data[key] == AGENTIX_JOB_YML[key], key

@@ -180,9 +180,7 @@ from demisto_sdk.commands.validate.validators.CO_validators.CO195_is_classifier_
     IsClassifierFieldHasShowActionValidator,
 )
 
-VALID_CONNECTION_DESCRIPTION = (
-    "Enter the credentials to securely authorize the connection"
-)
+VALID_CONNECTION_DESCRIPTION = "Enter the secrets to securely authorize the connection"
 
 
 def _stub_integration(provider=None, categories=None, tags=None):

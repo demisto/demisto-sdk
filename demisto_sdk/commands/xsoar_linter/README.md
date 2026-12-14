@@ -10,7 +10,7 @@ The rules depend on the support level in the pack. Each level also runs the rule
 
 | Support level | Rules |
 |---|---|
-| All (base, community, developer) | `E9002` print, `E9003` sleep over 10 seconds, `E9004` exit, `E9005` quit, `E9006` CommonServerPython import that is not `*`, `E9007` `CommandResults(indicators=...)`, `E9010` yml command not implemented, `E9011` `test-module` not implemented, `E9012` `demisto.log`, `W9013` `http:` URL |
+| All (base, community, developer, preview) | `E9002` print, `E9003` sleep over 10 seconds, `E9004` exit, `E9005` quit, `E9006` CommonServerPython import that is not `*`, `E9007` `CommandResults(indicators=...)`, `E9010` yml command not implemented, `E9011` `test-module` not implemented, `E9012` `demisto.log`, `W9013` `http:` URL |
 | partner | `W9010` no try/except in `main`, `W9011` `return_error` used more than once, `W9012` no `return_error` in `main` |
 | certified partner | `E9001` `sys.exit` with an error code, `W9005` no `main`, `W9008` `demisto.results`, `W9009` `return_outputs`, `W9016` `demisto.params()` outside `main`, `W9017` `demisto.args()` outside `main` |
 | xsoar | `W9014` argument without a type annotation, `W9018` `main` does not raise `NotImplementedError`, `W9019` direct access to the args/params dict |

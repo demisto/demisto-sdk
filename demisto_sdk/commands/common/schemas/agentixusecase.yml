@@ -19,6 +19,8 @@ mapping:
   sub_type:
     type: str
     required: false
+    enum:
+    - huntplan
   tags:
     type: seq
     sequence:

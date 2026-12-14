@@ -1,4 +1,4 @@
-name: sample-threat-hunt-use-case
+name: sample-agentix-use-case
 origin: ootb
 default_lookback_days: 7
 tags:

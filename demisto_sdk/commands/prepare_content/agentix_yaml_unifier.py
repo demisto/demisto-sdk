@@ -5,7 +5,7 @@ from typing import Optional
 from ruamel.yaml.error import YAMLError  # noqa:TID251 - only importing the error is OK
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
+    AGENTIX_USE_CASE_FILE_SUFFIX,
     MarketplaceVersions,
 )
 from demisto_sdk.commands.common.logger import logger
@@ -14,11 +14,11 @@ from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
     AgentixMarkdownUnifier,
 )
 
-# AgentixThreatHuntUseCase: the unified item is one flat mapping (no ``commonfields``, no ``content``).
-AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE = "threathunt"
+# AgentixUseCase: the unified item is one flat mapping (no ``commonfields``, no ``content``).
+AGENTIX_USE_CASE_SUB_TYPE = "huntplan"
 # Item-level keys that open the flat mapping, in this order (when present).
 # The other item-level keys follow in their item order, then the body keys in their body order.
-AGENTIX_THREAT_HUNT_USE_CASE_HEAD_KEYS = (
+AGENTIX_USE_CASE_HEAD_KEYS = (
     "id",
     "version",
     "name",
@@ -27,9 +27,9 @@ AGENTIX_THREAT_HUNT_USE_CASE_HEAD_KEYS = (
     "fromversion",
 )
 # Body keys that are dropped: ``name`` repeats the item id.
-AGENTIX_THREAT_HUNT_USE_CASE_DROPPED_BODY_KEYS = ("name",)
+AGENTIX_USE_CASE_DROPPED_BODY_KEYS = ("name",)
 # Body keys that are rejected: the use case ``id`` comes from the item ``commonfields.id``.
-AGENTIX_THREAT_HUNT_USE_CASE_RESERVED_BODY_KEYS = ("id",)
+AGENTIX_USE_CASE_RESERVED_BODY_KEYS = ("id",)
 
 
 class AgentixYamlUnifier(AgentixMarkdownUnifier):
@@ -106,13 +106,13 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
         return unified
 
     @classmethod
-    def unify_threat_hunt_use_case(cls, path: Path, data: dict) -> dict:
-        """Flatten an AgentixThreatHuntUseCase item and its ``<folder>_threathuntusecase.yml`` body.
+    def unify_agentix_use_case(cls, path: Path, data: dict) -> dict:
+        """Flatten an AgentixUseCase item and its ``<folder>_huntplan.yml`` body.
 
         The result is one flat mapping, without ``commonfields`` and ``content``:
 
         1. ``id``, ``version`` (from ``commonfields``), ``name``, ``description``,
-           ``sub_type`` (always ``threathunt``), ``fromversion``;
+           ``sub_type`` (always ``huntplan``), ``fromversion``;
         2. the other item-level keys (e.g. ``toversion``, ``supportedModules``,
            ``marketplaces``, ``internal``), in their item order;
         3. the body keys, in their body order, without the body ``name``.
@@ -120,7 +120,7 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
         Raises ValueError when the body defines ``id`` (the use case id comes from
         ``commonfields.id``), when a key is set both at the item level and in the body, when
         ``id``/``version`` are set both in ``commonfields`` and at the item root, or when the
-        item ``sub_type`` is not ``threathunt``. A body ``name`` that matches neither the item
+        item ``sub_type`` is not ``huntplan``. A body ``name`` that matches neither the item
         ``id`` nor the item ``name`` only warns (the item value is kept). A missing or empty
         body warns and returns the flat item alone; a broken body raises (see ``_load_side_file``).
         """
@@ -141,33 +141,25 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
             item[key] = common_fields[key]
 
         sub_type = item.get("sub_type")
-        if sub_type not in (None, AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE):
+        if sub_type not in (None, AGENTIX_USE_CASE_SUB_TYPE):
             raise ValueError(
-                f"'{path}': 'sub_type' must be '{AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE}', "
+                f"'{path}': 'sub_type' must be '{AGENTIX_USE_CASE_SUB_TYPE}', "
                 f"got {sub_type!r}"
             )
-        item["sub_type"] = AGENTIX_THREAT_HUNT_USE_CASE_SUB_TYPE
+        item["sub_type"] = AGENTIX_USE_CASE_SUB_TYPE
 
-        flat = {
-            key: item.pop(key)
-            for key in AGENTIX_THREAT_HUNT_USE_CASE_HEAD_KEYS
-            if key in item
-        }
+        flat = {key: item.pop(key) for key in AGENTIX_USE_CASE_HEAD_KEYS if key in item}
         flat.update(item)
 
-        body = cls._load_side_file(
-            path, file_suffix=AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX
-        )
+        body = cls._load_side_file(path, file_suffix=AGENTIX_USE_CASE_FILE_SUFFIX)
         if not body:
             return flat
 
         if reserved := [
-            key
-            for key in AGENTIX_THREAT_HUNT_USE_CASE_RESERVED_BODY_KEYS
-            if key in body
+            key for key in AGENTIX_USE_CASE_RESERVED_BODY_KEYS if key in body
         ]:
             body_file = cls._get_existing_markdown_file(
-                path.parent, file_suffix=AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX
+                path.parent, file_suffix=AGENTIX_USE_CASE_FILE_SUFFIX
             )
             raise ValueError(
                 f"'{body_file or path}': the use case body must not define "
@@ -186,15 +178,13 @@ class AgentixYamlUnifier(AgentixMarkdownUnifier):
                 "keeping the item name"
             )
         body_keys = [
-            key
-            for key in body
-            if key not in AGENTIX_THREAT_HUNT_USE_CASE_DROPPED_BODY_KEYS
+            key for key in body if key not in AGENTIX_USE_CASE_DROPPED_BODY_KEYS
         ]
         if collisions := [key for key in body_keys if key in flat]:
             raise ValueError(
                 f"'{path}': key(s) {', '.join(collisions)} are set both in the item and in "
-                f"the '{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}' body"
+                f"the '{AGENTIX_USE_CASE_FILE_SUFFIX}' body"
             )
         flat.update({key: body[key] for key in body_keys})
-        logger.debug(f"Flattened the threat hunt use case body into '{path.name}'")
+        logger.debug(f"Flattened the Agentix use case body into '{path.name}'")
         return flat

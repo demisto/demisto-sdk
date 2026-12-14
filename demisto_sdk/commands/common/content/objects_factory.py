@@ -10,7 +10,7 @@ from demisto_sdk.commands.common.content.objects.pack_objects import (
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
-    AgentixThreatHuntUseCase,
+    AgentixUseCase,
     AgentTool,
     AuthorImage,
     ChangeLog,
@@ -109,7 +109,7 @@ TYPE_CONVERSION_BY_FileType = {
     FileType.AGENTIX_ACTION: AgentixAction,
     FileType.AGENTIX_AGENT: AgentixAgent,
     FileType.AGENTIX_SKILL: AgentixSkill,
-    FileType.AGENTIX_THREAT_HUNT_USE_CASE: AgentixThreatHuntUseCase,
+    FileType.AGENTIX_USE_CASE: AgentixUseCase,
     FileType.KNOWLEDGE: Knowledge,
 }
 

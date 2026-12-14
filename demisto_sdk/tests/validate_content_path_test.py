@@ -6,7 +6,7 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
+    AGENTIX_USE_CASE_DIR,
     CLASSIFIERS_DIR,
     CONTENT_ENTITIES_DIRS,
     CORRELATION_RULES_DIR,
@@ -33,7 +33,7 @@ from demisto_sdk.scripts.validate_content_path import (
     InvalidAgentixActionFileName,
     InvalidAgentixAgentFileName,
     InvalidAgentixSkillFileName,
-    InvalidAgentixThreatHuntUseCaseFileName,
+    InvalidAgentixUseCaseFileName,
     InvalidClassifier,
     InvalidCorrelationRuleFileName,
     InvalidDepthOneFile,
@@ -250,7 +250,7 @@ folders_not_allowed_to_contain_files = (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
+    AGENTIX_USE_CASE_DIR,
     KNOWLEDGE_DIR,
 }
 
@@ -326,7 +326,7 @@ def test_depth_one_pass(folder: str):
         InvalidAgentixAgentFileName,
         InvalidAgentixActionFileName,
         InvalidAgentixSkillFileName,
-        InvalidAgentixThreatHuntUseCaseFileName,
+        InvalidAgentixUseCaseFileName,
         InvalidKnowledgeFileName,
     ):
         # In Integration/script, InvalidIntegrationScriptFileType will be raised but is irrelevant for this test.
@@ -755,66 +755,62 @@ def test_agentix_skill_file_at_depth_one_invalid():
     "file_name",
     [
         "TestUseCase.yml",
-        "TestUseCase_threathuntusecase.yml",
+        "TestUseCase_huntplan.yml",
     ],
 )
-def test_agentix_threat_hunt_use_case_file_valid(file_name: str):
+def test_agentix_use_case_file_valid(file_name: str):
     """
     Given:
-        A valid agentix threat hunt use case file name: the item <UseCaseName>.yml or its
-        <UseCaseName>_threathuntusecase.yml side file.
+        A valid Agentix use case file name: the item <UseCaseName>.yml or its
+        <UseCaseName>_huntplan.yml side file.
     When:
         Running validate_path
     Then:
         Make sure the validation passes
     """
     folder = "TestUseCase"
-    _validate(DUMMY_PACK_PATH / AGENTIX_THREAT_HUNT_USE_CASE_DIR / folder / file_name)
+    _validate(DUMMY_PACK_PATH / AGENTIX_USE_CASE_DIR / folder / file_name)
 
 
 @pytest.mark.parametrize(
     "file_name",
     [
         "WrongName.yml",
-        "WrongName_threathuntusecase.yml",
+        "WrongName_huntplan.yml",
         "TestUseCase.json",
-        "TestUseCase_threathuntusecase.md",
+        "TestUseCase_huntplan.md",
         "TestUseCase_test.yml",
         "TestUseCase_skill.md",
-        "threat_hunt_use_case.yml",
+        "agentix_use_case.yml",
     ],
 )
-def test_agentix_threat_hunt_use_case_file_invalid(file_name: str):
+def test_agentix_use_case_file_invalid(file_name: str):
     """
     Given:
-        An agentix threat hunt use case file whose name does not match its folder, or
-        uses another suffix than <folder>.yml / <folder>_threathuntusecase.yml
+        An Agentix use case file whose name does not match its folder, or
+        uses another suffix than <folder>.yml / <folder>_huntplan.yml
     When:
         Running validate_path
     Then:
-        Make sure the validation raises InvalidAgentixThreatHuntUseCaseFileName
+        Make sure the validation raises InvalidAgentixUseCaseFileName
     """
     folder = "TestUseCase"
-    with pytest.raises(InvalidAgentixThreatHuntUseCaseFileName):
-        _validate(
-            DUMMY_PACK_PATH / AGENTIX_THREAT_HUNT_USE_CASE_DIR / folder / file_name
-        )
+    with pytest.raises(InvalidAgentixUseCaseFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_USE_CASE_DIR / folder / file_name)
 
 
-@pytest.mark.parametrize(
-    "file_name", ["TestUseCase.yml", "TestUseCase_threathuntusecase.yml"]
-)
-def test_agentix_threat_hunt_use_case_file_at_depth_one_invalid(file_name: str):
+@pytest.mark.parametrize("file_name", ["TestUseCase.yml", "TestUseCase_huntplan.yml"])
+def test_agentix_use_case_file_at_depth_one_invalid(file_name: str):
     """
     Given:
-        An agentix threat hunt use case file placed directly under AgentixThreatHuntUseCase (depth 1)
+        An Agentix use case file placed directly under AgentixUseCase (depth 1)
     When:
         Running validate_path
     Then:
-        Make sure the validation raises InvalidAgentixThreatHuntUseCaseFileName
+        Make sure the validation raises InvalidAgentixUseCaseFileName
     """
-    with pytest.raises(InvalidAgentixThreatHuntUseCaseFileName):
-        _validate(DUMMY_PACK_PATH / AGENTIX_THREAT_HUNT_USE_CASE_DIR / file_name)
+    with pytest.raises(InvalidAgentixUseCaseFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_USE_CASE_DIR / file_name)
 
 
 def test_knowledge_file_valid():

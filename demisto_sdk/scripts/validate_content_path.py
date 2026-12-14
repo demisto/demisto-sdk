@@ -12,8 +12,8 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_THREAT_HUNT_USE_CASE_DIR,
-    AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX,
+    AGENTIX_USE_CASE_DIR,
+    AGENTIX_USE_CASE_FILE_SUFFIX,
     AUTHOR_IMAGE_FILE_NAME,
     CASE_FIELDS_DIR,
     CASE_LAYOUTS_DIR,
@@ -254,11 +254,11 @@ class InvalidAgentixSkillFileName(InvalidPathException):
     )
 
 
-class InvalidAgentixThreatHuntUseCaseFileName(InvalidPathException):
+class InvalidAgentixUseCaseFileName(InvalidPathException):
     message = (
-        "AgentixThreatHuntUseCase files must be placed in a subfolder under AgentixThreatHuntUseCase, "
-        "e.g. `AgentixThreatHuntUseCase/{UseCaseName}/{UseCaseName}.yml` or "
-        "`AgentixThreatHuntUseCase/{UseCaseName}/{UseCaseName}_threathuntusecase.yml`"
+        "AgentixUseCase files must be placed in a subfolder under AgentixUseCase, "
+        "e.g. `AgentixUseCase/{UseCaseName}/{UseCaseName}.yml` or "
+        "`AgentixUseCase/{UseCaseName}/{UseCaseName}_huntplan.yml`"
     )
 
 
@@ -367,8 +367,8 @@ def _validate_depth_one(
     if first_level_folder == AGENTIX_SKILLS_DIR:
         raise InvalidAgentixSkillFileName
 
-    if first_level_folder == AGENTIX_THREAT_HUNT_USE_CASE_DIR:
-        raise InvalidAgentixThreatHuntUseCaseFileName
+    if first_level_folder == AGENTIX_USE_CASE_DIR:
+        raise InvalidAgentixUseCaseFileName
 
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
@@ -453,13 +453,11 @@ def _validate_depth_two(
     ):
         raise InvalidAgentixSkillFileName
 
-    elif first_level_folder == AGENTIX_THREAT_HUNT_USE_CASE_DIR and not (
+    elif first_level_folder == AGENTIX_USE_CASE_DIR and not (
         (path.stem == path.parent.name and path.suffix == ".yml")
-        or (
-            path.name == f"{path.parent.name}{AGENTIX_THREAT_HUNT_USE_CASE_FILE_SUFFIX}"
-        )
+        or (path.name == f"{path.parent.name}{AGENTIX_USE_CASE_FILE_SUFFIX}")
     ):
-        raise InvalidAgentixThreatHuntUseCaseFileName
+        raise InvalidAgentixUseCaseFileName
 
     elif first_level_folder == KNOWLEDGE_DIR and not (
         path.stem == path.parent.name and path.suffix == ".yml"

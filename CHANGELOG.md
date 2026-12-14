@@ -1,4 +1,17 @@
 # Changelog
+## 1.39.17 (2026-12-13)
+### Feature
+* Added support for the "data_pipeline_gb" supported module and connector license. [#5583](https://github.com/demisto/demisto-sdk/pull/5583)
+* Added the `preview` pack support level. Integrations in preview packs have "(Preview)" appended to their display name, as do integrations with `supportlevelheader: preview` in any pack. The XSOAR linter runs the same checkers for preview packs as for developer packs. [#5544](https://github.com/demisto/demisto-sdk/pull/5544)
+
+### Fix
+* Hardened the pack signing flow. [#5584](https://github.com/demisto/demisto-sdk/pull/5584)
+
+### Internal
+* Fixed an issue where the poetry installer script failed in CI because it imported demisto_sdk before it was installed. [#5581](https://github.com/demisto/demisto-sdk/pull/5581)
+* Added **CO103** to the ignorable errors list, so connectors whose production id cannot match the slugified title can suppress it via `.connector-ignore`. [#5582](https://github.com/demisto/demisto-sdk/pull/5582)
+
+
 ## 1.39.16 (2026-12-01)
 ### Breaking
 * Removed support for the `forceUpdate` object (`breakingChangesNotesLoosely` and `breakingChangesNotesTightly`) in release notes config files (`ReleaseNotes/x_x_x.json`). Config files that contain `forceUpdate` now fail schema validation. [#5566](https://github.com/demisto/demisto-sdk/pull/5566)

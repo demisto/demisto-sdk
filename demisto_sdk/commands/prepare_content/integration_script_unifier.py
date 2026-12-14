@@ -20,6 +20,7 @@ from demisto_sdk.commands.common.constants import (
     DEVELOPER_SUPPORT,
     MIRRORING_COMMANDS,
     PARTNER_SUPPORT,
+    PREVIEW_SUPPORT,
     SUPPORT_LEVEL_HEADER,
     TYPE_TO_EXTENSION,
     FileType,
@@ -47,6 +48,7 @@ from demisto_sdk.commands.prepare_content.unifier import Unifier
 
 PACK_METADATA_PATH = "pack_metadata.json"
 CONTRIBUTOR_DISPLAY_NAME = " ({} Contribution)"
+PREVIEW_DISPLAY_NAME = " (Preview)"
 CONTRIBUTOR_DETAILED_DESC = (
     "### {} Contributed Integration\n"
     "#### Integration Author: {}\n"
@@ -120,7 +122,14 @@ class IntegrationScriptUnifier(Unifier):
                 package_path, is_script_package
             )
 
-            if IntegrationScriptUnifier.is_contributor_pack(contributor_type):
+            if PREVIEW_SUPPORT in (
+                contributor_type,
+                yml_unified.get(SUPPORT_LEVEL_HEADER),
+            ):
+                yml_unified["display"] = IntegrationScriptUnifier.get_display_name(
+                    yml_unified["display"], PREVIEW_SUPPORT
+                )
+            elif IntegrationScriptUnifier.is_contributor_pack(contributor_type):
                 contributor_email = metadata_data.get("email", "")
                 contributor_url = metadata_data.get("url", "")
                 author = metadata_data.get("author")
@@ -775,15 +784,25 @@ class IntegrationScriptUnifier(Unifier):
         return unified_yml
 
     @staticmethod
+    def get_display_name_suffix(contributor_type: str) -> str:
+        if contributor_type == PREVIEW_SUPPORT:
+            return PREVIEW_DISPLAY_NAME
+        return CONTRIBUTOR_DISPLAY_NAME.format(contributor_type.capitalize())
+
+    @staticmethod
     def get_display_name(display_name: str, contributor_type: str):
         if (
             display_name
             and contributor_type
-            and " Contribution)" not in display_name
             and contributor_type != "xsoar"
+            and (
+                not display_name.endswith(PREVIEW_DISPLAY_NAME)
+                if contributor_type == PREVIEW_SUPPORT
+                else " Contribution)" not in display_name
+            )
         ):
-            display_name += CONTRIBUTOR_DISPLAY_NAME.format(
-                contributor_type.capitalize()
+            display_name += IntegrationScriptUnifier.get_display_name_suffix(
+                contributor_type
             )
         return display_name
 
@@ -791,15 +810,17 @@ class IntegrationScriptUnifier(Unifier):
     def remove_support_from_display_name(
         display_name: str, contributor_type: Optional[str]
     ):
-        if (
-            display_name
-            and contributor_type
-            and " Contribution)" in display_name
-            and contributor_type != "xsoar"
+        # supportlevelheader can add the preview suffix in any pack, so strip it regardless of pack support.
+        # The preview and contribution suffixes can appear in either order, so strip until neither remains.
+        suffixes = [PREVIEW_DISPLAY_NAME]
+        if contributor_type and contributor_type != "xsoar":
+            suffixes.append(
+                IntegrationScriptUnifier.get_display_name_suffix(contributor_type)
+            )
+        while display_name and (
+            suffix := next((s for s in suffixes if display_name.endswith(s)), None)
         ):
-            suffix = CONTRIBUTOR_DISPLAY_NAME.format(contributor_type.capitalize())
-            if display_name.endswith(suffix):
-                display_name = display_name[: -len(suffix)]
+            display_name = display_name[: -len(suffix)]
         return display_name
 
     @staticmethod

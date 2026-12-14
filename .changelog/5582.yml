@@ -1,0 +1,4 @@
+changes:
+- description: Added **CO103** to the ignorable errors list, so connectors whose production id cannot match the slugified title can suppress it via `.connector-ignore`.
+  type: internal
+pr_number: '5582'

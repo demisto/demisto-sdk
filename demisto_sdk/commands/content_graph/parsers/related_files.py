@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Set, Union
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_USE_CASE_FILE_SUFFIX,
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
     AUTHOR_IMAGE_FILE_NAME,
     PACKS_PACK_IGNORE_FILE_NAME,
     PACKS_README_FILE_NAME,
@@ -44,7 +44,7 @@ class RelatedFileType(Enum):
     VERSION_CONFIG = "version_config"
     SYSTEM_INSTRUCTIONS = "system_instructions"
     SKILL_CONTENT = "skill_content"
-    AGENTIX_USE_CASE_CONTENT = "agentix_use_case_content"
+    AGENTIX_HUNT_PLAN_CONTENT = "agentix_hunt_plan_content"
     CONNECTOR_CONNECTION = "connector_connection"
     CONNECTOR_CAPABILITIES = "connector_capabilities"
     CONNECTOR_CONFIGURATIONS = "connector_configurations"
@@ -337,16 +337,16 @@ class SkillContentRelatedFile(TextFiles):
         ]
 
 
-class AgentixUseCaseContentRelatedFile(TextFiles):
-    """Related file for the AgentixUseCase body (<Name>_huntplan.yml)."""
+class AgentixHuntPlanContentRelatedFile(TextFiles):
+    """Related file for the AgentixHuntPlan body (<Name>_huntplan.md)."""
 
-    file_type = RelatedFileType.AGENTIX_USE_CASE_CONTENT
+    file_type = RelatedFileType.AGENTIX_HUNT_PLAN_CONTENT
 
     def get_optional_paths(self) -> List[Path]:
-        """The side file is ``<folder>_huntplan.yml``, next to ``<folder>.yml``."""
+        """The side file is ``<folder>_huntplan.md``, next to ``<folder>.yml``."""
         return [
             self.main_file_path.parent
-            / f"{self.main_file_path.parts[-2]}{AGENTIX_USE_CASE_FILE_SUFFIX}"
+            / f"{self.main_file_path.parts[-2]}{AGENTIX_HUNT_PLAN_FILE_SUFFIX}"
         ]
 
 

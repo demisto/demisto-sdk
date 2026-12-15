@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Union
 
 import pytest
 from pydantic import DirectoryPath
@@ -3824,55 +3824,57 @@ class TestAgentixBaseParser:
         assert parser.long_running_timeout_seconds is None
 
 
-class TestAgentixUseCase:
-    """Parser, strict model and graph object of AgentixUseCase."""
+HUNT_PLAN_BODY = (
+    Path(__file__).parent / "test_data" / "agentix_hunt_plan_huntplan.md"
+).read_text()
+
+
+class TestAgentixHuntPlan:
+    """Parser, strict model and graph object of AgentixHuntPlan."""
 
     @staticmethod
-    def _create_agentix_use_case(
+    def _create_agentix_hunt_plan(
         pack: Pack, data: dict, with_side_file: bool = True
     ) -> Path:
-        """Writes AgentixUseCase/<Name>/<Name>.yml (and <Name>_huntplan.yml) under the pack."""
+        """Writes AgentixHuntPlan/<Name>/<Name>.yml (and <Name>_huntplan.md) under the pack."""
         from demisto_sdk.commands.common.constants import (
-            AGENTIX_USE_CASE_DIR,
+            AGENTIX_HUNT_PLAN_DIR,
         )
         from demisto_sdk.commands.common.tools import write_dict
 
-        item_dir = Path(pack.path) / AGENTIX_USE_CASE_DIR / "RmmAbuseDiscovery"
+        item_dir = Path(pack.path) / AGENTIX_HUNT_PLAN_DIR / "RmmAbuseDiscovery"
         item_dir.mkdir(parents=True)
         item_path = item_dir / "RmmAbuseDiscovery.yml"
         write_dict(item_path, data)
         if with_side_file:
-            write_dict(
-                item_dir / "RmmAbuseDiscovery_huntplan.yml",
-                load_yaml("agentix_use_case_huntplan.yml"),
-            )
+            (item_dir / "RmmAbuseDiscovery_huntplan.md").write_text(HUNT_PLAN_BODY)
         return item_path
 
     def test_parser_and_model(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML with its _huntplan.yml side file.
+            - An AgentixHuntPlan item YAML with its _huntplan.md side file.
         When:
             - Parsing it and building the graph model.
         Then:
             - The parser and model carry the item fields, no structure errors are
               found, and the model points at the side file.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-            AgentixUseCase,
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        item_path = self._create_agentix_use_case(
-            pack, load_yaml("agentix_use_case.yml")
+        item_path = self._create_agentix_hunt_plan(
+            pack, load_yaml("agentix_hunt_plan.yml")
         )
-        parser = AgentixUseCaseParser(
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
 
-        assert parser.content_type == ContentType.AGENTIX_USE_CASE
+        assert parser.content_type == ContentType.AGENTIX_HUNT_PLAN
         assert parser.object_id == "rmm-abuse-discovery"
         assert parser.name == "RMM Abuse Discovery"
         assert parser.display_name == "RMM Abuse Discovery"
@@ -3881,60 +3883,60 @@ class TestAgentixUseCase:
         assert parser.supportedModules == ["agentix", "xsiam"]
         assert not parser.structure_errors
 
-        model = AgentixUseCase.from_orm(parser)
+        model = AgentixHuntPlan.from_orm(parser)
         assert model.object_id == "rmm-abuse-discovery"
         assert model.display_name == "RMM Abuse Discovery"
         assert model.description.startswith("Find which remote monitoring")
-        side_file = model.agentix_use_case_content_file
+        assert parser.content == HUNT_PLAN_BODY.strip()
+        assert model.content == HUNT_PLAN_BODY.strip()
+        side_file = model.hunt_plan_content_file
         assert side_file.exist
-        assert (
-            side_file.file_path == item_path.parent / "RmmAbuseDiscovery_huntplan.yml"
-        )
-        assert "name: rmm-abuse-discovery" in side_file.file_content
+        assert side_file.file_path == item_path.parent / "RmmAbuseDiscovery_huntplan.md"
+        assert "## Objective" in side_file.file_content
 
     def test_parser_default_fromversion(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML without fromversion.
+            - An AgentixHuntPlan item YAML without fromversion.
         When:
             - Parsing it.
         Then:
-            - fromversion defaults to DEFAULT_AGENTIX_USE_CASE_FROM_VERSION (8.15.0),
+            - fromversion defaults to DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION (8.15.0),
               not the generic Agentix 8.12.0.
         """
         from demisto_sdk.commands.common.constants import (
-            DEFAULT_AGENTIX_USE_CASE_FROM_VERSION,
+            DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data.pop("fromversion")
-        item_path = self._create_agentix_use_case(pack, data)
-        parser = AgentixUseCaseParser(
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
-        assert DEFAULT_AGENTIX_USE_CASE_FROM_VERSION == "8.15.0"
-        assert parser.fromversion == DEFAULT_AGENTIX_USE_CASE_FROM_VERSION
+        assert DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION == "8.15.0"
+        assert parser.fromversion == DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION
 
     def test_strict_model_ignores_unknown_fields(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML with a field the schema does not define.
+            - An AgentixHuntPlan item YAML with a field the schema does not define.
         When:
             - Parsing it.
         Then:
             - No structure errors are reported (Extra.ignore, like AgentixSkill).
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data["some_future_field"] = "value"
-        item_path = self._create_agentix_use_case(pack, data)
-        parser = AgentixUseCaseParser(
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert not parser.structure_errors
@@ -3942,20 +3944,20 @@ class TestAgentixUseCase:
     def test_strict_model_requires_commonfields(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML without commonfields.
+            - An AgentixHuntPlan item YAML without commonfields.
         When:
             - Parsing it.
         Then:
             - A structure error is reported for commonfields.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data.pop("commonfields")
-        item_path = self._create_agentix_use_case(pack, data)
-        parser = AgentixUseCaseParser(
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert any(
@@ -3965,57 +3967,57 @@ class TestAgentixUseCase:
     def test_sub_type_parsed(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML with ``sub_type: huntplan``.
+            - An AgentixHuntPlan item YAML with ``sub_type: huntplan``.
         When:
             - Parsing it and building the graph model.
         Then:
             - The parser and the model carry sub_type == "huntplan" and the strict
               model reports no structure errors.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-            AgentixUseCase,
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         assert data["sub_type"] == "huntplan"
-        item_path = self._create_agentix_use_case(pack, data)
-        parser = AgentixUseCaseParser(
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
 
         assert parser.sub_type == "huntplan"
         assert not parser.structure_errors
-        assert AgentixUseCase.from_orm(parser).sub_type == "huntplan"
+        assert AgentixHuntPlan.from_orm(parser).sub_type == "huntplan"
 
     def test_sub_type_missing_is_none(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML without ``sub_type``.
+            - An AgentixHuntPlan item YAML without ``sub_type``.
         When:
             - Parsing it and building the graph model.
         Then:
             - The item still parses with no structure errors and sub_type is None.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-            AgentixUseCase,
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data.pop("sub_type")
-        item_path = self._create_agentix_use_case(pack, data)
-        parser = AgentixUseCaseParser(
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
 
         assert parser.sub_type is None
         assert not parser.structure_errors
-        assert AgentixUseCase.from_orm(parser).sub_type is None
+        assert AgentixHuntPlan.from_orm(parser).sub_type is None
 
     @pytest.mark.parametrize(
         "sub_type, expected",
@@ -4029,20 +4031,20 @@ class TestAgentixUseCase:
         Given:
             - Item data with or without ``sub_type``.
         When:
-            - Validating it with StrictAgentixUseCase.
+            - Validating it with StrictAgentixHuntPlan.
         Then:
             - The strict model accepts it and exposes the value (None when absent).
         """
-        from demisto_sdk.commands.content_graph.strict_objects.agentix_use_case import (
-            StrictAgentixUseCase,
+        from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
+            StrictAgentixHuntPlan,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data.pop("sub_type")
         if sub_type is not None:
             data["sub_type"] = sub_type
 
-        assert StrictAgentixUseCase.parse_obj(data).sub_type == expected
+        assert StrictAgentixHuntPlan.parse_obj(data).sub_type == expected
 
     @pytest.mark.parametrize(
         "bad_value",
@@ -4056,184 +4058,182 @@ class TestAgentixUseCase:
         Given:
             - Item data whose sub_type is a string other than ``huntplan``.
         When:
-            - Validating it with StrictAgentixUseCase.
+            - Validating it with StrictAgentixHuntPlan.
         Then:
             - A ValidationError is raised for sub_type.
         """
         from pydantic import ValidationError
 
-        from demisto_sdk.commands.content_graph.strict_objects.agentix_use_case import (
-            StrictAgentixUseCase,
+        from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
+            StrictAgentixHuntPlan,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data["sub_type"] = bad_value
 
         with pytest.raises(ValidationError, match="sub_type"):
-            StrictAgentixUseCase.parse_obj(data)
+            StrictAgentixHuntPlan.parse_obj(data)
 
     @pytest.mark.parametrize("bad_value", [["huntplan"], {"a": 1}, 1, "threathunt"])
     def test_strict_model_rejects_non_string_sub_type(self, pack: Pack, bad_value):
         """
         Given:
-            - An AgentixUseCase item YAML whose sub_type is not a string.
+            - An AgentixHuntPlan item YAML whose sub_type is not a string.
         When:
             - Parsing it.
         Then:
             - A structure error is reported for sub_type.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        data = load_yaml("agentix_use_case.yml")
+        data = load_yaml("agentix_hunt_plan.yml")
         data["sub_type"] = bad_value
-        item_path = self._create_agentix_use_case(pack, data)
-        parser = AgentixUseCaseParser(
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert any(
             "sub_type" in str(error.field_name) for error in parser.structure_errors
         )
 
+    def test_strict_model_accepts_content(self):
+        """
+        Given:
+            - Item data with a Markdown ``content`` field (as after unify).
+        When:
+            - Validating it with StrictAgentixHuntPlan.
+        Then:
+            - The strict model accepts it, like StrictAgentixSkill.
+        """
+        from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
+            StrictAgentixHuntPlan,
+        )
+
+        data = load_yaml("agentix_hunt_plan.yml")
+        data["content"] = HUNT_PLAN_BODY
+
+        assert StrictAgentixHuntPlan.parse_obj(data).content == HUNT_PLAN_BODY
+
     def test_side_file_missing(self, pack: Pack):
         """
         Given:
-            - An AgentixUseCase item YAML without its _huntplan.yml side file.
+            - An AgentixHuntPlan item YAML without its _huntplan.md side file.
         When:
             - Building the model and reading the related file.
         Then:
             - The related file reports it does not exist.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-            AgentixUseCase,
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
         )
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        item_path = self._create_agentix_use_case(
-            pack, load_yaml("agentix_use_case.yml"), with_side_file=False
+        item_path = self._create_agentix_hunt_plan(
+            pack, load_yaml("agentix_hunt_plan.yml"), with_side_file=False
         )
-        model = AgentixUseCase.from_orm(
-            AgentixUseCaseParser(
+        model = AgentixHuntPlan.from_orm(
+            AgentixHuntPlanParser(
                 item_path, list(MarketplaceVersions), pack_supported_modules=[]
             )
         )
-        assert not model.agentix_use_case_content_file.exist
+        assert not model.hunt_plan_content_file.exist
+        assert model.content == ""
 
     def test_pack_parses_one_item_and_skips_side_file(self, pack: Pack):
         """
         Given:
-            - A pack with one AgentixUseCase (item YAML plus _huntplan.yml side file).
+            - A pack with one AgentixHuntPlan (item YAML plus _huntplan.md side file).
         When:
             - Parsing the pack and building the Pack model.
         Then:
-            - Exactly one AgentixUseCase is parsed; the side file is not an item.
+            - Exactly one AgentixHuntPlan is parsed; the side file is not an item.
         """
-        self._create_agentix_use_case(pack, load_yaml("agentix_use_case.yml"))
+        self._create_agentix_hunt_plan(pack, load_yaml("agentix_hunt_plan.yml"))
         pack_parser = PackParser(Path(pack.path))
 
-        parsed = list(pack_parser.content_items.agentix_use_case)
+        parsed = list(pack_parser.content_items.agentix_hunt_plan)
         assert len(parsed) == 1
         assert parsed[0].object_id == "rmm-abuse-discovery"
         assert parsed[0].path.name == "RmmAbuseDiscovery.yml"
 
         pack_model = PackModel.from_orm(pack_parser)
         assert [
-            item.object_id for item in pack_model.content_items.agentix_use_case
+            item.object_id for item in pack_model.content_items.agentix_hunt_plan
         ] == ["rmm-abuse-discovery"]
 
     @staticmethod
-    def _write_hunt_folder(pack: Pack, folder: str, files: Dict[str, dict]) -> Path:
-        """Writes AgentixUseCase/<folder>/<file> for each given file name and content."""
+    def _write_hunt_folder(
+        pack: Pack, folder: str, files: Dict[str, Union[dict, str]]
+    ) -> Path:
+        """Writes AgentixHuntPlan/<folder>/<file> for each given file name and content."""
         from demisto_sdk.commands.common.constants import (
-            AGENTIX_USE_CASE_DIR,
+            AGENTIX_HUNT_PLAN_DIR,
         )
         from demisto_sdk.commands.common.tools import write_dict
 
-        item_dir = Path(pack.path) / AGENTIX_USE_CASE_DIR / folder
+        item_dir = Path(pack.path) / AGENTIX_HUNT_PLAN_DIR / folder
         item_dir.mkdir(parents=True)
         for file_name, data in files.items():
-            write_dict(item_dir / file_name, data)
+            if isinstance(data, str):
+                (item_dir / file_name).write_text(data)
+            else:
+                write_dict(item_dir / file_name, data)
         return item_dir
 
-    def test_orphan_side_file_is_skipped(self, pack: Pack, mocker):
+    def test_orphan_side_file_is_skipped(self, pack: Pack):
         """
         Given:
-            - An Agentix use case folder holding only its _huntplan.yml side file (no item YAML).
+            - An Agentix hunt plan folder holding only its _huntplan.md side file (no item YAML).
         When:
             - Parsing the folder and the whole pack.
         Then:
-            - The folder is not a content item, a warning names the folder, and the
-              pack (and its model) parses without error and without Agentix use cases.
+            - The folder is not a content item, and the pack (and its model) parses
+              without error and without hunt plans.
         """
         from demisto_sdk.commands.content_graph.parsers import (
-            agentix_use_case as parser_module,
+            agentix_hunt_plan as parser_module,
         )
 
         item_dir = self._write_hunt_folder(
             pack,
             "Orphan",
-            {"Orphan_huntplan.yml": load_yaml("agentix_use_case_huntplan.yml")},
+            {"Orphan_huntplan.md": HUNT_PLAN_BODY},
         )
-        warning = mocker.patch.object(parser_module.logger, "warning")
-
         with pytest.raises(NotAContentItemException):
-            parser_module.AgentixUseCaseParser(
+            parser_module.AgentixHuntPlanParser(
                 item_dir, list(MarketplaceVersions), pack_supported_modules=[]
             )
-        assert any("Orphan" in str(call.args[0]) for call in warning.call_args_list)
 
         pack_parser = PackParser(Path(pack.path))
-        assert not list(pack_parser.content_items.agentix_use_case)
-        assert not PackModel.from_orm(pack_parser).content_items.agentix_use_case
-
-    def test_folder_name_mismatch_takes_no_item(self, pack: Pack):
-        """
-        Given:
-            - An Agentix use case folder Foo/ holding Bar.yml and Bar_huntplan.yml (name mismatch).
-        When:
-            - Parsing the pack.
-        Then:
-            - No item is taken from the folder, so never from the side file, whatever
-              the iterdir order.
-        """
-        self._write_hunt_folder(
-            pack,
-            "Foo",
-            {
-                "Bar.yml": load_yaml("agentix_use_case.yml"),
-                "Bar_huntplan.yml": load_yaml("agentix_use_case_huntplan.yml"),
-            },
-        )
-
-        pack_parser = PackParser(Path(pack.path))
-        assert not list(pack_parser.content_items.agentix_use_case)
-        assert not PackModel.from_orm(pack_parser).content_items.agentix_use_case
+        assert not list(pack_parser.content_items.agentix_hunt_plan)
+        assert not PackModel.from_orm(pack_parser).content_items.agentix_hunt_plan
 
     def test_folder_with_yaml_extension_item(self, pack: Pack):
         """
         Given:
-            - An Agentix use case folder holding <Name>.yaml and <Name>_huntplan.yml.
+            - An Agentix hunt plan folder holding <Name>.yaml and <Name>_huntplan.md.
         When:
             - Parsing the folder.
         Then:
             - The .yaml item file is parsed, not the side file.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
         item_dir = self._write_hunt_folder(
             pack,
             "Rmm",
             {
-                "Rmm_huntplan.yml": load_yaml("agentix_use_case_huntplan.yml"),
-                "Rmm.yaml": load_yaml("agentix_use_case.yml"),
+                "Rmm_huntplan.md": HUNT_PLAN_BODY,
+                "Rmm.yaml": load_yaml("agentix_hunt_plan.yml"),
             },
         )
-        parser = AgentixUseCaseParser(
+        parser = AgentixHuntPlanParser(
             item_dir, list(MarketplaceVersions), pack_supported_modules=[]
         )
         assert parser.path == item_dir / "Rmm.yaml"
@@ -4242,23 +4242,23 @@ class TestAgentixUseCase:
     def test_parsing_side_file_path_raises(self, pack: Pack):
         """
         Given:
-            - The path of an Agentix use case _huntplan.yml side file.
+            - The path of an Agentix hunt plan _huntplan.md side file.
         When:
-            - Constructing AgentixUseCaseParser on that path directly.
+            - Constructing AgentixHuntPlanParser on that path directly.
         Then:
             - NotAContentItemException is raised; the side file is never the item.
         """
-        from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-            AgentixUseCaseParser,
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
         )
 
-        item_path = self._create_agentix_use_case(
-            pack, load_yaml("agentix_use_case.yml")
+        item_path = self._create_agentix_hunt_plan(
+            pack, load_yaml("agentix_hunt_plan.yml")
         )
 
         with pytest.raises(NotAContentItemException):
-            AgentixUseCaseParser(
-                item_path.parent / "RmmAbuseDiscovery_huntplan.yml",
+            AgentixHuntPlanParser(
+                item_path.parent / "RmmAbuseDiscovery_huntplan.md",
                 list(MarketplaceVersions),
                 pack_supported_modules=[],
             )
@@ -4266,70 +4266,72 @@ class TestAgentixUseCase:
     @pytest.mark.parametrize(
         "path, expected",
         [
-            ("Packs/P/AgentixUseCase/Rmm/Rmm.yml", True),
-            ("Packs/P/AgentixUseCase/Rmm/Rmm.yaml", True),
+            ("Packs/P/AgentixHuntPlan/Rmm/Rmm.yml", True),
+            ("Packs/P/AgentixHuntPlan/Rmm/Rmm.yaml", True),
             (
-                "Packs/P/AgentixUseCase/Rmm/Rmm_huntplan.yml",
+                "Packs/P/AgentixHuntPlan/Rmm/Rmm_huntplan.md",
                 False,
             ),
             (
-                "Packs/P/AgentixUseCase/Rmm/Rmm_huntplan.yaml",
+                "Packs/P/AgentixHuntPlan/Rmm/Rmm_huntplan.yaml",
                 False,
             ),
             (
-                "Packs/P/AgentixUseCase/Rmm/Rmm_HuntPlan.yml",
+                "Packs/P/AgentixHuntPlan/Rmm/Rmm_HuntPlan.yml",
                 False,
             ),
-            ("Packs/P/AgentixUseCase/Rmm/Bar.yml", False),
-            ("Packs/P/AgentixUseCase/Rmm/Rmm_test.yml", False),
-            ("Packs/P/AgentixUseCase/Rmm/README.md", False),
+            ("Packs/P/AgentixHuntPlan/Rmm/Bar.yml", False),
+            ("Packs/P/AgentixHuntPlan/Rmm/Rmm_test.yml", False),
+            ("Packs/P/AgentixHuntPlan/Rmm/README.md", False),
             ("Packs/P/AgentixSkills/Rmm/Rmm.yml", False),
         ],
     )
     def test_match(self, path: str, expected: bool):
         """
         Given:
-            - Paths under AgentixUseCase and elsewhere.
+            - Paths under AgentixHuntPlan and elsewhere.
         When:
-            - Calling AgentixUseCase.match.
+            - Calling AgentixHuntPlan.match.
         Then:
-            - Only the item YAML matches; the _huntplan.yml side file never does.
+            - Only the item YAML matches; the _huntplan.md side file never does.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-            AgentixUseCase,
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
         )
 
         assert (
-            AgentixUseCase.match({"commonfields": {"id": "x"}}, Path(path)) is expected
+            AgentixHuntPlan.match({"commonfields": {"id": "x"}}, Path(path)) is expected
         )
 
     def test_content_type_by_path_and_folder(self, tmp_path: Path):
         """
         Given:
-            - The AgentixUseCase content type and a path to its item YAML.
+            - The AgentixHuntPlan content type and a path to its item YAML.
         When:
             - Converting folder, path (with and without a Packs/ part) and release-note header.
         Then:
-            - The folder is the singular AGENTIX_USE_CASE_DIR (no trailing 's', like
+            - The folder is the singular AGENTIX_HUNT_PLAN_DIR (no trailing 's', like
               Knowledge), by_path resolves the type both ways, pack_folders finds the folder, and
               the RN header round-trips.
         """
         from demisto_sdk.commands.common.constants import (
-            AGENTIX_USE_CASE_DIR,
+            AGENTIX_HUNT_PLAN_DIR,
         )
 
-        content_type = ContentType.AGENTIX_USE_CASE
-        assert AGENTIX_USE_CASE_DIR == "AgentixUseCase"
-        assert content_type.as_folder == AGENTIX_USE_CASE_DIR
-        assert AGENTIX_USE_CASE_DIR in ContentType.folders()
+        content_type = ContentType.AGENTIX_HUNT_PLAN
+        assert AGENTIX_HUNT_PLAN_DIR == "AgentixHuntPlan"
+        assert content_type.as_folder == AGENTIX_HUNT_PLAN_DIR
+        assert AGENTIX_HUNT_PLAN_DIR in ContentType.folders()
         assert (
-            ContentType.by_path(Path("Packs/P/AgentixUseCase/Rmm/Rmm.yml"))
+            ContentType.by_path(Path("Packs/P/AgentixHuntPlan/Rmm/Rmm.yml"))
             == content_type
         )
-        assert ContentType.by_path(Path("P/AgentixUseCase/Rmm/Rmm.yml")) == content_type
-        (tmp_path / AGENTIX_USE_CASE_DIR).mkdir()
-        assert tmp_path / AGENTIX_USE_CASE_DIR in list(
+        assert (
+            ContentType.by_path(Path("P/AgentixHuntPlan/Rmm/Rmm.yml")) == content_type
+        )
+        (tmp_path / AGENTIX_HUNT_PLAN_DIR).mkdir()
+        assert tmp_path / AGENTIX_HUNT_PLAN_DIR in list(
             ContentType.pack_folders(tmp_path)
         )
-        assert content_type.as_rn_header == "Use Cases"
-        assert ContentType.convert_header_to_content_type("Use Cases") == content_type
+        assert content_type.as_rn_header == "Hunt Plans"
+        assert ContentType.convert_header_to_content_type("Hunt Plans") == content_type

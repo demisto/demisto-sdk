@@ -1119,24 +1119,24 @@ def test_get_items_status_agentix_md_maps_to_item_yml(
         pytest.param(GitStatuses.RENAMED, None, id="renamed"),
         pytest.param(GitStatuses.MODIFIED, GitStatuses.MODIFIED, id="modified"),
         pytest.param(GitStatuses.ADDED, GitStatuses.ADDED, id="added"),
-        pytest.param(GitStatuses.DELETED, GitStatuses.MODIFIED, id="deleted"),
+        pytest.param(GitStatuses.DELETED, GitStatuses.DELETED, id="deleted"),
     ],
 )
-def test_get_items_status_agentix_use_case_side_file_maps_to_item_yml(
+def test_get_items_status_agentix_hunt_plan_side_file_maps_to_item_yml(
     git_status, expected_status
 ):
     """
     Given:
-    - A changed AgentixUseCase side file (<Name>_huntplan.yml).
+    - A changed AgentixHuntPlan side file (<Name>_huntplan.md).
     When:
     - Calling get_items_status (git mode).
     Then:
     - The side file is never collected as an item of its own; the item yml of the
-      same directory is collected instead. Renames reset the status, and a deleted
-      side file marks the item MODIFIED so it is still validated.
+      same directory is collected instead, exactly like a skill's _skill.md
+      (renames reset the status).
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixUseCase/RmmAbuseDiscovery")
-    side_path = item_dir / "RmmAbuseDiscovery_huntplan.yml"
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntPlan/RmmAbuseDiscovery")
+    side_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
 
     results = Initializer().get_items_status({side_path: git_status})
@@ -1150,20 +1150,20 @@ def test_get_items_status_agentix_use_case_side_file_maps_to_item_yml(
     "side_file_first",
     [pytest.param(True, id="side file first"), pytest.param(False, id="item first")],
 )
-def test_get_items_status_agentix_use_case_item_and_side_file_deleted(
+def test_get_items_status_agentix_hunt_plan_item_and_side_file_deleted(
     side_file_first,
 ):
     """
     Given:
-    - A deleted AgentixUseCase item yml and its deleted _huntplan.yml side file.
+    - A deleted AgentixHuntPlan item yml and its deleted _huntplan.md side file.
     When:
     - Calling get_items_status (git mode), in either input order.
     Then:
     - The item yml keeps its own DELETED status; the side file does not override it.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixUseCase/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntPlan/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_huntplan.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
     entries = [(yml_path, GitStatuses.DELETED), (side_path, GitStatuses.DELETED)]
     if side_file_first:
         entries.reverse()
@@ -1174,18 +1174,18 @@ def test_get_items_status_agentix_use_case_item_and_side_file_deleted(
     assert results[yml_path] == GitStatuses.DELETED
 
 
-def test_get_items_status_agentix_use_case_item_and_side_file_collapse():
+def test_get_items_status_agentix_hunt_plan_item_and_side_file_collapse():
     """
     Given:
-    - A modified AgentixUseCase item yml and its modified _huntplan.yml side file.
+    - A modified AgentixHuntPlan item yml and its modified _huntplan.md side file.
     When:
     - Calling get_items_status (git mode).
     Then:
     - Only the item yml (and the pack metadata) is collected, with the item's status.
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixUseCase/RmmAbuseDiscovery")
+    item_dir = Path("Packs/AgentixPack_x/AgentixHuntPlan/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_huntplan.yml"
+    side_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
 
     results = Initializer().get_items_status(
         {yml_path: GitStatuses.MODIFIED, side_path: GitStatuses.MODIFIED}
@@ -1196,20 +1196,27 @@ def test_get_items_status_agentix_use_case_item_and_side_file_collapse():
     assert set(results) == {yml_path, Path("Packs/AgentixPack_x/pack_metadata.json")}
 
 
-def test_collect_related_files_main_items_agentix_use_case_side_file():
+@pytest.mark.parametrize(
+    "folder, side_file",
+    [
+        pytest.param("AgentixSkills", "Foo_skill.md", id="skill"),
+        pytest.param("AgentixHuntPlan", "Foo_huntplan.md", id="hunt plan"),
+    ],
+)
+def test_collect_related_files_main_items_agentix_hunt_plan_like_skill(
+    folder: str, side_file: str
+):
     """
     Given:
-    - An AgentixUseCase side file (<Name>_huntplan.yml) given with -i.
+    - An AgentixSkill _skill.md or an AgentixHuntPlan _huntplan.md given with -i.
     When:
     - Calling collect_related_files_main_items.
     Then:
-    - The side file is replaced by its parent item yml.
+    - Both are handled the same way (the hunt plan mirrors the skill).
     """
-    item_dir = Path("Packs/AgentixPack_x/AgentixUseCase/RmmAbuseDiscovery")
-    results = Initializer().collect_related_files_main_items(
-        {item_dir / "RmmAbuseDiscovery_huntplan.yml"}
-    )
-    assert results == {item_dir / "RmmAbuseDiscovery.yml"}
+    item_dir = Path(f"Packs/AgentixPack_x/{folder}/Foo")
+    results = Initializer().collect_related_files_main_items({item_dir / side_file})
+    assert results == {item_dir / side_file}
 
 
 @pytest.mark.parametrize(
@@ -1232,19 +1239,19 @@ def test_collect_related_files_main_items_agentix_use_case_side_file():
         "AG_validators.AG101_is_correct_mp.IsCorrectMPValidator",
     ],
 )
-def test_agentix_use_case_in_validator_scope(validator_path: str):
+def test_agentix_hunt_plan_in_validator_scope(validator_path: str):
     """
     Given:
-    - An existing validator that AgentixUseCase was opted in to.
+    - An existing validator that AgentixHuntPlan was opted in to.
     When:
     - Reading the content types the validator runs on.
     Then:
-    - AgentixUseCase is in its scope.
+    - AgentixHuntPlan is in its scope.
     """
     import importlib
 
-    from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-        AgentixUseCase,
+    from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+        AgentixHuntPlan,
     )
 
     module_name, class_name = validator_path.rsplit(".", 1)
@@ -1256,7 +1263,7 @@ def test_agentix_use_case_in_validator_scope(validator_path: str):
     )
     content_types = validator_cls().get_content_types()
 
-    assert AgentixUseCase in content_types
+    assert AgentixHuntPlan in content_types
 
 
 def test_git_paths_to_basecontent_set_old_object_parse_failure_falls_back(mocker):

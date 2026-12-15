@@ -4,10 +4,10 @@ from typing import Iterable, List, Union
 
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
-from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
-from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-    AgentixUseCase,
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
 )
+from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.classifier import Classifier
 from demisto_sdk.commands.content_graph.objects.correlation_rule import CorrelationRule
 from demisto_sdk.commands.content_graph.objects.dashboard import Dashboard
@@ -75,7 +75,7 @@ ContentTypes = Union[
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
-    AgentixUseCase,
+    AgentixHuntPlan,
     Knowledge,
 ]
 

@@ -142,9 +142,11 @@ AGENTIX_ACTIONS_DIR = "AgentixActions"
 AGENTIX_AGENTS_DIR = "AgentixAgents"
 AGENTIX_SKILLS_DIR = "AgentixSkills"
 # Singular folder name (no trailing 's'), like Knowledge.
-AGENTIX_USE_CASE_DIR = "AgentixUseCase"
-# Side file next to <Name>.yml holding the Agentix use case body; not an item itself.
-AGENTIX_USE_CASE_FILE_SUFFIX = "_huntplan.yml"
+AGENTIX_HUNT_PLAN_DIR = "AgentixHuntPlan"
+# Markdown body next to <Name>.yml, merged into `content` like a skill's _skill.md.
+AGENTIX_HUNT_PLAN_FILE_SUFFIX = "_huntplan.md"
+# The only allowed sub_type; the platform uses it to tell hunt plans apart.
+AGENTIX_HUNT_PLAN_SUB_TYPE = "huntplan"
 KNOWLEDGE_DIR = "Knowledge"
 
 # NAMES OF ENTITIES
@@ -306,7 +308,7 @@ class FileType(StrEnum):
     AGENTIX_AGENT = "agentixagent"
     AGENTIX_ACTION = "agentixaction"
     AGENTIX_SKILL = "agentixskill"
-    AGENTIX_USE_CASE = "agentixusecase"
+    AGENTIX_HUNT_PLAN = "agentixhuntplan"
     KNOWLEDGE = "knowledge"
 
 
@@ -351,7 +353,7 @@ RN_HEADER_BY_FILE_TYPE = {
     FileType.AGENTIX_AGENT: "Agents",
     FileType.AGENTIX_ACTION: "Actions",
     FileType.AGENTIX_SKILL: "Skills",
-    FileType.AGENTIX_USE_CASE: "Use Cases",
+    FileType.AGENTIX_HUNT_PLAN: "Hunt Plans",
     FileType.KNOWLEDGE: "Knowledge",
 }
 
@@ -397,7 +399,7 @@ ENTITY_TYPE_TO_DIR = {
     FileType.CASE_FIELD.value: CASE_FIELDS_DIR,
     FileType.CASE_LAYOUT.value: CASE_LAYOUTS_DIR,
     FileType.CASE_LAYOUT_RULE.value: CASE_LAYOUT_RULES_DIR,
-    FileType.AGENTIX_USE_CASE.value: AGENTIX_USE_CASE_DIR,
+    FileType.AGENTIX_HUNT_PLAN.value: AGENTIX_HUNT_PLAN_DIR,
     FileType.KNOWLEDGE.value: KNOWLEDGE_DIR,
 }
 
@@ -465,7 +467,7 @@ CONTENT_ENTITIES_DIRS = [
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_USE_CASE_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     KNOWLEDGE_DIR,
 ]
 
@@ -1658,7 +1660,7 @@ SUPPORT_LEVEL_HEADER = "supportlevelheader"
 CLASSIFICATION_TYPE = "classification"
 
 # From Version constants
-DEFAULT_AGENTIX_USE_CASE_FROM_VERSION = "8.15.0"
+DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION = "8.15.0"
 FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.INTEGRATION: "4.5.0",
     FileType.SCRIPT: "4.5.0",
@@ -1683,7 +1685,7 @@ FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.AGENTIX_ACTION: "8.12.0",
     FileType.AGENTIX_AGENT: "8.12.0",
     FileType.AGENTIX_SKILL: "8.15.0",
-    FileType.AGENTIX_USE_CASE: DEFAULT_AGENTIX_USE_CASE_FROM_VERSION,
+    FileType.AGENTIX_HUNT_PLAN: DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION,
     FileType.KNOWLEDGE: "8.15.0",
 }
 

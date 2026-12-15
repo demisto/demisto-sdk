@@ -1,4 +1,4 @@
 changes:
-- description: Added support for the **AgentixUseCase** content type (pack folder `AgentixUseCase`) in the content graph and in the **validate**, **prepare-content**, **upload** (zipped pack) and **format** commands. The item `AgentixUseCase/<Name>/<Name>.yml` and its `<Name>_huntplan.yml` side file are merged into one flat unified item, written as `agentixusecase-<Name>.yml`, with root `id` and `version` (no `commonfields`), the use case body keys at the root (no `content` field, and without the body `name`), and `sub_type` set to `huntplan` (the only allowed value; it is added when missing). A key set both in the item and in the side file raises an error. A body `id` is rejected because the use case id comes from `commonfields.id`. The side file is never uploaded on its own. Release notes use the **Use Cases** header.
+- description: Added support for the AgentixHuntPlan content item (hunt plans with a Markdown `_huntplan.md` body merged under `content`).
   type: feature
 pr_number: 'xxxx'

@@ -9,10 +9,10 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
     AgentixActionTest,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
-from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
-from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-    AgentixUseCase,
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
 )
+from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
 )
@@ -121,8 +121,8 @@ class PackContentItems(BaseModel):
         [], alias=ContentType.AGENTIX_ACTION_TEST.value
     )
     agentix_skill: List[AgentixSkill] = Field([], alias=ContentType.AGENTIX_SKILL.value)
-    agentix_use_case: List[AgentixUseCase] = Field(
-        [], alias=ContentType.AGENTIX_USE_CASE.value
+    agentix_hunt_plan: List[AgentixHuntPlan] = Field(
+        [], alias=ContentType.AGENTIX_HUNT_PLAN.value
     )
     knowledge: List[Knowledge] = Field([], alias=ContentType.KNOWLEDGE.value)
 

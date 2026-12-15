@@ -4,8 +4,8 @@ from typing import Dict, List, Optional
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_USE_CASE_DIR,
     ASSETS_MODELING_RULES_DIR,
     CASE_FIELDS_DIR,
     CASE_LAYOUT_RULES_DIR,
@@ -23,8 +23,8 @@ from demisto_sdk.commands.common.constants import (
 )
 from TestSuite.agentix_action import AgentixAction
 from TestSuite.agentix_agent import AgentixAgent
+from TestSuite.agentix_hunt_plan import AgentixHuntPlan
 from TestSuite.agentix_skill import AgentixSkill
-from TestSuite.agentix_use_case import AgentixUseCase
 from TestSuite.case_field import CaseField
 from TestSuite.case_layout import CaseLayout
 from TestSuite.case_layout_rule import CaseLayoutRule
@@ -131,7 +131,7 @@ class Pack(TestSuiteBase):
         self.agentix_actions: List[AgentixAction] = list()
         self.agentix_agents: List[AgentixAgent] = list()
         self.agentix_skills: List[AgentixSkill] = list()
-        self.agentix_use_cases: List[AgentixUseCase] = list()
+        self.agentix_hunt_plans: List[AgentixHuntPlan] = list()
         self.knowledges: List[Knowledge] = list()
 
         # Create base pack
@@ -282,8 +282,8 @@ class Pack(TestSuiteBase):
         self._agentix_skills_path = self._pack_path / AGENTIX_SKILLS_DIR
         self._agentix_skills_path.mkdir(exist_ok=True)
 
-        self._agentix_use_cases_path = self._pack_path / AGENTIX_USE_CASE_DIR
-        self._agentix_use_cases_path.mkdir(exist_ok=True)
+        self._agentix_hunt_plans_path = self._pack_path / AGENTIX_HUNT_PLAN_DIR
+        self._agentix_hunt_plans_path.mkdir(exist_ok=True)
 
         self._knowledges_path = self._pack_path / KNOWLEDGE_DIR
         self._knowledges_path.mkdir(exist_ok=True)
@@ -902,21 +902,21 @@ class Pack(TestSuiteBase):
         self.agentix_skills.append(agentix_skill)
         return agentix_skill
 
-    def create_agentix_use_case(
+    def create_agentix_hunt_plan(
         self,
         name: Optional[str] = None,
         yml: Optional[dict] = None,
-        use_case: Optional[dict] = None,
-    ) -> AgentixUseCase:
-        """Create a TestSuite ``AgentixUseCase`` under this pack's ``AgentixUseCase/`` folder."""
+        hunt_plan_content: Optional[str] = None,
+    ) -> AgentixHuntPlan:
+        """Create a TestSuite ``AgentixHuntPlan`` under this pack's ``AgentixHuntPlan/`` folder."""
         if name is None:
-            name = f"agentix_use_case-{len(self.agentix_use_cases)}"
-        agentix_use_case = AgentixUseCase(
-            self._agentix_use_cases_path, name, self._repo
+            name = f"agentix_hunt_plan-{len(self.agentix_hunt_plans)}"
+        agentix_hunt_plan = AgentixHuntPlan(
+            self._agentix_hunt_plans_path, name, self._repo
         )
-        agentix_use_case.build(yml=yml, use_case=use_case)
-        self.agentix_use_cases.append(agentix_use_case)
-        return agentix_use_case
+        agentix_hunt_plan.build(yml=yml, hunt_plan_content=hunt_plan_content)
+        self.agentix_hunt_plans.append(agentix_hunt_plan)
+        return agentix_hunt_plan
 
     def create_knowledge(
         self,

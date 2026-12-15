@@ -1263,10 +1263,10 @@ def test_AG112_skill_description_counts_toward_budget():
         pytest.param(["platform", "xsoar_saas"], 1, id="platform and xsoar_saas"),
     ],
 )
-def test_is_correct_marketplace_agentix_use_case(marketplaces, expected_failures):
+def test_is_correct_marketplace_agentix_hunt_plan(marketplaces, expected_failures):
     """
     Given
-    - An AgentixUseCase item with a given marketplaces list.
+    - An AgentixHuntPlan item with a given marketplaces list.
 
     When
     - Calling the IsCorrectMPValidator (AG101) obtain_invalid_content_items function.
@@ -1276,10 +1276,10 @@ def test_is_correct_marketplace_agentix_use_case(marketplaces, expected_failures
     """
     from demisto_sdk.commands.common.constants import MarketplaceVersions
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_use_case_object,
+        create_agentix_hunt_plan_object,
     )
 
-    item = create_agentix_use_case_object()
+    item = create_agentix_hunt_plan_object()
     # Set on the model: the parser keeps only 'platform' (the supported marketplace).
     item.marketplaces = [MarketplaceVersions(mp) for mp in marketplaces]
     results = IsCorrectMPValidator().obtain_invalid_content_items([item])

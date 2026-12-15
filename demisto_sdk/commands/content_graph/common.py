@@ -11,7 +11,7 @@ from ruamel.yaml.scalarstring import (  # noqa: TID251 - only importing FoldedSc
 )
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_USE_CASE_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     DEMISTO_SDK_NEO4J_DATABASE_HTTP,
     DEMISTO_SDK_NEO4J_DATABASE_URL,
     DEMISTO_SDK_NEO4J_PASSWORD,
@@ -120,7 +120,7 @@ class ContentType(StrEnum):
     AGENTIX_ACTION = "AgentixAction"
     AGENTIX_ACTION_TEST = "AgentixActionTest"
     AGENTIX_SKILL = "AgentixSkill"
-    AGENTIX_USE_CASE = "AgentixUseCase"
+    AGENTIX_HUNT_PLAN = "AgentixHuntPlan"
     KNOWLEDGE = "Knowledge"
     CONNECTOR = "Connector"
 
@@ -281,21 +281,21 @@ class ContentType(StrEnum):
             if path.parts[-2] == KNOWLEDGE_DIR or path.parts[-3] == KNOWLEDGE_DIR:
                 return cls.KNOWLEDGE
             elif (
-                path.parts[-2] == AGENTIX_USE_CASE_DIR
-                or path.parts[-3] == AGENTIX_USE_CASE_DIR
+                path.parts[-2] == AGENTIX_HUNT_PLAN_DIR
+                or path.parts[-3] == AGENTIX_HUNT_PLAN_DIR
             ):
-                return cls.AGENTIX_USE_CASE
+                return cls.AGENTIX_HUNT_PLAN
             elif path.parts[-2][:-1] in ContentType.values():
                 content_type_dir = path.parts[-2]
             elif path.parts[-3][:-1] in ContentType.values():
                 content_type_dir = path.parts[-3]
             else:
                 raise ValueError(f"Could not find content type in path {path}")
-        # Knowledge and AgentixUseCase use a singular folder name (no trailing 's')
+        # Knowledge and AgentixHuntPlan use a singular folder name (no trailing 's')
         if content_type_dir == KNOWLEDGE_DIR:
             return cls.KNOWLEDGE
-        if content_type_dir == AGENTIX_USE_CASE_DIR:
-            return cls.AGENTIX_USE_CASE
+        if content_type_dir == AGENTIX_HUNT_PLAN_DIR:
+            return cls.AGENTIX_HUNT_PLAN
         return cls(content_type_dir[:-1])  # remove the `s`
 
     @staticmethod
@@ -308,8 +308,8 @@ class ContentType(StrEnum):
             return f"{ContentType.CLASSIFIER}s"
         if self == ContentType.KNOWLEDGE:
             return KNOWLEDGE_DIR
-        if self == ContentType.AGENTIX_USE_CASE:
-            return AGENTIX_USE_CASE_DIR
+        if self == ContentType.AGENTIX_HUNT_PLAN:
+            return AGENTIX_HUNT_PLAN_DIR
         return f"{self.value}s"
 
     @staticmethod
@@ -426,8 +426,8 @@ class ContentType(StrEnum):
             return "Actions"
         elif self == ContentType.AGENTIX_SKILL:
             return "Skills"
-        elif self == ContentType.AGENTIX_USE_CASE:
-            return "Use Cases"
+        elif self == ContentType.AGENTIX_HUNT_PLAN:
+            return "Hunt Plans"
         elif self == ContentType.KNOWLEDGE:
             return "Knowledge"
         separated_str = pascalToSpace(self)
@@ -458,8 +458,8 @@ class ContentType(StrEnum):
             return ContentType.AGENTIX_ACTION
         elif header == "Skills":
             return ContentType.AGENTIX_SKILL
-        elif header == "Use Cases":
-            return ContentType.AGENTIX_USE_CASE
+        elif header == "Hunt Plans":
+            return ContentType.AGENTIX_HUNT_PLAN
         elif header == "Knowledge":
             return ContentType.KNOWLEDGE
         normalized_header = header.rstrip("s").replace(" ", "_").upper()

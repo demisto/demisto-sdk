@@ -12,7 +12,7 @@ from pytest_mock import MockerFixture
 
 from demisto_sdk.commands.common import tools
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_USE_CASE_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     DEFAULT_CONTENT_ITEM_TO_VERSION,
     DEMISTO_GIT_PRIMARY_BRANCH,
     DOC_FILES_DIR,
@@ -2676,24 +2676,20 @@ def test_string_to_bool_error(value: str):
         ("Packs/myPack/some_random_file", None),
         ("some_random_file_not_under_Packs", None),
         (
-            f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/MyUseCase/MyUseCase.yml",
-            FileType.AGENTIX_USE_CASE,
+            f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/MyHuntPlan.yml",
+            FileType.AGENTIX_HUNT_PLAN,
         ),
         (
-            f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/MyUseCase/MyUseCase_huntplan.yml",
+            f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/MyHuntPlan_huntplan.md",
             None,
         ),
         (
-            f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/MyUseCase/MyUseCase_huntplan.yaml",
+            "Packs/myPack/AgentixSkills/MySkill/MySkill_skill.md",
             None,
         ),
+        (f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/Bar.yml", None),
         (
-            f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/MyUseCase/MyUseCase_HuntPlan.yml",
-            None,
-        ),
-        (f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/MyUseCase/Bar.yml", None),
-        (
-            f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/MyUseCase/MyUseCase_test.yml",
+            f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/MyHuntPlan_test.yml",
             None,
         ),
     ),
@@ -2703,93 +2699,44 @@ def test_find_type_by_path(path: Path, expected_type: Optional[FileType]):
 
 
 @pytest.mark.parametrize(
-    "file_name, expected",
+    "file_name, body, expected_type",
     [
-        pytest.param("Foo_huntplan.yml", True, id="side file .yml"),
-        pytest.param("Foo_huntplan.yaml", True, id="side file .yaml"),
-        pytest.param("Foo_HuntPlan.yml", True, id="side file mixed case"),
-        pytest.param("Foo_HUNTPLAN.YAML", True, id="side file upper case"),
-        pytest.param(
-            "Foo_threathuntusecase.yml", False, id="legacy threathuntusecase suffix"
-        ),
-        pytest.param("Bar.yml", False, id="mismatched item name"),
-        pytest.param("Foo.yml", False, id="item yml"),
-        pytest.param("Foo_huntplan.md", False, id="not yaml"),
+        pytest.param("Foo.yml", None, FileType.AGENTIX_HUNT_PLAN, id="item yml"),
+        pytest.param("Foo.yaml", None, FileType.AGENTIX_HUNT_PLAN, id="item yaml"),
+        pytest.param("Foo_huntplan.md", "## Objective\n", None, id="markdown body"),
+        pytest.param("Bar.yml", None, None, id="mismatched item name"),
+        pytest.param("Foo_test.yml", None, None, id="test file"),
     ],
 )
-def test_is_agentix_use_case_side_file(file_name: str, expected: bool):
-    """
-    Given:
-        - A file name inside AgentixUseCase/Foo/.
-    When:
-        - Calling is_agentix_use_case_side_file.
-    Then:
-        - Only a YAML file whose stem ends in _huntplan (any case) is a side file.
-    """
-    from demisto_sdk.commands.common.tools import (
-        is_agentix_use_case_side_file,
-    )
-
-    path = Path(f"Packs/myPack/{AGENTIX_USE_CASE_DIR}/Foo/{file_name}")
-    assert is_agentix_use_case_side_file(path) is expected
-
-
-def test_is_agentix_use_case_side_file_outside_hunt_folder():
-    """
-    Given:
-        - A _huntplan.yml file outside AgentixUseCase.
-    When:
-        - Calling is_agentix_use_case_side_file.
-    Then:
-        - It is not an Agentix use case side file.
-    """
-    from demisto_sdk.commands.common.tools import (
-        is_agentix_use_case_side_file,
-    )
-
-    assert not is_agentix_use_case_side_file(
-        Path("Packs/myPack/AgentixSkills/Foo/Foo_huntplan.yml")
-    )
-
-
-@pytest.mark.parametrize(
-    "file_name, expected_type",
-    [
-        pytest.param("Foo.yml", FileType.AGENTIX_USE_CASE, id="item yml"),
-        pytest.param("Foo.yaml", FileType.AGENTIX_USE_CASE, id="item yaml"),
-        pytest.param("Foo_huntplan.yml", None, id="side file .yml"),
-        pytest.param("Foo_huntplan.yaml", None, id="side file .yaml"),
-        pytest.param("Foo_HuntPlan.yml", None, id="side file mixed case"),
-        pytest.param(
-            "Foo_threathuntusecase.yml", None, id="legacy threathuntusecase suffix"
-        ),
-        pytest.param("Bar.yml", None, id="mismatched item name"),
-    ],
-)
-def test_find_type_agentix_use_case(
-    tmp_path: Path, file_name: str, expected_type: Optional[FileType]
+def test_find_type_agentix_hunt_plan(
+    tmp_path: Path,
+    file_name: str,
+    body: Optional[str],
+    expected_type: Optional[FileType],
 ):
     """
     Given:
-        - A YAML file inside AgentixUseCase/Foo/ whose content looks like an
-          Agentix use case item (commonfields, name, description).
+        - A file inside AgentixHuntPlan/Foo/: an item-like YAML or the Markdown body.
     When:
         - Calling find_type (path rules first, then content match).
     Then:
-        - Only Foo/Foo.yml or Foo/Foo.yaml is FileType.AGENTIX_USE_CASE; side files
-          (any case, .yml or .yaml) and a mismatched name are not classified (None).
+        - Only Foo/Foo.yml or Foo/Foo.yaml is FileType.AGENTIX_HUNT_PLAN; the
+          _huntplan.md body, tests and a mismatched name are not items (None).
     """
-    item_dir = tmp_path / "Packs" / "myPack" / AGENTIX_USE_CASE_DIR / "Foo"
+    item_dir = tmp_path / "Packs" / "myPack" / AGENTIX_HUNT_PLAN_DIR / "Foo"
     item_dir.mkdir(parents=True)
     path = item_dir / file_name
-    write_dict(
-        path,
-        {
-            "commonfields": {"id": "my-use-case", "version": -1},
-            "name": "My Use Case",
-            "description": "An Agentix use case.",
-        },
-    )
+    if body is not None:
+        path.write_text(body)
+    else:
+        write_dict(
+            path,
+            {
+                "commonfields": {"id": "my-hunt-plan", "version": -1},
+                "name": "My Hunt Plan",
+                "description": "An Agentix hunt plan.",
+            },
+        )
 
     assert find_type(str(path)) == expected_type
 

@@ -16,6 +16,8 @@ mapping:
   description:
     type: str
     required: true
+  content:
+    type: str
   sub_type:
     type: str
     required: false

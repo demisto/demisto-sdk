@@ -14,10 +14,10 @@ from demisto_sdk.commands.common.handlers import DEFAULT_YAML_HANDLER as yaml
 from demisto_sdk.commands.common.tools import set_value
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
-from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
-from demisto_sdk.commands.content_graph.objects.agentix_use_case import (
-    AgentixUseCase,
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
 )
+from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
 )
@@ -58,10 +58,10 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action import (
     AgentixActionParser,
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
-from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
-from demisto_sdk.commands.content_graph.parsers.agentix_use_case import (
-    AgentixUseCaseParser,
+from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+    AgentixHuntPlanParser,
 )
+from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.connector import ConnectorParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
 from demisto_sdk.commands.content_graph.parsers.parsing_rule import (
@@ -1044,41 +1044,47 @@ def create_agentix_skill_object(
     return AgentixSkill.from_orm(parser)
 
 
-def create_agentix_use_case_object(
+def create_agentix_hunt_plan_object(
     paths: Optional[List[str]] = None,
     values: Optional[List[Any]] = None,
     pack_info: Optional[Dict[str, Any]] = None,
-    use_case_name: Optional[str] = None,
-    use_case: Optional[dict] = None,
+    hunt_plan_name: Optional[str] = None,
+    hunt_plan_content: Optional[str] = None,
     keys_to_remove: Optional[List[str]] = None,
-) -> AgentixUseCase:
-    """Create an AgentixUseCase object from the graph test data, with altered fields.
+) -> AgentixHuntPlan:
+    """Create an AgentixHuntPlan object from the graph test data, with altered fields.
 
-    ``use_case`` replaces the ``_huntplan.yml`` side file content; ``keys_to_remove``
+    ``hunt_plan_content`` replaces the ``_huntplan.md`` body; ``keys_to_remove``
     drops top-level keys from the item YAML.
     """
-    yml = load_yaml("agentix_use_case.yml")
+    yml = load_yaml("agentix_hunt_plan.yml")
     update_keys(yml, paths, values)
     for key in keys_to_remove or []:
         yml.pop(key, None)
     pack = REPO.create_pack()
     if pack_info:
         pack.set_data(**pack_info)
-    agentix_use_case = pack.create_agentix_use_case(
-        name=use_case_name,
+    agentix_hunt_plan = pack.create_agentix_hunt_plan(
+        name=hunt_plan_name,
         yml=yml,
-        use_case=(
-            use_case
-            if use_case is not None
-            else load_yaml("agentix_use_case_huntplan.yml")
+        hunt_plan_content=(
+            hunt_plan_content
+            if hunt_plan_content is not None
+            else (
+                Path(__file__).parents[2]
+                / "content_graph"
+                / "tests"
+                / "test_data"
+                / "agentix_hunt_plan_huntplan.md"
+            ).read_text()
         ),
     )
-    parser = AgentixUseCaseParser(
-        Path(agentix_use_case.path),
+    parser = AgentixHuntPlanParser(
+        Path(agentix_hunt_plan.path),
         list(MarketplaceVersions),
         pack_supported_modules=[],
     )
-    return AgentixUseCase.from_orm(parser)
+    return AgentixHuntPlan.from_orm(parser)
 
 
 def create_connector_object(

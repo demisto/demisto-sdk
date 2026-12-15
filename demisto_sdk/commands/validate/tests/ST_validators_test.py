@@ -1552,10 +1552,10 @@ class TestStandardizedIdAndNameFields:
             )
 
 
-def test_SchemaValidator_agentix_use_case_valid():
+def test_SchemaValidator_agentix_hunt_plan_valid():
     """
     Given:
-        - a valid AgentixUseCase item with its _huntplan.yml side file,
+        - a valid AgentixHuntPlan item with its _huntplan.md side file,
           plus an unknown top-level field (ignored by the strict model)
     When:
         - execute the SchemaValidator (ST110 validation) on the item
@@ -1563,49 +1563,51 @@ def test_SchemaValidator_agentix_use_case_valid():
         - Ensure no structure error is reported; the side file is not validated
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_use_case_object,
+        create_agentix_hunt_plan_object,
     )
 
-    item = create_agentix_use_case_object(paths=["some_future_field"], values=["value"])
+    item = create_agentix_hunt_plan_object(
+        paths=["some_future_field"], values=["value"]
+    )
 
     assert not SchemaValidator().obtain_invalid_content_items([item])
 
 
 @pytest.mark.parametrize("sub_type", ["threathunt", "other"])
-def test_SchemaValidator_agentix_use_case_invalid_sub_type(sub_type):
+def test_SchemaValidator_agentix_hunt_plan_invalid_sub_type(sub_type):
     """
     Given:
-        - an AgentixUseCase item whose sub_type is not 'huntplan'
+        - an AgentixHuntPlan item whose sub_type is not 'huntplan'
     When:
         - execute the SchemaValidator (ST110 validation) on the item
     Then:
         - Ensure the validation fails on 'sub_type'
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_use_case_object,
+        create_agentix_hunt_plan_object,
     )
 
-    item = create_agentix_use_case_object(paths=["sub_type"], values=[sub_type])
+    item = create_agentix_hunt_plan_object(paths=["sub_type"], values=[sub_type])
 
     results = SchemaValidator().obtain_invalid_content_items([item])
     assert len(results) == 1
     assert "sub_type" in results[0].message
 
 
-def test_SchemaValidator_agentix_use_case_missing_description():
+def test_SchemaValidator_agentix_hunt_plan_missing_description():
     """
     Given:
-        - an AgentixUseCase item without the mandatory 'description'
+        - an AgentixHuntPlan item without the mandatory 'description'
     When:
         - execute the SchemaValidator (ST110 validation) on the item
     Then:
         - Ensure the validation fails on 'description'
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_use_case_object,
+        create_agentix_hunt_plan_object,
     )
 
-    item = create_agentix_use_case_object(keys_to_remove=["description"])
+    item = create_agentix_hunt_plan_object(keys_to_remove=["description"])
 
     results = SchemaValidator().obtain_invalid_content_items([item])
     assert len(results) == 1

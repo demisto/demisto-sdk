@@ -11,9 +11,9 @@ from typing_extensions import Annotated
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
     AGENTIX_SKILLS_DIR,
-    AGENTIX_USE_CASE_DIR,
-    AGENTIX_USE_CASE_FILE_SUFFIX,
     AUTHOR_IMAGE_FILE_NAME,
     CASE_FIELDS_DIR,
     CASE_LAYOUTS_DIR,
@@ -254,11 +254,11 @@ class InvalidAgentixSkillFileName(InvalidPathException):
     )
 
 
-class InvalidAgentixUseCaseFileName(InvalidPathException):
+class InvalidAgentixHuntPlanFileName(InvalidPathException):
     message = (
-        "AgentixUseCase files must be placed in a subfolder under AgentixUseCase, "
-        "e.g. `AgentixUseCase/{UseCaseName}/{UseCaseName}.yml` or "
-        "`AgentixUseCase/{UseCaseName}/{UseCaseName}_huntplan.yml`"
+        "AgentixHuntPlan files must be placed in a subfolder under AgentixHuntPlan, "
+        "e.g. `AgentixHuntPlan/{HuntPlanName}/{HuntPlanName}.yml` or "
+        "`AgentixHuntPlan/{HuntPlanName}/{HuntPlanName}_huntplan.md`"
     )
 
 
@@ -367,8 +367,8 @@ def _validate_depth_one(
     if first_level_folder == AGENTIX_SKILLS_DIR:
         raise InvalidAgentixSkillFileName
 
-    if first_level_folder == AGENTIX_USE_CASE_DIR:
-        raise InvalidAgentixUseCaseFileName
+    if first_level_folder == AGENTIX_HUNT_PLAN_DIR:
+        raise InvalidAgentixHuntPlanFileName
 
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
@@ -453,11 +453,11 @@ def _validate_depth_two(
     ):
         raise InvalidAgentixSkillFileName
 
-    elif first_level_folder == AGENTIX_USE_CASE_DIR and not (
+    elif first_level_folder == AGENTIX_HUNT_PLAN_DIR and not (
         (path.stem == path.parent.name and path.suffix == ".yml")
-        or (path.name == f"{path.parent.name}{AGENTIX_USE_CASE_FILE_SUFFIX}")
+        or (path.name == f"{path.parent.name}{AGENTIX_HUNT_PLAN_FILE_SUFFIX}")
     ):
-        raise InvalidAgentixUseCaseFileName
+        raise InvalidAgentixHuntPlanFileName
 
     elif first_level_folder == KNOWLEDGE_DIR and not (
         path.stem == path.parent.name and path.suffix == ".yml"

@@ -52,8 +52,8 @@ def parser(mocker):
     mocker.patch.object(p, "iter_connectors", return_value=iter(()))
 
     fake_pack_parser = MagicMock(name="PackParser_instance")
-    # ``PackParser.derived_pack`` defaults to None; an unconfigured MagicMock would fabricate a phantom twin.
-    fake_pack_parser.derived_pack = None
+    # ``PackParser.managed_variant`` defaults to None; an unconfigured MagicMock would fabricate a phantom variant.
+    fake_pack_parser.managed_variant = None
 
     fake_connector_parser = MagicMock(name="ConnectorParser_instance")
 

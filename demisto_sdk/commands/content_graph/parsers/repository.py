@@ -13,7 +13,7 @@ from demisto_sdk.commands.content_graph.parsers.content_item import (
     NotAContentItemException,
 )
 from demisto_sdk.commands.content_graph.parsers.pack import (
-    DerivedPackParser,
+    ManagedVariantParser,
     PackParser,
 )
 
@@ -38,7 +38,7 @@ class RepositoryParser:
             packs_to_parse (Optional[List[str]]): A list of packs to parse. If not provided, parses all packs.
         """
         self.path: Path = path
-        self.packs: List[Union[PackParser, DerivedPackParser]] = []
+        self.packs: List[Union[PackParser, ManagedVariantParser]] = []
         self.connectors: List[ConnectorParser] = []
 
     def parse(
@@ -61,9 +61,9 @@ class RepositoryParser:
                 ):
                     if pack:
                         self.packs.append(pack)
-                        # Collect derived pack if the pack generated one
-                        if hasattr(pack, "derived_pack") and pack.derived_pack:
-                            self.packs.append(pack.derived_pack)
+                        # Collect the managed variant if the pack generated one
+                        if pack.managed_variant is not None:
+                            self.packs.append(pack.managed_variant)
                         if progress_bar:
                             progress_bar.update(1)
         except Exception as e:

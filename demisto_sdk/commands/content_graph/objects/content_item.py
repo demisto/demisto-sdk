@@ -36,7 +36,6 @@ from demisto_sdk.commands.common.tools import (
     write_dict,
 )
 from demisto_sdk.commands.content_graph.common import (
-    EXCLUDE_FROM_TIGHTLY_COUPLED_KEY,
     ContentType,
     RelationshipType,
     append_supported_modules,
@@ -63,7 +62,6 @@ class ContentItem(BaseContent):
     pack: Any = Field(None, exclude=True, repr=False)
     support: str = ""
     is_silent: bool = False
-    exclude_from_tightly_coupled: bool = False
     is_content_private: bool = False
     upload_path: Optional[Path] = None
 
@@ -308,9 +306,8 @@ class ContentItem(BaseContent):
         return MarketplaceSuffixPreparer.prepare(data, current_marketplace)
 
     def _data_without_build_flags(self) -> dict:
-        """A copy of ``self.data`` without the SDK-only and CI-injected keys (``self.data`` is cached)."""
+        """A copy of ``self.data`` without the CI-injected keys (``self.data`` is cached)."""
         data = remove_ci_injected_keys(dict(self.data))
-        data.pop(EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, None)
         return data
 
     def summary(

@@ -47,8 +47,6 @@ mapping:
     allowempty: true
   custom:
     type: bool
-  excludefromtightlycoupled:
-    type: bool
   is_content_private:
     type: bool
   id:xsoar:

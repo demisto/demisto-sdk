@@ -848,6 +848,32 @@ def test_all_files_gather_includes_connectors(mocker):
     assert connector in obj_set
 
 
+def test_all_files_gather_excludes_managed_variant_packs(mocker):
+    """
+    Given:
+    - ALL_FILES (-a) execution mode where ContentDTO.from_path returns a regular
+      pack and a synthetic managed variant pack.
+    When:
+    - Calling the base Initializer.gather_objects_to_run_on.
+    Then:
+    - Make sure only the regular pack is a validation target; the managed variant is filtered out.
+    """
+    from demisto_sdk.commands.content_graph.objects.repository import ContentDTO
+
+    regular_pack = create_pack_object()
+    variant_pack = create_pack_object()
+    variant_pack.is_managed_variant = True
+    variant_pack.managed_variant_of = regular_pack.object_id
+    fake_dto = ContentDTO.construct(packs=[regular_pack, variant_pack], connectors=[])
+    mocker.patch.object(ContentDTO, "from_path", return_value=fake_dto)
+
+    initializer = Initializer(execution_mode=ExecutionMode.ALL_FILES)
+    obj_set, _ = initializer.gather_objects_to_run_on()
+    packs_to_run = [obj for obj in obj_set if obj.content_type == ContentType.PACK]
+
+    assert packs_to_run == [regular_pack]
+
+
 def test_load_files_with_pack_path(repo):
     """
     Given:

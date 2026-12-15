@@ -18,11 +18,6 @@ mapping:
     required: true
   content:
     type: str
-  sub_type:
-    type: str
-    required: false
-    enum:
-    - huntplan
   tags:
     type: seq
     sequence:

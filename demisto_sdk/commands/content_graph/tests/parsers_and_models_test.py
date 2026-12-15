@@ -3964,15 +3964,15 @@ class TestAgentixHuntPlan:
             "commonfields" in str(error.field_name) for error in parser.structure_errors
         )
 
-    def test_sub_type_parsed(self, pack: Pack):
+    @pytest.mark.parametrize("legacy", ["huntplan", "threathunt", ["x"], None])
+    def test_legacy_sub_type_is_ignored(self, pack: Pack, legacy):
         """
         Given:
-            - An AgentixHuntPlan item YAML with ``sub_type: huntplan``.
+            - An AgentixHuntPlan wrapper with or without a legacy ``sub_type`` (any value).
         When:
-            - Parsing it and building the graph model.
+            - Parsing it, building the model and validating it with StrictAgentixHuntPlan.
         Then:
-            - The parser and the model carry sub_type == "huntplan" and the strict
-              model reports no structure errors.
+            - It parses with no structure errors and neither model exposes ``sub_type``.
         """
         from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
             AgentixHuntPlan,
@@ -3980,123 +3980,22 @@ class TestAgentixHuntPlan:
         from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
             AgentixHuntPlanParser,
         )
-
-        data = load_yaml("agentix_hunt_plan.yml")
-        assert data["sub_type"] == "huntplan"
-        item_path = self._create_agentix_hunt_plan(pack, data)
-        parser = AgentixHuntPlanParser(
-            item_path, list(MarketplaceVersions), pack_supported_modules=[]
-        )
-
-        assert parser.sub_type == "huntplan"
-        assert not parser.structure_errors
-        assert AgentixHuntPlan.from_orm(parser).sub_type == "huntplan"
-
-    def test_sub_type_missing_is_none(self, pack: Pack):
-        """
-        Given:
-            - An AgentixHuntPlan item YAML without ``sub_type``.
-        When:
-            - Parsing it and building the graph model.
-        Then:
-            - The item still parses with no structure errors and sub_type is None.
-        """
-        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
-            AgentixHuntPlan,
-        )
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
-            AgentixHuntPlanParser,
-        )
-
-        data = load_yaml("agentix_hunt_plan.yml")
-        data.pop("sub_type")
-        item_path = self._create_agentix_hunt_plan(pack, data)
-        parser = AgentixHuntPlanParser(
-            item_path, list(MarketplaceVersions), pack_supported_modules=[]
-        )
-
-        assert parser.sub_type is None
-        assert not parser.structure_errors
-        assert AgentixHuntPlan.from_orm(parser).sub_type is None
-
-    @pytest.mark.parametrize(
-        "sub_type, expected",
-        [
-            pytest.param("huntplan", "huntplan", id="huntplan"),
-            pytest.param(None, None, id="absent"),
-        ],
-    )
-    def test_strict_model_accepts_sub_type(self, sub_type, expected):
-        """
-        Given:
-            - Item data with or without ``sub_type``.
-        When:
-            - Validating it with StrictAgentixHuntPlan.
-        Then:
-            - The strict model accepts it and exposes the value (None when absent).
-        """
         from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
             StrictAgentixHuntPlan,
         )
 
         data = load_yaml("agentix_hunt_plan.yml")
-        data.pop("sub_type")
-        if sub_type is not None:
-            data["sub_type"] = sub_type
-
-        assert StrictAgentixHuntPlan.parse_obj(data).sub_type == expected
-
-    @pytest.mark.parametrize(
-        "bad_value",
-        [
-            pytest.param("threathunt", id="legacy threathunt"),
-            pytest.param("other", id="unknown string"),
-        ],
-    )
-    def test_strict_model_rejects_other_sub_type(self, bad_value):
-        """
-        Given:
-            - Item data whose sub_type is a string other than ``huntplan``.
-        When:
-            - Validating it with StrictAgentixHuntPlan.
-        Then:
-            - A ValidationError is raised for sub_type.
-        """
-        from pydantic import ValidationError
-
-        from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
-            StrictAgentixHuntPlan,
-        )
-
-        data = load_yaml("agentix_hunt_plan.yml")
-        data["sub_type"] = bad_value
-
-        with pytest.raises(ValidationError, match="sub_type"):
-            StrictAgentixHuntPlan.parse_obj(data)
-
-    @pytest.mark.parametrize("bad_value", [["huntplan"], {"a": 1}, 1, "threathunt"])
-    def test_strict_model_rejects_non_string_sub_type(self, pack: Pack, bad_value):
-        """
-        Given:
-            - An AgentixHuntPlan item YAML whose sub_type is not a string.
-        When:
-            - Parsing it.
-        Then:
-            - A structure error is reported for sub_type.
-        """
-        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
-            AgentixHuntPlanParser,
-        )
-
-        data = load_yaml("agentix_hunt_plan.yml")
-        data["sub_type"] = bad_value
+        assert "sub_type" not in data
+        if legacy is not None:
+            data["sub_type"] = legacy
         item_path = self._create_agentix_hunt_plan(pack, data)
         parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
-        assert any(
-            "sub_type" in str(error.field_name) for error in parser.structure_errors
-        )
+
+        assert not parser.structure_errors
+        assert not hasattr(AgentixHuntPlan.from_orm(parser), "sub_type")
+        assert not hasattr(StrictAgentixHuntPlan.parse_obj(data), "sub_type")
 
     def test_strict_model_accepts_content(self):
         """

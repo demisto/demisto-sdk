@@ -2,6 +2,7 @@
 
 import zipfile
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -29,13 +30,30 @@ def _body() -> str:
     return (TEST_DATA / "agentix_hunt_plan_huntplan.md").read_text()
 
 
-def _assert_unified(unified: dict) -> None:
-    """Assert the unified item keeps the wrapper fields and carries the stripped body under ``content``."""
-    assert unified["commonfields"]["id"] == "rmm-abuse-discovery"
+EXPECTED_KEYS = [
+    "id",
+    "version",
+    "name",
+    "description",
+    "fromversion",
+    "supportedModules",
+    "marketplaces",
+    "content",
+]
+
+
+def _assert_unified(unified: dict, content: Optional[str] = None) -> None:
+    """Assert the flat unified shape: root id/version first, no commonfields/sub_type, content last."""
+    assert list(unified) == EXPECTED_KEYS
+    assert unified["id"] == "rmm-abuse-discovery"
+    assert unified["version"] == -1
     assert unified["name"] == "RMM Abuse Discovery"
-    assert unified["sub_type"] == "huntplan"
-    assert unified["content"] == _body().strip()
-    assert "objective" not in unified
+    assert unified["description"].startswith("Find which remote monitoring")
+    assert unified["fromversion"] == "8.15.0"
+    assert unified["marketplaces"] == ["platform"]
+    assert unified["content"] == (_body().strip() if content is None else content)
+    assert "commonfields" not in unified
+    assert "sub_type" not in unified
 
 
 @pytest.fixture
@@ -95,7 +113,6 @@ def test_testsuite_default_agentix_hunt_plan_parses(repo: Repo):
     assert isinstance(model, AgentixHuntPlan)
     assert model.object_id == "sample-agentix-hunt-plan"
     assert model.name == "Sample Agentix Hunt Plan"
-    assert model.sub_type == "huntplan"
     assert model.content.startswith("## Objective")
     assert not model.structure_errors
     assert model.hunt_plan_content_file.exist
@@ -105,7 +122,7 @@ def test_prepare_for_upload_merges_markdown_into_content(agentix_hunt_plan_pack:
     """
     Given: an AgentixHuntPlan with a _huntplan.md body.
     When: calling prepare_for_upload for the platform marketplace.
-    Then: the stripped Markdown is under ``content`` and ``sub_type`` is ``huntplan``.
+    Then: the item is flat (root id/version, no sub_type) with the stripped Markdown under ``content``, last.
     """
     data = _only_agentix_hunt_plan(agentix_hunt_plan_pack).prepare_for_upload(
         MarketplaceVersions.PLATFORM
@@ -114,36 +131,64 @@ def test_prepare_for_upload_merges_markdown_into_content(agentix_hunt_plan_pack:
     _assert_unified(data)
 
 
-def test_prepare_for_upload_adds_missing_sub_type(repo: Repo, mocker):
+def test_prepare_for_upload_strips_legacy_sub_type(repo: Repo, mocker):
     """
-    Given: an AgentixHuntPlan item YAML without ``sub_type``.
+    Given: an old built wrapper YAML that still has ``sub_type: huntplan`` (any value).
     When: calling prepare_for_upload.
-    Then: ``sub_type: huntplan`` is added.
+    Then: it is accepted and ``sub_type`` is dropped from the flat output.
     """
     mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
     yml = load_yaml("agentix_hunt_plan.yml")
-    yml.pop("sub_type")
-    pack = repo.create_pack("NoSubType")
+    yml["sub_type"] = "huntplan"
+    pack = repo.create_pack("LegacySubType")
     pack.create_agentix_hunt_plan(name=ITEM_NAME, yml=yml, hunt_plan_content=_body())
+    item = _only_agentix_hunt_plan(pack)
+    assert not item.structure_errors
 
-    data = _only_agentix_hunt_plan(pack).prepare_for_upload(
-        MarketplaceVersions.PLATFORM
-    )
-
-    assert data["sub_type"] == "huntplan"
+    _assert_unified(item.prepare_for_upload(MarketplaceVersions.PLATFORM))
 
 
-def test_prepare_for_upload_rejects_other_sub_type(agentix_hunt_plan_pack: Pack):
+def test_prepare_for_upload_keeps_toversion_and_extra_keys_in_order(
+    agentix_hunt_plan_pack: Pack,
+):
     """
-    Given: an AgentixHuntPlan whose ``sub_type`` is not ``huntplan``.
+    Given: a wrapper with toversion, internal and tags placed before commonfields.
     When: calling prepare_for_upload.
-    Then: a ValueError is raised.
+    Then: toversion follows fromversion, other keys keep their relative order, content is last.
     """
     item = _only_agentix_hunt_plan(agentix_hunt_plan_pack)
-    item.sub_type = "other"
-    item.data["sub_type"] = "other"
+    original = dict(item.data)
+    item.data.clear()
+    item.data.update({"internal": True, "tags": ["t"], "toversion": "99.99.99"})
+    item.data.update(original)
 
-    with pytest.raises(ValueError, match="'sub_type' must be 'huntplan'"):
+    data = item.prepare_for_upload(MarketplaceVersions.PLATFORM)
+
+    assert list(data) == [
+        "id",
+        "version",
+        "name",
+        "description",
+        "fromversion",
+        "toversion",
+        "internal",
+        "tags",
+        "supportedModules",
+        "marketplaces",
+        "content",
+    ]
+
+
+def test_prepare_for_upload_requires_commonfields_id(agentix_hunt_plan_pack: Pack):
+    """
+    Given: a wrapper whose commonfields has no id.
+    When: calling prepare_for_upload.
+    Then: a clear ValueError is raised instead of emitting a null id.
+    """
+    item = _only_agentix_hunt_plan(agentix_hunt_plan_pack)
+    item.data["commonfields"] = {"version": -1}
+
+    with pytest.raises(ValueError, match="'commonfields.id' is missing"):
         item.prepare_for_upload(MarketplaceVersions.PLATFORM)
 
 
@@ -163,9 +208,7 @@ def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
         MarketplaceVersions.PLATFORM
     )
 
-    assert not data.get("content")
-    assert data["commonfields"]["id"] == "rmm-abuse-discovery"
-    assert data["sub_type"] == "huntplan"
+    _assert_unified(data, content="")
 
 
 def test_prepare_upload_manager_single_item(
@@ -429,7 +472,7 @@ def test_format_keeps_item_fields_and_drops_unknown(agentix_hunt_plan_pack: Pack
     assert any("Format Status" in line and "Success" in line for line in info)
     formatted = item.read_dict()
     assert "bogus_key" not in formatted
-    assert formatted["sub_type"] == "huntplan"
+    assert "sub_type" not in formatted
     assert formatted["commonfields"] == {"id": "rmm-abuse-discovery", "version": -1}
     assert formatted["description"].startswith("Find which remote monitoring")
     assert formatted["supportedModules"] == ["agentix", "xsiam"]

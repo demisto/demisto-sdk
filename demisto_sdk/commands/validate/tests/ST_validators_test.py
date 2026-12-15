@@ -1573,15 +1573,15 @@ def test_SchemaValidator_agentix_hunt_plan_valid():
     assert not SchemaValidator().obtain_invalid_content_items([item])
 
 
-@pytest.mark.parametrize("sub_type", ["threathunt", "other"])
-def test_SchemaValidator_agentix_hunt_plan_invalid_sub_type(sub_type):
+@pytest.mark.parametrize("sub_type", ["huntplan", "threathunt"])
+def test_SchemaValidator_agentix_hunt_plan_legacy_sub_type_ignored(sub_type):
     """
     Given:
-        - an AgentixHuntPlan item whose sub_type is not 'huntplan'
+        - an AgentixHuntPlan item with a legacy sub_type (stripped on upload)
     When:
         - execute the SchemaValidator (ST110 validation) on the item
     Then:
-        - Ensure the validation fails on 'sub_type'
+        - Ensure no structure error is reported
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
         create_agentix_hunt_plan_object,
@@ -1589,9 +1589,7 @@ def test_SchemaValidator_agentix_hunt_plan_invalid_sub_type(sub_type):
 
     item = create_agentix_hunt_plan_object(paths=["sub_type"], values=[sub_type])
 
-    results = SchemaValidator().obtain_invalid_content_items([item])
-    assert len(results) == 1
-    assert "sub_type" in results[0].message
+    assert not SchemaValidator().obtain_invalid_content_items([item])
 
 
 def test_SchemaValidator_agentix_hunt_plan_missing_description():

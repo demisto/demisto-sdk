@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Optional
 
 from pydantic import Extra
 
@@ -11,8 +11,7 @@ class StrictAgentixHuntPlan(AgentixBase):
     """Strict-validation model for an ``AgentixHuntPlan`` content item.
 
     The ``AgentixBase`` schema plus the Skill-like ``content`` field (the
-    ``<Name>_huntplan.md`` body) and the optional ``sub_type``, which must be
-    ``huntplan`` when set.
+    ``<Name>_huntplan.md`` body). A legacy ``sub_type`` is ignored and never uploaded.
     """
 
     class Config:
@@ -21,4 +20,3 @@ class StrictAgentixHuntPlan(AgentixBase):
         extra = Extra.ignore
 
     content: Optional[str] = None
-    sub_type: Optional[Literal["huntplan"]] = None

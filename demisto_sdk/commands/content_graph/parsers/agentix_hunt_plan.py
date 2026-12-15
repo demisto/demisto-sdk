@@ -26,7 +26,7 @@ class AgentixHuntPlanParser(
     """Parser for AgentixHuntPlan content items.
 
     Lives at ``Packs/<Pack>/AgentixHuntPlan/<Name>/`` with ``<Name>.yml`` (the
-    item: ``commonfields``, ``name``, ``description``, ``sub_type``, ...) and
+    item: ``commonfields``, ``name``, ``description``, ...) and
     ``<Name>_huntplan.md`` (the Markdown body, merged into ``content`` during
     ``prepare-content``, like an AgentixSkill).
     """
@@ -45,13 +45,8 @@ class AgentixHuntPlanParser(
 
     @cached_property
     def field_mapping(self):
-        super().field_mapping.update({"display": "name", "sub_type": "sub_type"})
+        super().field_mapping.update({"display": "name"})
         return super().field_mapping
-
-    @property
-    def sub_type(self) -> Optional[str]:
-        """The optional sub type (only ``huntplan`` is valid); None when absent."""
-        return get_value(self.yml_data, self.field_mapping.get("sub_type", ""))
 
     @property
     def content(self) -> str:

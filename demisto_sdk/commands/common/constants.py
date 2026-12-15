@@ -145,8 +145,6 @@ AGENTIX_SKILLS_DIR = "AgentixSkills"
 AGENTIX_HUNT_PLAN_DIR = "AgentixHuntPlan"
 # Markdown body next to <Name>.yml, merged into `content` like a skill's _skill.md.
 AGENTIX_HUNT_PLAN_FILE_SUFFIX = "_huntplan.md"
-# The only allowed sub_type; the platform uses it to tell hunt plans apart.
-AGENTIX_HUNT_PLAN_SUB_TYPE = "huntplan"
 KNOWLEDGE_DIR = "Knowledge"
 
 # NAMES OF ENTITIES

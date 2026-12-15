@@ -1,4 +1,4 @@
 changes:
-- description: Added support for the AgentixHuntPlan content item (hunt plans with a Markdown `_huntplan.md` body merged under `content`). The uploaded hunt plan has `id` and `version` at the root (no `commonfields`), no `sub_type`, and `content` last.
+- description: 'Added support for the new `AgentixHuntPlan` content item type (Hunt Plans).'
   type: feature
 pr_number: 'xxxx'

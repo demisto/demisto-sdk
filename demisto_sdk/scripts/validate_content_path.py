@@ -11,7 +11,6 @@ from typing_extensions import Annotated
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
-    AGENTIX_JOBS_DIR,
     AGENTIX_SKILLS_DIR,
     AUTHOR_IMAGE_FILE_NAME,
     CASE_FIELDS_DIR,
@@ -44,6 +43,7 @@ from demisto_sdk.commands.common.constants import (
     PACKS_VERSION_CONFIG_FILE_NAME,
     PACKS_WHITELIST_FILE_NAME,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     PRE_PROCESS_RULES_DIR,
     RELEASE_NOTES_DIR,
@@ -260,10 +260,10 @@ class InvalidKnowledgeFileName(InvalidPathException):
     )
 
 
-class InvalidAgentixJobFileName(InvalidPathException):
+class InvalidPlatformJobFileName(InvalidPathException):
     message = (
-        "AgentixJob files must be placed in a subfolder under AgentixJobs, "
-        "e.g. `AgentixJobs/{AgentixJobName}/{AgentixJobName}.yml`"
+        "PlatformJob files must be placed in a subfolder under PlatformJobs, "
+        "e.g. `PlatformJobs/{PlatformJobName}/{PlatformJobName}.yml`"
     )
 
 
@@ -368,8 +368,8 @@ def _validate_depth_one(
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
 
-    if first_level_folder == AGENTIX_JOBS_DIR:
-        raise InvalidAgentixJobFileName
+    if first_level_folder == PLATFORM_JOBS_DIR:
+        raise InvalidPlatformJobFileName
 
     if first_level_folder not in DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES:
         # Packs/MyPack/SomeFolderThatShouldntHaveFilesDirectly/<file>
@@ -456,10 +456,10 @@ def _validate_depth_two(
     ):
         raise InvalidKnowledgeFileName
 
-    elif first_level_folder == AGENTIX_JOBS_DIR and not (
+    elif first_level_folder == PLATFORM_JOBS_DIR and not (
         path.stem == path.parent.name and path.suffix == ".yml"
     ):
-        raise InvalidAgentixJobFileName
+        raise InvalidPlatformJobFileName
 
 
 def _validate_image_file_name(image_name: str):

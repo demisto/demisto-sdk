@@ -9,7 +9,7 @@ from demisto_sdk.commands.content_graph.strict_objects.common import (
 )
 
 
-class _StrictAgentixJob(BaseStrictModel):
+class _StrictPlatformJob(BaseStrictModel):
     class Config:
         """
         Unknown top-level fields are ignored: agentix-content (job.yml, AG127/AG128)
@@ -24,10 +24,10 @@ class _StrictAgentixJob(BaseStrictModel):
     jobType: str
 
 
-StrictAgentixJob = create_model(
-    model_name="StrictAgentixJob",
+StrictPlatformJob = create_model(
+    model_name="StrictPlatformJob",
     base_models=(
-        _StrictAgentixJob,
+        _StrictPlatformJob,
         BaseOptionalVersionYaml,
     ),
 )

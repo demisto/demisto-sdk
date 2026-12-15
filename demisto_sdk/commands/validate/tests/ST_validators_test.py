@@ -2,15 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from demisto_sdk.commands.common.constants import AGENTIX_JOBS_DIR, MarketplaceVersions
+from demisto_sdk.commands.common.constants import PLATFORM_JOBS_DIR, MarketplaceVersions
 from demisto_sdk.commands.content_graph.parsers import (
     IntegrationParser,
     ModelingRuleParser,
     PlaybookParser,
     ScriptParser,
 )
-from demisto_sdk.commands.content_graph.parsers.agentix_job import AgentixJobParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
+from demisto_sdk.commands.content_graph.parsers.platform_job import PlatformJobParser
 from demisto_sdk.commands.content_graph.strict_objects.layout_rule import (
     _StrictLayoutRule,
 )
@@ -27,8 +27,8 @@ from demisto_sdk.commands.content_graph.strict_objects.xsiam_report import (
 from demisto_sdk.commands.content_graph.tests.test_tools import load_yaml
 from demisto_sdk.commands.validate.tests.test_tools import (
     REPO,
-    create_agentix_job_object,
     create_integration_object,
+    create_platform_job_object,
     create_playbook_object,
     create_script_object,
 )
@@ -235,22 +235,22 @@ def test_SchemaValidator_prompt_config_invalid_model_tier(pack: Pack):
     assert "modelTier" in results[0].message
 
 
-def test_SchemaValidator_agentix_job(pack: Pack):
+def test_SchemaValidator_platform_job(pack: Pack):
     """
     Given:
-        - A valid AgentixJob and an AgentixJob missing the root `name`.
+        - A valid PlatformJob and a PlatformJob missing the root `name`.
     When:
         - execute the SchemaValidator (ST110 validation) on both.
     Then:
         - Ensure only the item missing `name` fails due to "field required".
     """
-    valid_item = create_agentix_job_object()
+    valid_item = create_platform_job_object()
     assert SchemaValidator().obtain_invalid_content_items([valid_item]) == []
 
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / "AgentixJobNoName"
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / "PlatformJobNoName"
     item_dir.mkdir(parents=True)
     pack._create_yaml_based(
-        "AgentixJobNoName",
+        "PlatformJobNoName",
         item_dir,
         {
             "id": "job-no-name",
@@ -259,17 +259,17 @@ def test_SchemaValidator_agentix_job(pack: Pack):
             "fromversion": "8.15.0",
         },
     )
-    agentix_job_parser = AgentixJobParser(
-        item_dir / "AgentixJobNoName.yml",
+    platform_job_parser = PlatformJobParser(
+        item_dir / "PlatformJobNoName.yml",
         list(MarketplaceVersions),
         pack_supported_modules=[],
     )
 
-    results = SchemaValidator().obtain_invalid_content_items([agentix_job_parser])
+    results = SchemaValidator().obtain_invalid_content_items([platform_job_parser])
     assert len(results) == 1
     assert (
         results[0].message
-        == "Structure error (value_error.missing) in field name of AgentixJobNoName.yml:"
+        == "Structure error (value_error.missing) in field name of PlatformJobNoName.yml:"
         " The field name is required but missing"
     )
 

@@ -7,7 +7,7 @@ import pytest
 from pytest_mock import MockerFixture
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_JOBS_DIR,
+    PLATFORM_JOBS_DIR,
     GitStatuses,
     MarketplaceVersions,
 )
@@ -705,10 +705,10 @@ def test_IsUsingUnknownContentValidator__agentix_skill_existing_action__all_file
     assert not any("My Skill" in result.message for result in results)
 
 
-def _create_agentix_job_in_pack(pack, name: str, agent_id: str) -> None:
-    """Writes an AgentixJob under the pack's AgentixJobs/<name>/<name>.yml,
+def _create_platform_job_in_pack(pack, name: str, agent_id: str) -> None:
+    """Writes a PlatformJob under the pack's PlatformJobs/<name>/<name>.yml,
     referencing `agent_id` via `metadata.agent_id`."""
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / name
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / name
     item_dir.mkdir(parents=True)
     pack._create_yaml_based(
         name,
@@ -726,12 +726,12 @@ def _create_agentix_job_in_pack(pack, name: str, agent_id: str) -> None:
     )
 
 
-def test_IsUsingUnknownContentValidator__agentix_job_missing_agent__all_files(
+def test_IsUsingUnknownContentValidator__platform_job_missing_agent__all_files(
     graph_repo: Repo,
 ):
     """
     Given:
-        - A content graph with an AgentixJob whose `metadata.agent_id`
+        - A content graph with a PlatformJob whose `metadata.agent_id`
           references an agent ('does-not-exist-agent') not present in the repository.
     When:
         - The GR103 validation runs across the entire repository (-a).
@@ -739,7 +739,7 @@ def test_IsUsingUnknownContentValidator__agentix_job_missing_agent__all_files(
         - GR103 reports the job as using unknown content (the missing agent).
     """
     pack = graph_repo.create_pack("JobPack")
-    _create_agentix_job_in_pack(pack, "MyJob", agent_id="does-not-exist-agent")
+    _create_platform_job_in_pack(pack, "MyJob", agent_id="does-not-exist-agent")
 
     graph_interface = graph_repo.create_graph()
     BaseValidator.graph_interface = graph_interface
@@ -751,12 +751,12 @@ def test_IsUsingUnknownContentValidator__agentix_job_missing_agent__all_files(
     assert "does-not-exist-agent" in job_results[0].message
 
 
-def test_IsUsingUnknownContentValidator__agentix_job_existing_agent__all_files(
+def test_IsUsingUnknownContentValidator__platform_job_existing_agent__all_files(
     graph_repo: Repo,
 ):
     """
     Given:
-        - A content graph with an AgentixJob whose `metadata.agent_id`
+        - A content graph with a PlatformJob whose `metadata.agent_id`
           references an AgentixAgent that DOES exist in the repository.
     When:
         - The GR103 validation runs across the entire repository (-a).
@@ -768,7 +768,7 @@ def test_IsUsingUnknownContentValidator__agentix_job_existing_agent__all_files(
     agent.create_default_agentix_agent(name="My Agent", agent_id="my-agent-id")
     # The agent's object id comes from its YAML 'commonfields.id'.
     agent_id = agent.read_dict()["commonfields"]["id"]
-    _create_agentix_job_in_pack(pack, "MyJob", agent_id=agent_id)
+    _create_platform_job_in_pack(pack, "MyJob", agent_id=agent_id)
 
     graph_interface = graph_repo.create_graph()
     BaseValidator.graph_interface = graph_interface

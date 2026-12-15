@@ -120,7 +120,7 @@ class ContentType(StrEnum):
     AGENTIX_ACTION_TEST = "AgentixActionTest"
     AGENTIX_SKILL = "AgentixSkill"
     KNOWLEDGE = "Knowledge"
-    AGENTIX_JOB = "AgentixJob"
+    PLATFORM_JOB = "PlatformJob"
     CONNECTOR = "Connector"
 
     @property

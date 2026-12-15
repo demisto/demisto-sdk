@@ -7,7 +7,7 @@ from packaging.version import Version
 from pydantic import ValidationError
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_JOBS_DIR,
+    PLATFORM_JOBS_DIR,
     FileType,
     GitStatuses,
     MarketplaceVersions,
@@ -20,15 +20,15 @@ from demisto_sdk.commands.common.tools import (
     get_yaml,
 )
 from demisto_sdk.commands.content_graph.common import ContentType, RelationshipType
-from demisto_sdk.commands.content_graph.objects.agentix_job import AgentixJob
 from demisto_sdk.commands.content_graph.objects.pack import Pack as PackModel
-from demisto_sdk.commands.content_graph.parsers.agentix_job import AgentixJobParser
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.parsers.content_item import (
     ContentItemParser,
 )
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
-from demisto_sdk.commands.content_graph.strict_objects.agentix_job import (
-    StrictAgentixJob,
+from demisto_sdk.commands.content_graph.parsers.platform_job import PlatformJobParser
+from demisto_sdk.commands.content_graph.strict_objects.platform_job import (
+    StrictPlatformJob,
 )
 from demisto_sdk.commands.format import update_generic
 from demisto_sdk.commands.format.format_constants import SUCCESS_RETURN_CODE
@@ -50,12 +50,12 @@ from demisto_sdk.commands.validate.validators.ST_validators.ST110_is_valid_schem
 )
 from TestSuite.repo import Repo
 
-AGENTIX_JOB_NAME = "CaseFollowup"
-AGENTIX_JOB_SCHEMA_PATH = (
-    f"{git_path()}/demisto_sdk/commands/common/schemas/agentixjob.yml"
+PLATFORM_JOB_NAME = "CaseFollowup"
+PLATFORM_JOB_SCHEMA_PATH = (
+    f"{git_path()}/demisto_sdk/commands/common/schemas/platformjob.yml"
 )
 
-AGENTIX_JOB_YML = {
+PLATFORM_JOB_YML = {
     "id": "job-case-followup",
     "version": -1,
     "name": "Case Followup",
@@ -78,50 +78,52 @@ AGENTIX_JOB_YML = {
 }
 
 
-def _create_agentix_job(repo: Repo):
-    pack = repo.create_pack("AgentixJobPack")
+def _create_platform_job(repo: Repo):
+    pack = repo.create_pack("PlatformJobPack")
     pack.pack_metadata.update({"marketplaces": ["platform"]})
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
-    item_path = item_dir / f"{AGENTIX_JOB_NAME}.yml"
-    pack._create_yaml_based(AGENTIX_JOB_NAME, item_dir, AGENTIX_JOB_YML)
+    item_path = item_dir / f"{PLATFORM_JOB_NAME}.yml"
+    pack._create_yaml_based(PLATFORM_JOB_NAME, item_dir, PLATFORM_JOB_YML)
     return pack, item_path
 
 
-def test_agentix_job_content_type_naming():
+def test_platform_job_content_type_naming():
     """
     Given:
-        - The AgentixJob content type.
+        - The PlatformJob content type.
     Then:
         - Its folder, server/metadata names and RN header are wired correctly,
           and it does not collide with the legacy XSOAR Job type.
     """
-    assert ContentType.AGENTIX_JOB.as_folder == AGENTIX_JOBS_DIR
-    assert ContentType.AGENTIX_JOB.server_name == "agentixjob"
-    assert ContentType.AGENTIX_JOB.metadata_name == "agentixjob"
-    assert ContentType.AGENTIX_JOB.as_rn_header == "Agentix Jobs"
+    assert ContentType.PLATFORM_JOB.as_folder == PLATFORM_JOBS_DIR
+    assert ContentType.PLATFORM_JOB.server_name == "platformjob"
+    assert ContentType.PLATFORM_JOB.metadata_name == "platformjob"
+    assert ContentType.PLATFORM_JOB.as_rn_header == "Platform Jobs"
     assert (
-        ContentType.convert_header_to_content_type("Agentix Jobs")
-        == ContentType.AGENTIX_JOB
+        ContentType.convert_header_to_content_type("Platform Jobs")
+        == ContentType.PLATFORM_JOB
     )
     assert (
-        ContentType.convert_header_to_content_type(ContentType.AGENTIX_JOB.as_rn_header)
-        == ContentType.AGENTIX_JOB
+        ContentType.convert_header_to_content_type(
+            ContentType.PLATFORM_JOB.as_rn_header
+        )
+        == ContentType.PLATFORM_JOB
     )
     assert (
-        ContentType.by_path(Path(f"Packs/P/{AGENTIX_JOBS_DIR}/X/X.yml"))
-        == ContentType.AGENTIX_JOB
+        ContentType.by_path(Path(f"Packs/P/{PLATFORM_JOBS_DIR}/X/X.yml"))
+        == ContentType.PLATFORM_JOB
     )
     assert ContentType.by_path(Path("Packs/P/Jobs/job-x.json")) == ContentType.JOB
     assert ContentType.JOB.server_name == "job"
     assert ContentType.JOB.as_rn_header == "Jobs"
     assert ContentType.convert_header_to_content_type("Jobs") == ContentType.JOB
     server_names = ContentType.server_names()
-    assert "agentixjob" in server_names
+    assert "platformjob" in server_names
     assert "job" in server_names
     assert (
-        find_type_by_path(Path(f"Packs/P/{AGENTIX_JOBS_DIR}/X/X.yml"))
-        == FileType.AGENTIX_JOB
+        find_type_by_path(Path(f"Packs/P/{PLATFORM_JOBS_DIR}/X/X.yml"))
+        == FileType.PLATFORM_JOB
     )
     assert find_type_by_path(Path("Packs/P/Jobs/job-x.json")) == FileType.JOB
 
@@ -135,19 +137,19 @@ def test_agentix_job_content_type_naming():
         pytest.param({"name": None}, "name", id="name missing"),
     ],
 )
-def test_strict_agentix_job_rejects_bad_structure(overrides, error_field):
+def test_strict_platform_job_rejects_bad_structure(overrides, error_field):
     """
     Given:
-        - An Agentix Job dict missing a required field or with a non-int version.
+        - A Platform Job dict missing a required field or with a non-int version.
     When:
-        - Parsing it with StrictAgentixJob.
+        - Parsing it with StrictPlatformJob.
     Then:
         - A validation error is raised for that field.
     """
-    data = {**AGENTIX_JOB_YML, **overrides}
+    data = {**PLATFORM_JOB_YML, **overrides}
     data = {k: v for k, v in data.items() if v is not None}
     with pytest.raises(ValidationError) as exc:
-        StrictAgentixJob.parse_obj(data)
+        StrictPlatformJob.parse_obj(data)
     assert error_field in {error["loc"][0] for error in exc.value.errors()}
 
 
@@ -167,125 +169,125 @@ def test_strict_agentix_job_rejects_bad_structure(overrides, error_field):
         pytest.param({"is_content_private": True}, id="CI-injected key"),
     ],
 )
-def test_strict_agentix_job_leaves_business_rules_to_agentix_content(overrides):
+def test_strict_platform_job_leaves_business_rules_to_agentix_content(overrides):
     """
     Given:
-        - An Agentix Job with values the server or agentix-content (job.yml,
+        - A Platform Job with values the server or agentix-content (job.yml,
           AG127/AG128) reject, or unknown keys.
     When:
-        - Parsing it with StrictAgentixJob.
+        - Parsing it with StrictPlatformJob.
     Then:
         - It is accepted: the SDK checks only id, version, name and jobType.
     """
-    StrictAgentixJob.parse_obj({**AGENTIX_JOB_YML, **overrides})
+    StrictPlatformJob.parse_obj({**PLATFORM_JOB_YML, **overrides})
 
 
-def test_strict_agentix_job_requires_only_four_fields():
+def test_strict_platform_job_requires_only_four_fields():
     """
     Given:
-        - An Agentix Job with only id, version, name and jobType.
+        - A Platform Job with only id, version, name and jobType.
     When:
-        - Parsing it with StrictAgentixJob.
+        - Parsing it with StrictPlatformJob.
     Then:
         - It is accepted.
     """
-    StrictAgentixJob.parse_obj(
+    StrictPlatformJob.parse_obj(
         {"id": "j", "version": -1, "name": "J", "jobType": "agent_to_entity"}
     )
 
 
-def test_agentix_job_parser_and_model(repo: Repo):
+def test_platform_job_parser_and_model(repo: Repo):
     """
     Given:
-        - A pack with an Agentix Job item whose id/version are at the YAML root.
+        - A pack with a Platform Job item whose id/version are at the YAML root.
     When:
         - Parsing it with the content-graph parser and building the model.
     Then:
         - The parser/model expose the correct id, version, type and marketplaces.
     """
-    _, item_path = _create_agentix_job(repo)
+    _, item_path = _create_platform_job(repo)
 
     parser = ContentItemParser.from_path(item_path)
-    assert isinstance(parser, AgentixJobParser)
+    assert isinstance(parser, PlatformJobParser)
     assert parser.object_id == "job-case-followup"
     assert parser.structure_errors == []
 
-    model = AgentixJob.from_orm(parser)
+    model = PlatformJob.from_orm(parser)
     assert model.object_id == "job-case-followup"
     assert model.version == -1
     assert model.name == "Case Followup"
-    assert model.content_type == ContentType.AGENTIX_JOB
+    assert model.content_type == ContentType.PLATFORM_JOB
     assert model.marketplaces == [MarketplaceVersions.PLATFORM]
     assert model.fromversion == "8.15.0"
 
 
-def test_agentix_job_pack_dump(repo: Repo, tmp_path: Path):
+def test_platform_job_pack_dump(repo: Repo, tmp_path: Path):
     """
     Given:
-        - A pack with an Agentix Job item.
+        - A pack with a Platform Job item.
     When:
         - Dumping the pack for the platform marketplace (upload flow).
     Then:
-        - The item is dumped as AgentixJobs/agentixjob-<name>.yml with every
+        - The item is dumped as PlatformJobs/platformjob-<name>.yml with every
           root key preserved, and it is listed in the pack metadata.
     """
-    pack, _ = _create_agentix_job(repo)
+    pack, _ = _create_platform_job(repo)
     pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
-    assert [i.object_id for i in pack_model.content_items.agentix_job] == [
+    assert [i.object_id for i in pack_model.content_items.platform_job] == [
         "job-case-followup"
     ]
 
     pack_model.dump(tmp_path, MarketplaceVersions.PLATFORM)
 
-    dumped = tmp_path / AGENTIX_JOBS_DIR / f"agentixjob-{AGENTIX_JOB_NAME}.yml"
+    dumped = tmp_path / PLATFORM_JOBS_DIR / f"platformjob-{PLATFORM_JOB_NAME}.yml"
     assert dumped.exists()
     data = get_yaml(dumped)
-    for key, value in AGENTIX_JOB_YML.items():
+    for key, value in PLATFORM_JOB_YML.items():
         assert data[key] == value, key
     assert "commonfields" not in data
 
     metadata = get_json(tmp_path / "metadata.json")
-    assert metadata["contentItems"]["agentixjob"][0]["id"] == "job-case-followup"
+    assert metadata["contentItems"]["platformjob"][0]["id"] == "job-case-followup"
 
 
-def test_agentix_job_find_type(repo: Repo):
+def test_platform_job_find_type(repo: Repo):
     """
     Given:
-        - An Agentix Job YAML item.
+        - A Platform Job YAML item.
     When:
-        - Running find_type on it, and AgentixJob.match on non-matching inputs.
+        - Running find_type on it, and PlatformJob.match on non-matching inputs.
     Then:
-        - FileType.AGENTIX_JOB is returned, and match rejects other shapes.
+        - FileType.PLATFORM_JOB is returned, and match rejects other shapes.
     """
-    _, item_path = _create_agentix_job(repo)
-    assert find_type(str(item_path)) == FileType.AGENTIX_JOB
+    _, item_path = _create_platform_job(repo)
+    assert find_type(str(item_path)) == FileType.PLATFORM_JOB
 
-    assert AgentixJob.match(AGENTIX_JOB_YML, item_path)
-    assert not AgentixJob.match(AGENTIX_JOB_YML, Path("Packs/P/Jobs/X/X.yml"))
-    assert not AgentixJob.match(
+    assert PlatformJob.match(PLATFORM_JOB_YML, item_path)
+    assert not PlatformJob.match(PLATFORM_JOB_YML, Path("Packs/P/Jobs/X/X.yml"))
+    assert not PlatformJob.match(
         {"commonfields": {"id": "x"}, "id": "x", "jobType": "y"}, item_path
     )
-    assert not AgentixJob.match({"id": "x", "name": "y"}, item_path)
+    assert not PlatformJob.match({"id": "x", "name": "y"}, item_path)
 
 
-def test_agentix_job_strict_object_requires_root_id_and_name(repo: Repo):
+def test_platform_job_strict_object_requires_root_id_and_name(repo: Repo):
     """
     Given:
-        - An Agentix Job item missing the root `id` and `name`.
+        - A Platform Job item missing the root `id` and `name`.
     When:
         - Parsing it.
     Then:
         - Structure errors are reported for exactly those fields, while unknown
           keys are ignored by the permissive stub.
     """
-    pack = repo.create_pack("AgentixJobPack")
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
-    yml = {k: v for k, v in AGENTIX_JOB_YML.items() if k not in ("id", "name")}
-    pack._create_yaml_based(AGENTIX_JOB_NAME, item_dir, yml)
+    yml = {k: v for k, v in PLATFORM_JOB_YML.items() if k not in ("id", "name")}
+    pack._create_yaml_based(PLATFORM_JOB_NAME, item_dir, yml)
 
-    parser = AgentixJobParser(
-        item_dir / f"{AGENTIX_JOB_NAME}.yml",
+    parser = PlatformJobParser(
+        item_dir / f"{PLATFORM_JOB_NAME}.yml",
         [MarketplaceVersions.PLATFORM],
         pack_supported_modules=[],
     )
@@ -307,72 +309,72 @@ _MISSING = object()
         pytest.param("", "8.15.0", id="empty string defaults to 8.15.0"),
     ],
 )
-def test_agentix_job_parser_default_fromversion(repo: Repo, fromversion, expected):
+def test_platform_job_parser_default_fromversion(repo: Repo, fromversion, expected):
     """
     Given:
-        - An Agentix Job item whose `fromversion` is missing, explicit, null or empty.
+        - A Platform Job item whose `fromversion` is missing, explicit, null or empty.
     When:
         - Parsing it.
     Then:
         - A missing, null or empty fromversion defaults to 8.15.0,
           and an explicit value wins.
     """
-    pack = repo.create_pack("AgentixJobPack")
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
-    yml = {k: v for k, v in AGENTIX_JOB_YML.items() if k != "fromversion"}
+    yml = {k: v for k, v in PLATFORM_JOB_YML.items() if k != "fromversion"}
     if fromversion is not _MISSING:
         yml["fromversion"] = fromversion
-    pack._create_yaml_based(AGENTIX_JOB_NAME, item_dir, yml)
+    pack._create_yaml_based(PLATFORM_JOB_NAME, item_dir, yml)
 
-    parser = AgentixJobParser(
-        item_dir / f"{AGENTIX_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    parser = PlatformJobParser(
+        item_dir / f"{PLATFORM_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
     )
     assert parser.fromversion == expected
-    assert AgentixJob.from_orm(parser).fromversion == expected
+    assert PlatformJob.from_orm(parser).fromversion == expected
 
 
-def test_agentix_job_missing_name_reported_by_st110(repo: Repo):
+def test_platform_job_missing_name_reported_by_st110(repo: Repo):
     """
     Given:
-        - An Agentix Job item missing the root `name`.
+        - A Platform Job item missing the root `name`.
     When:
         - Running the ST110 SchemaValidator on its parser (a model cannot be
           built without `name`, like the other ST110 missing-field tests).
     Then:
         - Exactly one "field required" result is returned for `name`.
     """
-    pack = repo.create_pack("AgentixJobPack")
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
-    yml = {k: v for k, v in AGENTIX_JOB_YML.items() if k != "name"}
-    pack._create_yaml_based(AGENTIX_JOB_NAME, item_dir, yml)
+    yml = {k: v for k, v in PLATFORM_JOB_YML.items() if k != "name"}
+    pack._create_yaml_based(PLATFORM_JOB_NAME, item_dir, yml)
 
-    parser = AgentixJobParser(
-        item_dir / f"{AGENTIX_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    parser = PlatformJobParser(
+        item_dir / f"{PLATFORM_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
     )
     results = SchemaValidator().obtain_invalid_content_items([parser])
     assert len(results) == 1
     assert (
         results[0].message
-        == f"Structure error (value_error.missing) in field name of {AGENTIX_JOB_NAME}.yml:"
+        == f"Structure error (value_error.missing) in field name of {PLATFORM_JOB_NAME}.yml:"
         " The field name is required but missing"
     )
 
 
-def test_agentix_job_upload_constants():
+def test_platform_job_upload_constants():
     """
     Then:
-        - AgentixJob is neither excluded from upload nor flagged as unsupported.
+        - PlatformJob is neither excluded from upload nor flagged as unsupported.
     """
-    assert ContentType.AGENTIX_JOB not in CONTENT_TYPES_EXCLUDED_FROM_UPLOAD
-    assert ContentType.AGENTIX_JOB not in CONTENT_TYPES_NOT_SUPPORTED_IN_UPLOAD
+    assert ContentType.PLATFORM_JOB not in CONTENT_TYPES_EXCLUDED_FROM_UPLOAD
+    assert ContentType.PLATFORM_JOB not in CONTENT_TYPES_NOT_SUPPORTED_IN_UPLOAD
 
 
-def test_agentix_job_not_individually_uploadable(repo: Repo, mocker):
+def test_platform_job_not_individually_uploadable(repo: Repo, mocker):
     """
     Given:
-        - An Agentix Job item.
+        - A Platform Job item.
     When:
         - Uploading it on its own, and uploading its pack item-by-item (no zip)
           to the platform marketplace.
@@ -380,11 +382,11 @@ def test_agentix_job_not_individually_uploadable(repo: Repo, mocker):
         - NotIndivitudallyUploadableException is raised (must be uploaded zipped),
           and the client is never called.
     """
-    pack, item_path = _create_agentix_job(repo)
+    pack, item_path = _create_platform_job(repo)
     client = mocker.MagicMock()
 
-    item = AgentixJob.from_orm(
-        AgentixJobParser(item_path, [MarketplaceVersions.PLATFORM], [])
+    item = PlatformJob.from_orm(
+        PlatformJobParser(item_path, [MarketplaceVersions.PLATFORM], [])
     )
     with pytest.raises(NotIndivitudallyUploadableException, match="zipped"):
         item.upload(
@@ -406,16 +408,16 @@ def test_agentix_job_not_individually_uploadable(repo: Repo, mocker):
     assert not client.mock_calls
 
 
-def test_agentix_job_zipped_pack_upload(repo: Repo, tmp_path: Path, mocker):
+def test_platform_job_zipped_pack_upload(repo: Repo, tmp_path: Path, mocker):
     """
     Given:
-        - A pack with an Agentix Job item.
+        - A pack with a Platform Job item.
     When:
         - Uploading the pack zipped to the platform marketplace (client mocked).
     Then:
-        - The uploaded pack zip contains AgentixJobs/agentixjob-<name>.yml.
+        - The uploaded pack zip contains PlatformJobs/platformjob-<name>.yml.
     """
-    pack, _ = _create_agentix_job(repo)
+    pack, _ = _create_platform_job(repo)
     pack_model = PackModel.from_orm(PackParser(Path(pack.path)))
 
     uploaded_names: List[str] = []
@@ -437,21 +439,21 @@ def test_agentix_job_zipped_pack_upload(repo: Repo, tmp_path: Path, mocker):
     )
 
     client.upload_content_packs.assert_called_once()
-    assert f"{AGENTIX_JOBS_DIR}/agentixjob-{AGENTIX_JOB_NAME}.yml" in uploaded_names
+    assert f"{PLATFORM_JOBS_DIR}/platformjob-{PLATFORM_JOB_NAME}.yml" in uploaded_names
 
 
-def test_agentix_job_agent_dependency(repo: Repo):
+def test_platform_job_agent_dependency(repo: Repo):
     """
     Given:
-        - An Agentix Job item whose metadata references an agent and a prompt.
+        - A Platform Job item whose metadata references an agent and a prompt.
     When:
         - Parsing it.
     Then:
         - An optional USES_BY_ID relationship to the agent (AgentixAgent) is created,
           and no relationship is created for the prompt.
     """
-    _, item_path = _create_agentix_job(repo)
-    parser = AgentixJobParser(item_path, [MarketplaceVersions.PLATFORM], [])
+    _, item_path = _create_platform_job(repo)
+    parser = PlatformJobParser(item_path, [MarketplaceVersions.PLATFORM], [])
 
     relationships = parser.relationships.get(RelationshipType.USES_BY_ID, [])
     assert [
@@ -473,133 +475,133 @@ def test_agentix_job_agent_dependency(repo: Repo):
         pytest.param({"agent_id": ""}, id="empty agent_id"),
     ],
 )
-def test_agentix_job_agent_dependency_skipped(repo: Repo, metadata):
+def test_platform_job_agent_dependency_skipped(repo: Repo, metadata):
     """
     Given:
-        - An Agentix Job item whose metadata has no usable `agent_id`.
+        - A Platform Job item whose metadata has no usable `agent_id`.
     When:
         - Parsing it.
     Then:
         - No dependency relationship is created.
     """
-    pack = repo.create_pack("AgentixJobPack")
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
-    yml = {k: v for k, v in AGENTIX_JOB_YML.items() if k != "metadata"}
+    yml = {k: v for k, v in PLATFORM_JOB_YML.items() if k != "metadata"}
     if metadata is not None:
         yml["metadata"] = metadata
-    pack._create_yaml_based(AGENTIX_JOB_NAME, item_dir, yml)
+    pack._create_yaml_based(PLATFORM_JOB_NAME, item_dir, yml)
 
-    parser = AgentixJobParser(
-        item_dir / f"{AGENTIX_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    parser = PlatformJobParser(
+        item_dir / f"{PLATFORM_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
     )
     assert not parser.relationships.get(RelationshipType.USES_BY_ID)
 
 
-def test_agentix_job_format_resets_root_version(repo: Repo, mocker):
+def test_platform_job_format_resets_root_version(repo: Repo, mocker):
     """
     Given:
-        - An Agentix Job YAML with a non-default root version.
+        - A Platform Job YAML with a non-default root version.
     When:
-        - Running the agentixjob formatter on it.
+        - Running the platformjob formatter on it.
     Then:
         - It succeeds, the required keys survive, version is reset to -1 at the
           root and no commonfields is added. Format keeps only the minimal
           schema keys; jobs are produced by agentix-content, not formatted.
     """
     mocker.patch.object(update_generic, "get_remote_file", return_value={})
-    pack = repo.create_pack("AgentixJobPack")
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
     pack._create_yaml_based(
-        AGENTIX_JOB_NAME, item_dir, {**AGENTIX_JOB_YML, "version": 3}
+        PLATFORM_JOB_NAME, item_dir, {**PLATFORM_JOB_YML, "version": 3}
     )
-    item_path = item_dir / f"{AGENTIX_JOB_NAME}.yml"
+    item_path = item_dir / f"{PLATFORM_JOB_NAME}.yml"
 
     formatter = GenericAgentixFormat(
-        input=str(item_path), path=AGENTIX_JOB_SCHEMA_PATH, assume_answer=True
+        input=str(item_path), path=PLATFORM_JOB_SCHEMA_PATH, assume_answer=True
     )
     assert formatter.run_format() == SUCCESS_RETURN_CODE
 
     data = get_yaml(item_path)
     for key in ("id", "name", "jobType"):
-        assert data[key] == AGENTIX_JOB_YML[key], key
+        assert data[key] == PLATFORM_JOB_YML[key], key
     assert data["version"] == -1
     assert "commonfields" not in data
 
 
-def test_agentix_job_format_module_mapping():
+def test_platform_job_format_module_mapping():
     """
     Then:
-        - The agentixjob file type is formatted by GenericAgentixFormat,
+        - The platformjob file type is formatted by GenericAgentixFormat,
           like the other Agentix types.
     """
     assert (
-        FILE_TYPE_AND_LINKED_CLASS[FileType.AGENTIX_JOB.value] is GenericAgentixFormat
+        FILE_TYPE_AND_LINKED_CLASS[FileType.PLATFORM_JOB.value] is GenericAgentixFormat
     )
 
 
-def test_agentix_job_schema_validates_minimal_job(repo: Repo):
+def test_platform_job_schema_validates_minimal_job(repo: Repo):
     """
     Given:
-        - An Agentix Job with only the required keys and the CI-injected flag.
+        - A Platform Job with only the required keys and the CI-injected flag.
     When:
-        - Validating it against the agentixjob.yml pykwalify schema.
+        - Validating it against the platformjob.yml pykwalify schema.
     Then:
         - It is valid, so the schema file is well formed and requires only
-          the fields StrictAgentixJob requires.
+          the fields StrictPlatformJob requires.
     """
     from pykwalify.core import Core
 
-    pack = repo.create_pack("AgentixJobPack")
-    item_dir = Path(pack.path) / AGENTIX_JOBS_DIR / AGENTIX_JOB_NAME
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
     item_dir.mkdir(parents=True)
-    minimal = {k: AGENTIX_JOB_YML[k] for k in ("id", "version", "name", "jobType")}
+    minimal = {k: PLATFORM_JOB_YML[k] for k in ("id", "version", "name", "jobType")}
     pack._create_yaml_based(
-        AGENTIX_JOB_NAME, item_dir, {**minimal, "is_content_private": True}
+        PLATFORM_JOB_NAME, item_dir, {**minimal, "is_content_private": True}
     )
     Core(
-        source_file=str(item_dir / f"{AGENTIX_JOB_NAME}.yml"),
-        schema_files=[AGENTIX_JOB_SCHEMA_PATH],
+        source_file=str(item_dir / f"{PLATFORM_JOB_NAME}.yml"),
+        schema_files=[PLATFORM_JOB_SCHEMA_PATH],
     ).validate(raise_exception=True)
 
 
 @pytest.mark.parametrize("git_status", [GitStatuses.MODIFIED, GitStatuses.ADDED, None])
-def test_agentix_job_should_skip_rn_check(repo: Repo, git_status):
+def test_platform_job_should_skip_rn_check(repo: Repo, git_status):
     """
     Given:
-        - An Agentix Job item with any git status.
+        - A Platform Job item with any git status.
     When:
         - Running should_skip_rn_check.
     Then:
         - The RN check is skipped (like other Agentix items).
     """
-    _, item_path = _create_agentix_job(repo)
-    item = AgentixJob.from_orm(
-        AgentixJobParser(item_path, [MarketplaceVersions.PLATFORM], [])
+    _, item_path = _create_platform_job(repo)
+    item = PlatformJob.from_orm(
+        PlatformJobParser(item_path, [MarketplaceVersions.PLATFORM], [])
     )
     item.git_status = git_status
     assert should_skip_rn_check(item) is True
 
 
-def test_agentix_job_run_format_on_file_skips_legacy_validate(repo: Repo, mocker):
+def test_platform_job_run_format_on_file_skips_legacy_validate(repo: Repo, mocker):
     """
     Given:
-        - An Agentix Job item.
+        - A Platform Job item.
     When:
         - Running format through run_format_on_file with validation requested
           (the `demisto-sdk format` default).
     Then:
         - Format succeeds without errors (the legacy validate, which does not
-          support agentixjob, is skipped like for Agentix items) and keeps
+          support platformjob, is skipped like for Agentix items) and keeps
           the required keys.
     """
     mocker.patch.object(update_generic, "get_remote_file", return_value={})
-    _, item_path = _create_agentix_job(repo)
+    _, item_path = _create_platform_job(repo)
 
     info, errors, skipped = run_format_on_file(
         str(item_path),
-        FileType.AGENTIX_JOB.value,
+        FileType.PLATFORM_JOB.value,
         from_version="",
         interactive=False,
         no_validate=False,
@@ -609,4 +611,53 @@ def test_agentix_job_run_format_on_file_skips_legacy_validate(repo: Repo, mocker
     assert not errors
     data = get_yaml(item_path)
     for key in ("id", "version", "name", "jobType"):
-        assert data[key] == AGENTIX_JOB_YML[key], key
+        assert data[key] == PLATFORM_JOB_YML[key], key
+
+
+def test_platform_job_without_agent_id_parses_without_dependency(repo: Repo):
+    """
+    Given:
+        - A Platform Job (ai_soc) whose `metadata` has no `agent_id` or `prompt_id`.
+    When:
+        - Parsing it, building the model and running the ST110 SchemaValidator.
+    Then:
+        - It parses with no dependency relationship and no error is reported.
+    """
+    pack = repo.create_pack("PlatformJobPack")
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / PLATFORM_JOB_NAME
+    item_dir.mkdir(parents=True)
+    yml = {
+        "id": "job-ai-soc",
+        "version": -1,
+        "name": "AI SOC",
+        "jobType": "ai_soc",
+        "entityType": "ai_flow",
+        "entityId": "x",
+        "uniquenessKey": "ai_soc_CaseFollowup",
+        "metadata": {},
+    }
+    pack._create_yaml_based(PLATFORM_JOB_NAME, item_dir, yml)
+
+    parser = PlatformJobParser(
+        item_dir / f"{PLATFORM_JOB_NAME}.yml", [MarketplaceVersions.PLATFORM], []
+    )
+    assert not parser.relationships.get(RelationshipType.USES_BY_ID)
+    assert PlatformJob.from_orm(parser).object_id == "job-ai-soc"
+    assert not SchemaValidator().obtain_invalid_content_items([parser])
+
+
+def test_platform_jobs_folder_detected_and_agentix_jobs_not():
+    """
+    Given:
+        - A path under `PlatformJobs/` and one under the old `AgentixJobs/` folder.
+    When:
+        - Running find_type_by_path on them.
+    Then:
+        - Only the `PlatformJobs` path is detected as FileType.PLATFORM_JOB.
+    """
+    assert (
+        find_type_by_path(Path("Packs/P/PlatformJobs/X/X.yml")) == FileType.PLATFORM_JOB
+    )
+    assert (
+        find_type_by_path(Path("Packs/P/AgentixJobs/X/X.yml")) != FileType.PLATFORM_JOB
+    )

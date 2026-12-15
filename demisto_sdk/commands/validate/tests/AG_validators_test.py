@@ -11,8 +11,8 @@ from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
     create_agentix_agent_object,
-    create_agentix_job_object,
     create_agentix_skill_object,
+    create_platform_job_object,
 )
 from demisto_sdk.commands.validate.validators.AG_validators.AG100_is_forbidden_content_item import (
     IsForbiddenContentItemValidator,
@@ -281,11 +281,11 @@ def test_is_correct_marketplace():
     )
 
 
-def test_is_correct_marketplace_agentix_job():
+def test_is_correct_marketplace_platform_job():
     """
     Given
-    - An AgentixJob item whose marketplaces are empty.
-    - An AgentixJob item whose marketplaces are [platform].
+    - A PlatformJob item whose marketplaces are empty.
+    - A PlatformJob item whose marketplaces are [platform].
 
     When
     - Calling the IsCorrectMPValidator obtain_invalid_content_items function.
@@ -293,9 +293,9 @@ def test_is_correct_marketplace_agentix_job():
     Then
     - Make sure only the job with empty marketplaces fails.
     """
-    invalid_job = create_agentix_job_object(agentix_job_name="InvalidJob")
+    invalid_job = create_platform_job_object(platform_job_name="InvalidJob")
     invalid_job.marketplaces = []
-    valid_job = create_agentix_job_object(agentix_job_name="ValidJob")
+    valid_job = create_platform_job_object(platform_job_name="ValidJob")
     valid_job.marketplaces = [MarketplaceVersions.PLATFORM]
 
     results = IsCorrectMPValidator().obtain_invalid_content_items(

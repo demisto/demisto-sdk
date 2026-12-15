@@ -323,7 +323,7 @@ class OldValidateManager:
             FileType.AGENTIX_ACTION,
             FileType.AGENTIX_AGENT,
             FileType.AGENTIX_SKILL,
-            FileType.AGENTIX_JOB,
+            FileType.PLATFORM_JOB,
         )
 
         self.is_external_repo = is_external_repo

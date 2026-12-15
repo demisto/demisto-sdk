@@ -57,7 +57,6 @@ from requests.exceptions import HTTPError
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
-    AGENTIX_JOBS_DIR,
     AGENTIX_SKILLS_DIR,
     ALL_FILES_VALIDATION_IGNORE_WHITELIST,
     API_MODULES_PACK,
@@ -113,6 +112,7 @@ from demisto_sdk.commands.common.constants import (
     PACKS_PACK_META_FILE_NAME,
     PACKS_README_FILE_NAME,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     PRE_PROCESS_RULES_DIR,
     RELEASE_NOTES_DIR,
@@ -1864,8 +1864,8 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
         elif KNOWLEDGE_DIR in path.parts:
             return FileType.KNOWLEDGE
 
-        elif AGENTIX_JOBS_DIR in path.parts:
-            return FileType.AGENTIX_JOB
+        elif PLATFORM_JOBS_DIR in path.parts:
+            return FileType.PLATFORM_JOB
 
     elif path.name == FileType.PACK_IGNORE:
         return FileType.PACK_IGNORE
@@ -1929,7 +1929,6 @@ def find_type(
     from demisto_sdk.commands.content_graph.objects import (
         AgentixAction,
         AgentixAgent,
-        AgentixJob,
         AgentixSkill,
         CaseField,
         CaseLayout,
@@ -1953,6 +1952,7 @@ def find_type(
         Mapper,
         ModelingRule,
         ParsingRule,
+        PlatformJob,
         Playbook,
         PreProcessRule,
         Report,
@@ -2138,8 +2138,8 @@ def find_type(
     if Knowledge.match(_dict, Path(path)):
         return FileType.KNOWLEDGE
 
-    if AgentixJob.match(_dict, Path(path)):
-        return FileType.AGENTIX_JOB
+    if PlatformJob.match(_dict, Path(path)):
+        return FileType.PLATFORM_JOB
 
     return None
 

@@ -20,7 +20,7 @@ configuration file, and each value is cast by its own parameter type.
 from configparser import ConfigParser
 from configparser import Error as ConfigParserError
 from pathlib import Path
-from typing import Any, Dict, Mapping, Optional, Union
+from typing import Any, Dict, Mapping, Union
 
 import click
 
@@ -56,19 +56,16 @@ def _params_by_name(command: click.Command) -> Dict[str, click.Parameter]:
 
 
 def _section_defaults(
-    command: Optional[click.Command], section: Mapping[str, Any]
+    command: click.Command, section: Mapping[str, Any]
 ) -> Dict[str, Any]:
     """Convert the raw strings of a single section into Click defaults.
 
     Click casts ``default_map`` values with the parameter's own type, so strings
     are handed over untouched - except for multi-value parameters, where a bare
-    string would be consumed character by character instead of as one value.
+    string would be consumed character by character instead of as one value,
+    and for the off switch of a ``--flag/--no-flag`` pair, whose value is
+    inverted because Click stores the pair under the on switch's name.
     """
-    if command is None:
-        # The command was not registered for this run, so Click will never look
-        # its section up. Pass the values through rather than guessing types.
-        return dict(section)
-
     params = _params_by_name(command)
     defaults: Dict[str, Any] = {}
     for key, raw_value in section.items():
@@ -77,11 +74,16 @@ def _section_defaults(
             logger.debug(
                 f"Ignoring unknown option '{key}' of command '{command.name}' in {DEMISTO_SDK_CONFIG_FILE}"
             )
-            defaults[key] = raw_value
             continue
         value: Any = raw_value
         if isinstance(raw_value, str) and (param.multiple or param.nargs == -1):
             value = [item.strip() for item in raw_value.split(",") if item.strip()]
+        elif (
+            isinstance(raw_value, str)
+            and f"--{key.replace('_', '-')}" in param.secondary_opts
+        ):
+            # `no_docker=true` means `docker=False`.
+            value = not click.BOOL.convert(raw_value, param, None)
         defaults[str(param.name)] = value
     return defaults
 
@@ -111,7 +113,9 @@ def apply_config_file_defaults(
     if not config.sections():
         return
 
-    group = ctx.command if isinstance(ctx.command, click.Group) else None
+    if not isinstance(ctx.command, click.Group):
+        return
+
     default_map = dict(ctx.default_map or {})
     for section in config.sections():
         values = dict(config[section])
@@ -119,10 +123,18 @@ def apply_config_file_defaults(
         for command_name in dict.fromkeys(
             (section, SECTION_ALIASES.get(section, section))
         ):
-            command = group.get_command(ctx, command_name) if group else None
+            command = ctx.command.get_command(ctx, command_name)
+            if command is None:
+                # Not registered for this run, so Click never reads its defaults.
+                continue
             defaults = dict(default_map.get(command_name) or {})
             defaults.update(_section_defaults(command, values))
             default_map[command_name] = defaults
 
     ctx.default_map = default_map
-    logger.debug(f"Applied defaults from {path}: {default_map}")
+
+    if applied := default_map.get(ctx.invoked_subcommand or ""):
+        values_text = ", ".join(f"{key}={value}" for key, value in applied.items())
+        logger.info(
+            f"Applying defaults from {path} to '{ctx.invoked_subcommand}': {values_text}"
+        )

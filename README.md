@@ -170,7 +170,7 @@ Notes:
 
 - Make sure to use the flag's full name and input `_` instead of a `-` if it exists in the flag name (e.g. instead of `no-docker-checks` use `no_docker_checks`).
 - Flags that may be passed more than once (such as `--input` of the **pre-commit** command) take a comma separated list.
-- Boolean flags take `true` or `false`. For a flag with an explicit off switch (e.g. `--docker/--no-docker`), use the name of the on switch - `docker=false`.
+- Boolean flags take `true` or `false`. For a flag with an explicit off switch (e.g. `--docker/--no-docker`), either switch name can be used - `docker=false` and `no_docker=true` both turn Docker off.
 
 Here are a few examples:
 

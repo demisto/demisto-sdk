@@ -2087,6 +2087,7 @@ class PlatformSupportedModules(StrEnum):
     XTI = "xti"
     DATA_SECURITY = "data_security"
     DATA_PIPELINE_GB = "data_pipeline_gb"
+    IDENTITY_THREAT = "identity_threat"
 
 
 # The complete set of platform supported modules.

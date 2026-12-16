@@ -2918,3 +2918,38 @@ def test_PB135_ai_task_platform_only_validator(
         if isinstance(expected_result, list)
         else result[0].message == expected_result
     )
+
+
+def test_task_config_to_raw_dict_keeps_ai_task_prompt_fields():
+    """
+    Given:
+    - A playbook task config with aiTaskId, aiTaskName and content.
+    When:
+    - Converting it back to a raw dict (as done when saving after validate --fix).
+    Then:
+    - The AI prompt fields are kept unchanged.
+    """
+    content = {
+        "userprompt": "Summarize the alert",
+        "systemprompt": "encrypted-value",
+        "promptConfig": {"temperature": 0.5},
+        "args": [{"name": "alert_id"}],
+        "outputs": [{"contextPath": "AI.Result"}],
+    }
+    task_config = TaskConfig(
+        id="0",
+        taskid="task-0",
+        type="aiTask",
+        task={
+            "id": "task-0",
+            "aiTaskId": "prompt-id",
+            "aiTaskName": "My Prompt",
+            "content": content,
+        },
+    )
+
+    raw_task = task_config.to_raw_dict["task"]
+
+    assert raw_task["aiTaskId"] == "prompt-id"
+    assert raw_task["aiTaskName"] == "My Prompt"
+    assert raw_task["content"] == content

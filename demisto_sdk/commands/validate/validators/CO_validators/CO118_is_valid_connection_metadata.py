@@ -13,7 +13,7 @@ ContentTypes = Connector
 
 EXPECTED_CONNECTION_TITLE = "Connection"
 EXPECTED_CONNECTION_DESCRIPTION = (
-    "Enter the credentials to securely authorize the connection"
+    "Enter the secrets to securely authorize the connection"
 )
 
 

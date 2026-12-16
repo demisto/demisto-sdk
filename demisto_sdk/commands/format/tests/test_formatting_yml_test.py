@@ -644,6 +644,46 @@ class TestFormatting:
         for input_ in base_yml.data.get("inputs"):
             assert "some_key_to_remove" not in input_
 
+    def test_remove_unnecessary_keys_keeps_ai_task_prompt_fields(self, tmp_path):
+        """
+        Given:
+            - A playbook with an AI task carrying aiTaskId, aiTaskName and content.
+        When:
+            - Running the remove_unnecessary_keys function.
+        Then:
+            - Validate that the AI prompt fields are kept unchanged.
+        """
+        schema_path = os.path.normpath(
+            os.path.join(
+                __file__, "..", "..", "..", "common", "schemas", "playbook.yml"
+            )
+        )
+        ai_fields = {
+            "aiTaskId": "prompt-id",
+            "aiTaskName": "My Prompt",
+            "content": {
+                "userprompt": "Summarize the alert",
+                "systemprompt": "encrypted-value",
+                "promptConfig": {"temperature": 0.5},
+                "args": [{"name": "alert_id", "description": "The alert ID"}],
+                "outputs": [{"contextPath": "AI.Result"}],
+            },
+        }
+        playbook_data = get_yaml(SOURCE_FORMAT_PLAYBOOK_COPY)
+        task = next(iter(playbook_data["tasks"].values()))
+        task["task"].update(ai_fields)
+        playbook_path = tmp_path / "playbook-ai.yml"
+        playbook_path.write_text(yaml.dumps(playbook_data))
+
+        base_yml = PlaybookYMLFormat(
+            str(playbook_path), path=schema_path, clear_cache=True
+        )
+        base_yml.remove_unnecessary_keys()
+
+        formatted_task = base_yml.data["tasks"][task["id"]]["task"]
+        for key, value in ai_fields.items():
+            assert formatted_task[key] == value
+
     @patch("builtins.input", lambda *args: "n")
     def test_add_tasks_description_and_empty_playbook_description(self):
         """

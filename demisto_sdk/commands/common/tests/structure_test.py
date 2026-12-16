@@ -546,6 +546,68 @@ class TestStructureValidator:
         structure = StructureValidator(str(tmp_path / "integration-editid.yml"))
         assert structure.is_valid_scheme()
 
+    @pytest.mark.parametrize(
+        "support_level_header, expected", [("preview", True), ("not-a-level", False)]
+    )
+    def test_integration_support_level_header_scheme(
+        self, mocker, tmp_path, support_level_header, expected
+    ):
+        """
+        Given:
+            - An integration with a supportlevelheader value.
+        When:
+            - Running the legacy scheme validation (used by format).
+        Then:
+            - Ensure "preview" is accepted and unknown values are rejected.
+        """
+        mocker.patch.object(
+            StructureValidator, "get_file_type", return_value=FileType.INTEGRATION
+        )
+        mocker.patch.object(
+            StructureValidator,
+            "scheme_of_file_by_path",
+            return_value=FileType.INTEGRATION,
+        )
+        yml = get_file(VALID_INTEGRATION_TEST_PATH)
+        yml["supportlevelheader"] = support_level_header
+        write_dict(tmp_path / "integration.yml", yml)
+
+        structure = StructureValidator(str(tmp_path / "integration.yml"))
+        assert structure.is_valid_scheme() is expected
+
+    def test_playbook_with_ai_task(self, mocker, tmp_path):
+        """
+        Given:
+            - A playbook with an aiTask task carrying aiTaskId, aiTaskName and content.
+        When:
+            - Running the scheme validation.
+        Then:
+            - Ensure the playbook is valid.
+        """
+        mocker.patch.object(
+            StructureValidator, "get_file_type", return_value=FileType.PLAYBOOK
+        )
+        mocker.patch.object(
+            StructureValidator,
+            "scheme_of_file_by_path",
+            return_value=FileType.PLAYBOOK,
+        )
+        yml = get_file(VALID_PLAYBOOK_ID_PATH)
+        task = next(iter(yml["tasks"].values()))
+        task["type"] = "aiTask"
+        task["task"]["type"] = "aiTask"
+        task["task"].update(
+            {
+                "aiTaskId": "prompt-id",
+                "aiTaskName": "My Prompt",
+                "content": {"userprompt": "Summarize the alert"},
+            }
+        )
+        write_dict(tmp_path / "playbook-ai.yml", yml)
+
+        structure = StructureValidator(str(tmp_path / "playbook-ai.yml"))
+        assert structure.is_valid_scheme()
+
 
 class TestGetMatchingRegex:
     INPUTS = [

@@ -44,6 +44,8 @@ class Task(BaseModel):
     issystemtask: Optional[bool] = None
     clonedfrom: Optional[str] = None
     aiTaskId: Optional[str] = None
+    aiTaskName: Optional[str] = None
+    content: Optional[Dict] = None
     displayLabel: Optional[str] = None
     isResponse: Optional[bool] = None
     requiresIntervention: Optional[bool] = None
@@ -89,6 +91,8 @@ class Task(BaseModel):
             "issystemtask": self.issystemtask,
             "clonedfrom": self.clonedfrom,
             "aiTaskId": self.aiTaskId,
+            "aiTaskName": self.aiTaskName,
+            "content": self.content,
             "displayLabel": self.displayLabel,
             "isResponse": self.isResponse,
             "requiresIntervention": self.requiresIntervention,

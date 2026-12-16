@@ -96,7 +96,7 @@ mapping:
           type:
             type: str
             required: true
-            enum: ['regular', 'playbook', 'condition', 'start', 'title', 'section', 'standard', 'collection']
+            enum: ['regular', 'playbook', 'condition', 'start', 'title', 'section', 'standard', 'collection', 'aiTask']
           form:
             type: map
             allowempty: true
@@ -251,7 +251,7 @@ mapping:
                 - type: str
               type:
                 type: str
-                enum: ['regular', 'playbook', 'condition', 'start', 'title', 'section', 'standard', 'collection']
+                enum: ['regular', 'playbook', 'condition', 'start', 'title', 'section', 'standard', 'collection', 'aiTask']
               iscommand:
                 type: bool
                 required: true
@@ -265,6 +265,13 @@ mapping:
                 type: bool
               clonedfrom:
                 type: str
+              aiTaskId:
+                type: str
+              aiTaskName:
+                type: str
+              content:
+                type: map
+                allowempty: true
               name:xsoar:
                 type: str
               name:marketplacev2:

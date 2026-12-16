@@ -177,6 +177,8 @@ class _SubTaskPlaybook(BaseStrictModel):
     is_system_task: Optional[bool] = Field(None, alias="issystemtask")
     cloned_from: Optional[str] = Field(None, alias="clonedfrom")
     ai_task_id: Optional[str] = Field(None, alias="aiTaskId")
+    ai_task_name: Optional[str] = Field(None, alias="aiTaskName")
+    content: Optional[Dict[str, Any]] = None
     display_label: Optional[str] = Field(None, alias="displayLabel")
     is_response: Optional[bool] = Field(None, alias="isResponse")
     requires_intervention: Optional[bool] = Field(None, alias="requiresIntervention")

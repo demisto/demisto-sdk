@@ -38,7 +38,9 @@ RULES = RegionalRules(
 class FakePack:
     content_type = ContentType.PACK
 
-    def __init__(self, object_id: str, managed: bool = False, is_derived: bool = False) -> None:
+    def __init__(
+        self, object_id: str, managed: bool = False, is_derived: bool = False
+    ) -> None:
         self.object_id = object_id
         self.managed = managed
         self.managed_platform: Optional[bool] = None
@@ -73,14 +75,18 @@ class FakeRule:
         self.path = Path(f"Packs/{pack.object_id}/ModelingRules/{file_name}")
         self.database_id = str(self.path)
         if raw_data is None:
-            raw_data = {ORIGINAL_PACK_ID_KEY: original_pack_id} if original_pack_id else {}
+            raw_data = (
+                {ORIGINAL_PACK_ID_KEY: original_pack_id} if original_pack_id else {}
+            )
         self.data = raw_data
 
 
 class FakeGraph:
     """Builds the rows of ``get_rule_duplicates_with_packs`` from the given rules, as the graph query does."""
 
-    def __init__(self, rules: Sequence[FakeRule], extra_packs: Sequence[FakePack] = ()) -> None:
+    def __init__(
+        self, rules: Sequence[FakeRule], extra_packs: Sequence[FakePack] = ()
+    ) -> None:
         self.rules = rules
         self.packs: Dict[str, FakePack] = {pack.object_id: pack for pack in extra_packs}
         self.packs.update({rule.in_pack.object_id: rule.in_pack for rule in rules})
@@ -97,11 +103,21 @@ class FakeGraph:
             duplicates = [
                 (other, other.in_pack)
                 for other in self.rules
-                if other is not rule and other.object_id == rule.object_id and other.content_type == rule.content_type
+                if other is not rule
+                and other.object_id == rule.object_id
+                and other.content_type == rule.content_type
             ]
             if duplicates or rule.original_pack_id is not None:
-                manual_target = self.packs.get(rule.original_pack_id) if rule.original_pack_id else None
-                rows.append(RuleDuplicatesWithPacks(rule, rule.in_pack, duplicates, manual_target))  # type: ignore[arg-type]
+                manual_target = (
+                    self.packs.get(rule.original_pack_id)
+                    if rule.original_pack_id
+                    else None
+                )
+                rows.append(
+                    RuleDuplicatesWithPacks(
+                        rule, rule.in_pack, duplicates, manual_target
+                    )
+                )  # type: ignore[arg-type]
         return rows
 
 
@@ -131,7 +147,15 @@ COPY = "CopyPack"
 @pytest.mark.parametrize(
     "item_pack, candidates, manual_value, manual_target, expected_original, expected_failure",
     [
-        pytest.param(FakePack(COPY, True), [FakePack(VENDOR)], None, None, VENDOR, None, id="single-original"),
+        pytest.param(
+            FakePack(COPY, True),
+            [FakePack(VENDOR)],
+            None,
+            None,
+            VENDOR,
+            None,
+            id="single-original",
+        ),
         pytest.param(
             FakePack(COPY, True),
             [FakePack(VENDOR), FakePack("Twin", True, True)],
@@ -160,7 +184,13 @@ COPY = "CopyPack"
             id="multiple-originals",
         ),
         pytest.param(
-            FakePack(COPY, True), [FakePack(VENDOR)], VENDOR, FakePack(VENDOR), VENDOR, None, id="manual-ok"
+            FakePack(COPY, True),
+            [FakePack(VENDOR)],
+            VENDOR,
+            FakePack(VENDOR),
+            VENDOR,
+            None,
+            id="manual-ok",
         ),
         pytest.param(
             FakePack(COPY, True),
@@ -219,7 +249,12 @@ COPY = "CopyPack"
     ],
 )
 def test_resolve_effective_original_pack(
-    item_pack, candidates, manual_value, manual_target, expected_original, expected_failure
+    item_pack,
+    candidates,
+    manual_value,
+    manual_target,
+    expected_original,
+    expected_failure,
 ):
     """
     Given:
@@ -229,7 +264,9 @@ def test_resolve_effective_original_pack(
     Then:
     - Ensure the expected original pack or failure kind is returned.
     """
-    resolution = resolve_effective_original_pack(item_pack, candidates, manual_value, manual_target)
+    resolution = resolve_effective_original_pack(
+        item_pack, candidates, manual_value, manual_target
+    )
 
     assert resolution.original_pack_id == expected_original
     assert resolution.failure == expected_failure
@@ -255,7 +292,12 @@ class TestCheckerFindings:
 
         assert not full_report.original_findings
         assert not full_report.match_findings
-        assert full_report.valid_pair_ids == vendor_side.valid_pair_ids == copy_side.valid_pair_ids == {pair(vendor, copy)}
+        assert (
+            full_report.valid_pair_ids
+            == vendor_side.valid_pair_ids
+            == copy_side.valid_pair_ids
+            == {pair(vendor, copy)}
+        )
 
     def test_vendor_vendor_is_not_a_standard_connector_group(self):
         """
@@ -266,7 +308,9 @@ class TestCheckerFindings:
         Then:
         - Ensure GR119 does not report (plain duplicates are left to GR105) and the pair is not exempt.
         """
-        report = run_checker([FakeRule(FakePack("VendorA")), FakeRule(FakePack("VendorB"))])
+        report = run_checker(
+            [FakeRule(FakePack("VendorA")), FakeRule(FakePack("VendorB"))]
+        )
 
         assert report == StandardConnectorReport([], [], set())
 
@@ -274,7 +318,11 @@ class TestCheckerFindings:
         "pack_ids, managed_flags",
         [
             pytest.param(["CopyA", "CopyB"], [True, True], id="managed-managed"),
-            pytest.param([VENDOR, "CopyA", "CopyB"], [False, True, True], id="two-copies-one-original"),
+            pytest.param(
+                [VENDOR, "CopyA", "CopyB"],
+                [False, True, True],
+                id="two-copies-one-original",
+            ),
         ],
     )
     def test_bad_composition_is_reported(self, pack_ids, managed_flags):
@@ -317,17 +365,26 @@ class TestCheckerFindings:
     @pytest.mark.parametrize(
         "copy_name, copy_marketplaces, expected_reason",
         [
-            pytest.param("Renamed", COPY_MARKETPLACES, "name is 'Renamed'", id="name-mismatch"),
+            pytest.param(
+                "Renamed", COPY_MARKETPLACES, "name is 'Renamed'", id="name-mismatch"
+            ),
             pytest.param(
                 "Shared Rule",
                 [MarketplaceVersions.PLATFORM, MarketplaceVersions.XSOAR],
                 "are not a subset",
                 id="marketplaces-not-subset",
             ),
-            pytest.param("Shared Rule", [MarketplaceVersions.MarketplaceV2], "must include 'platform'", id="missing-platform"),
+            pytest.param(
+                "Shared Rule",
+                [MarketplaceVersions.MarketplaceV2],
+                "must include 'platform'",
+                id="missing-platform",
+            ),
         ],
     )
-    def test_copy_mismatch_is_reported_on_both_sides(self, copy_name, copy_marketplaces, expected_reason):
+    def test_copy_mismatch_is_reported_on_both_sides(
+        self, copy_name, copy_marketplaces, expected_reason
+    ):
         """
         Given:
         - A resolved copy whose name or marketplaces do not match its original.
@@ -337,12 +394,16 @@ class TestCheckerFindings:
         - Ensure GR120 reports on both the copy and the original, and the pair is not exempt.
         """
         vendor = FakeRule(FakePack(VENDOR))
-        copy = FakeRule(FakePack(COPY, managed=True), name=copy_name, marketplaces=copy_marketplaces)
+        copy = FakeRule(
+            FakePack(COPY, managed=True), name=copy_name, marketplaces=copy_marketplaces
+        )
 
         report = run_checker([vendor, copy])
 
         assert finding_pack_ids(report.match_findings) == [COPY, VENDOR]
-        assert all(expected_reason in finding.message for finding in report.match_findings)
+        assert all(
+            expected_reason in finding.message for finding in report.match_findings
+        )
         assert not report.original_findings
         assert not report.valid_pair_ids
 
@@ -355,12 +416,19 @@ class TestCheckerFindings:
         Then:
         - Ensure a GR119 "no matching item" finding is reported on the copy.
         """
-        copy = FakeRule(FakePack(COPY, managed=True), marketplaces=COPY_MARKETPLACES, original_pack_id=VENDOR)
+        copy = FakeRule(
+            FakePack(COPY, managed=True),
+            marketplaces=COPY_MARKETPLACES,
+            original_pack_id=VENDOR,
+        )
 
         report = run_checker([copy], extra_packs=[FakePack(VENDOR)])
 
         assert finding_pack_ids(report.original_findings) == [COPY]
-        assert "has no ModelingRule with ID 'SharedRule'" in report.original_findings[0].message
+        assert (
+            "has no ModelingRule with ID 'SharedRule'"
+            in report.original_findings[0].message
+        )
 
     def test_manual_value_pointing_to_managed_pack_is_reported_and_not_exempt(self):
         """
@@ -372,12 +440,20 @@ class TestCheckerFindings:
         - Ensure GR119 reports the copy, and the vendor/copy pair is not exempt from either side.
         """
         vendor = FakeRule(FakePack(VENDOR))
-        copy = FakeRule(FakePack(COPY, managed=True), marketplaces=COPY_MARKETPLACES, original_pack_id="OtherCopy")
+        copy = FakeRule(
+            FakePack(COPY, managed=True),
+            marketplaces=COPY_MARKETPLACES,
+            original_pack_id="OtherCopy",
+        )
 
-        report = run_checker([vendor, copy], extra_packs=[FakePack("OtherCopy", managed=True)])
+        report = run_checker(
+            [vendor, copy], extra_packs=[FakePack("OtherCopy", managed=True)]
+        )
 
         assert finding_pack_ids(report.original_findings) == [COPY]
-        assert "points to a managed or derived pack" in report.original_findings[0].message
+        assert (
+            "points to a managed or derived pack" in report.original_findings[0].message
+        )
         assert not report.valid_pair_ids
 
     def test_region_separated_original_is_ignored(self):
@@ -414,7 +490,9 @@ class TestCheckerFindings:
         """
         vendor = FakeRule(FakePack(VENDOR))
         copy = FakeRule(
-            FakePack(COPY, managed=True), marketplaces=COPY_MARKETPLACES, raw_data={ORIGINAL_PACK_ID_KEY: ""}
+            FakePack(COPY, managed=True),
+            marketplaces=COPY_MARKETPLACES,
+            raw_data={ORIGINAL_PACK_ID_KEY: ""},
         )
 
         report = run_checker([vendor, copy])
@@ -432,7 +510,9 @@ class TestCheckerFindings:
         """
         graph = FakeGraph([])
 
-        report = StandardConnectorRuleChecker(graph, None).check([], [], validate_all_files=False)  # type: ignore[arg-type]
+        report = StandardConnectorRuleChecker(graph, None).check(
+            [], [], validate_all_files=False
+        )  # type: ignore[arg-type]
 
         assert graph.calls == 0
         assert report == StandardConnectorReport([], [], set())
@@ -441,8 +521,16 @@ class TestCheckerFindings:
 @pytest.mark.parametrize(
     "raw_data, content_type, pack, expected",
     [
-        pytest.param({}, ContentType.MODELING_RULE, FakePack(COPY, True), None, id="key-absent"),
-        pytest.param({ORIGINAL_PACK_ID_KEY: " "}, ContentType.MODELING_RULE, FakePack(COPY, True), "empty", id="empty"),
+        pytest.param(
+            {}, ContentType.MODELING_RULE, FakePack(COPY, True), None, id="key-absent"
+        ),
+        pytest.param(
+            {ORIGINAL_PACK_ID_KEY: " "},
+            ContentType.MODELING_RULE,
+            FakePack(COPY, True),
+            "empty",
+            id="empty",
+        ),
         pytest.param(
             {ORIGINAL_PACK_ID_KEY: VENDOR},
             ContentType.ASSETS_MODELING_RULE,
@@ -458,9 +546,19 @@ class TestCheckerFindings:
             id="non-managed-pack",
         ),
         pytest.param(
-            {ORIGINAL_PACK_ID_KEY: COPY}, ContentType.MODELING_RULE, FakePack(COPY, True), "own pack", id="own-pack-id"
+            {ORIGINAL_PACK_ID_KEY: COPY},
+            ContentType.MODELING_RULE,
+            FakePack(COPY, True),
+            "own pack",
+            id="own-pack-id",
         ),
-        pytest.param({ORIGINAL_PACK_ID_KEY: VENDOR}, ContentType.PARSING_RULE, FakePack(COPY, True), None, id="valid"),
+        pytest.param(
+            {ORIGINAL_PACK_ID_KEY: VENDOR},
+            ContentType.PARSING_RULE,
+            FakePack(COPY, True),
+            None,
+            id="valid",
+        ),
     ],
 )
 def test_original_pack_id_file_issue(raw_data, content_type, pack, expected):
@@ -493,10 +591,14 @@ def test_split_rule_check_paths():
     """
     pack = FakePack(VENDOR)
     modeling_rule = FakeRule(pack)
-    parsing_rule = FakeRule(pack, content_type=ContentType.PARSING_RULE, file_name="parsing.yml")
+    parsing_rule = FakeRule(
+        pack, content_type=ContentType.PARSING_RULE, file_name="parsing.yml"
+    )
     other_item = FakeRule(pack, content_type=ContentType.SCRIPT, file_name="script.yml")
 
-    file_paths, pack_paths = split_rule_check_paths([modeling_rule, parsing_rule, pack, other_item])  # type: ignore[list-item]
+    file_paths, pack_paths = split_rule_check_paths(
+        [modeling_rule, parsing_rule, pack, other_item]
+    )  # type: ignore[list-item]
 
     assert file_paths == [str(modeling_rule.path), str(parsing_rule.path)]
     assert pack_paths == [f"Packs/{VENDOR}/"]

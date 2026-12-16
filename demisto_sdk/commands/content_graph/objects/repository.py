@@ -254,9 +254,7 @@ class ContentDTO(BaseModel):
             if other_item is not item and other_pack.object_id != pack.object_id
         ]
         resolution = resolve_effective_original_pack(pack, candidate_packs)
-        item_description = (
-            f"{item.content_type.value} '{item.object_id}' in managed pack '{pack.object_id}'"
-        )
+        item_description = f"{item.content_type.value} '{item.object_id}' in managed pack '{pack.object_id}'"
         if resolution.failure == OriginalPackFailure.NO_CANDIDATE:
             logger.debug(
                 f"No original pack found for {item_description}, original_pack_id is not set"

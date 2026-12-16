@@ -70,7 +70,9 @@ class StandardConnectorFinding(NamedTuple):
 class StandardConnectorReport(NamedTuple):
     original_findings: List[StandardConnectorFinding]  # GR119
     match_findings: List[StandardConnectorFinding]  # GR120
-    valid_pair_ids: Set[FrozenSet[str]]  # {database_id, database_id} pairs exempt from GR105
+    valid_pair_ids: Set[
+        FrozenSet[str]
+    ]  # {database_id, database_id} pairs exempt from GR105
 
 
 def get_pair_id(item_a: BaseNode, item_b: BaseNode) -> Optional[FrozenSet[str]]:
@@ -151,7 +153,9 @@ def _relative_path(item: BaseContent) -> str:
 
 def _get_composition_issue(group_packs: Dict[str, Pack]) -> Optional[str]:
     """Ticket validation 2: a group that contains a copy must have exactly one original and one copy."""
-    originals = [pack_id for pack_id, pack in group_packs.items() if is_original_pack(pack)]
+    originals = [
+        pack_id for pack_id, pack in group_packs.items() if is_original_pack(pack)
+    ]
     copies = [pack_id for pack_id, pack in group_packs.items() if is_copy_pack(pack)]
     if not copies or (len(originals) == 1 and len(copies) == 1):
         return None
@@ -179,7 +183,9 @@ def _get_manual_failure_reason(
     )
 
 
-def _get_group_packs(item_pack: Pack, duplicates: Sequence[RuleWithPack]) -> Dict[str, Pack]:
+def _get_group_packs(
+    item_pack: Pack, duplicates: Sequence[RuleWithPack]
+) -> Dict[str, Pack]:
     """``{pack_id: pack}`` for the item's pack and the packs of its other-pack duplicates."""
     group_packs = {item_pack.object_id: item_pack}
     group_packs.update({pack.object_id: pack for _, pack in duplicates})
@@ -199,7 +205,9 @@ def _copy_resolves_to(
     manual_value = getattr(copy_item, "original_pack_id", None)
     if manual_value is not None and manual_value != original_pack.object_id:
         return False
-    candidates = [pack for pack_id, pack in group_packs.items() if pack_id != copy_pack.object_id]
+    candidates = [
+        pack for pack_id, pack in group_packs.items() if pack_id != copy_pack.object_id
+    ]
     resolution = resolve_effective_original_pack(
         copy_pack,
         candidates,
@@ -212,7 +220,9 @@ def _copy_resolves_to(
 class StandardConnectorRuleChecker:
     """Checks Standard Connector Modeling/Parsing Rule groups in the content graph (ticket validations 1-4)."""
 
-    def __init__(self, graph: ContentGraphInterface, rules: Optional[RegionalRules]) -> None:
+    def __init__(
+        self, graph: ContentGraphInterface, rules: Optional[RegionalRules]
+    ) -> None:
         self.graph = graph
         self.rules = rules
 
@@ -224,13 +234,18 @@ class StandardConnectorRuleChecker:
         if not validate_all_files and not file_paths and not pack_paths:
             return report
         rows = self.graph.get_rule_duplicates_with_packs(
-            list(STANDARD_CONNECTOR_RULE_TYPES), file_paths, pack_paths, validate_all_files
+            list(STANDARD_CONNECTOR_RULE_TYPES),
+            file_paths,
+            pack_paths,
+            validate_all_files,
         )
         for row in rows:
             self._check_row(row, report)
         return report
 
-    def _get_other_pack_duplicates(self, row: RuleDuplicatesWithPacks) -> List[RuleWithPack]:
+    def _get_other_pack_duplicates(
+        self, row: RuleDuplicatesWithPacks
+    ) -> List[RuleWithPack]:
         """The duplicates in other packs that are active together with the item, including the region filter.
 
         Same-pack duplicates are left to GR105.
@@ -240,10 +255,13 @@ class StandardConnectorRuleChecker:
             (cast(ContentItem, duplicate), cast(Pack, duplicate_pack))
             for duplicate, duplicate_pack in row.duplicates
             if duplicate_pack.object_id != row.item_pack.object_id
-            and get_colliding_regions(item, cast(ContentItem, duplicate), self.rules) is not None
+            and get_colliding_regions(item, cast(ContentItem, duplicate), self.rules)
+            is not None
         ]
 
-    def _check_row(self, row: RuleDuplicatesWithPacks, report: StandardConnectorReport) -> None:
+    def _check_row(
+        self, row: RuleDuplicatesWithPacks, report: StandardConnectorReport
+    ) -> None:
         item = cast(ContentItem, row.item)
         item_pack = cast(Pack, row.item_pack)
         duplicates = self._get_other_pack_duplicates(row)
@@ -251,12 +269,16 @@ class StandardConnectorRuleChecker:
 
         composition_issue = _get_composition_issue(group_packs) if duplicates else None
         if composition_issue:
-            report.original_findings.append(StandardConnectorFinding(item, composition_issue))
+            report.original_findings.append(
+                StandardConnectorFinding(item, composition_issue)
+            )
         composition_ok = composition_issue is None
 
         if is_copy_pack(item_pack):
             manual_target_pack = cast(Optional[Pack], row.manual_target_pack)
-            self._check_copy_item(item, item_pack, duplicates, manual_target_pack, composition_ok, report)
+            self._check_copy_item(
+                item, item_pack, duplicates, manual_target_pack, composition_ok, report
+            )
         elif composition_ok and is_original_pack(item_pack):
             self._check_original_item(item, item_pack, duplicates, group_packs, report)
 
@@ -272,7 +294,10 @@ class StandardConnectorRuleChecker:
         """The item is a copy: resolve its effective original and compare it with the original's items."""
         manual_value = getattr(item, "original_pack_id", None)
         resolution = resolve_effective_original_pack(
-            item_pack, [pack for _, pack in duplicates], manual_value, manual_target_pack
+            item_pack,
+            [pack for _, pack in duplicates],
+            manual_value,
+            manual_target_pack,
         )
         failure = resolution.failure
         if failure is not None and failure in REPORTED_MANUAL_FAILURES:
@@ -283,7 +308,14 @@ class StandardConnectorRuleChecker:
             return
         for original_item, original_pack in duplicates:
             if original_pack.object_id == resolution.original_pack_id:
-                self._check_pair(item, item_pack, original_item, original_pack, report, report_on_copy=True)
+                self._check_pair(
+                    item,
+                    item_pack,
+                    original_item,
+                    original_pack,
+                    report,
+                    report_on_copy=True,
+                )
 
     def _check_original_item(
         self,
@@ -295,8 +327,12 @@ class StandardConnectorRuleChecker:
     ) -> None:
         """The item is an original: check each copy that resolves to the item's pack from the copy's side."""
         for copy_item, copy_pack in duplicates:
-            if is_copy_pack(copy_pack) and _copy_resolves_to(copy_item, copy_pack, item_pack, group_packs):
-                self._check_pair(copy_item, copy_pack, item, item_pack, report, report_on_copy=False)
+            if is_copy_pack(copy_pack) and _copy_resolves_to(
+                copy_item, copy_pack, item_pack, group_packs
+            ):
+                self._check_pair(
+                    copy_item, copy_pack, item, item_pack, report, report_on_copy=False
+                )
 
     @staticmethod
     def _check_pair(
@@ -318,13 +354,17 @@ class StandardConnectorRuleChecker:
                     f"it does not match its original in pack '{original_pack.object_id}' "
                     f"({_relative_path(original_item)}): {reasons}."
                 )
-                report.match_findings.append(StandardConnectorFinding(copy_item, message))
+                report.match_findings.append(
+                    StandardConnectorFinding(copy_item, message)
+                )
             else:
                 message = (
                     f"its Standard Connector copy in pack '{copy_pack.object_id}' "
                     f"({_relative_path(copy_item)}) does not match it: {reasons}."
                 )
-                report.match_findings.append(StandardConnectorFinding(original_item, message))
+                report.match_findings.append(
+                    StandardConnectorFinding(original_item, message)
+                )
             return
         if get_original_pack_id_file_issue(copy_item, copy_pack) is not None:
             return

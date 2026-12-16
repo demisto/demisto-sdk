@@ -24,9 +24,7 @@ from demisto_sdk.commands.prepare_content.rule_unifier import RuleUnifier
 json = JSON_Handler()
 
 
-def add_original_pack_id_if_absent(
-    data: dict, original_pack_id: Optional[str]
-) -> dict:
+def add_original_pack_id_if_absent(data: dict, original_pack_id: Optional[str]) -> dict:
     """Writes ``original_pack_id`` into the upload data of a modeling/parsing rule.
 
     A key already present in the YAML is a manual value: it is kept as is and never overwritten.

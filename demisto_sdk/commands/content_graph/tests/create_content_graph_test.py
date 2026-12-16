@@ -739,7 +739,9 @@ class TestCreateContentGraph:
             graph_repo.create_pack("VendorPackStandardConnector"),
         ]
         for pack in packs:
-            pack.create_modeling_rule(name="DuplicateModelingRule", yml=modeling_rule_yml)
+            pack.create_modeling_rule(
+                name="DuplicateModelingRule", yml=modeling_rule_yml
+            )
             pack.create_parsing_rule(name="DuplicateParsingRule", yml=parsing_rule_yml)
 
         interface = graph_repo.create_graph()

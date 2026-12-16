@@ -19,10 +19,10 @@ from demisto_sdk.commands.content_graph.objects import (
     AgentixSkill,
 )
 from demisto_sdk.commands.content_graph.objects.case_field import CaseField
-from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
 from demisto_sdk.commands.content_graph.objects.case_layout import CaseLayout
 from demisto_sdk.commands.content_graph.objects.case_layout_rule import CaseLayoutRule
 from demisto_sdk.commands.content_graph.objects.classifier import Classifier
+from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
 from demisto_sdk.commands.content_graph.objects.correlation_rule import CorrelationRule
 from demisto_sdk.commands.content_graph.objects.dashboard import Dashboard
 from demisto_sdk.commands.content_graph.objects.generic_definition import (
@@ -155,9 +155,7 @@ class DuplicateContentIdValidator(BaseValidator[ContentTypes], ABC):
                     content_item, duplicate, rules
                 )
                 if colliding_regions is not None:
-                    colliding_pairs.append(
-                        (content_item, duplicate, colliding_regions)
-                    )
+                    colliding_pairs.append((content_item, duplicate, colliding_regions))
 
         # Standard Connector exemption: applied after the region filter, and
         # only to rule pairs that pass every Standard Connector check.

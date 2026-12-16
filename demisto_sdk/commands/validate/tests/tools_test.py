@@ -178,8 +178,12 @@ def _item_with_features(features):
     [
         pytest.param(["feat_us"], ["feat_eu"], None, set(), id="no-rules-file"),
         pytest.param(["feat_us"], ["feat_us"], REGION_RULES, {"us"}, id="same-region"),
-        pytest.param(["feat_us"], ["feat_eu"], REGION_RULES, None, id="separate-regions"),
-        pytest.param(["feat_us"], ["feat_unknown"], REGION_RULES, set(), id="unresolvable"),
+        pytest.param(
+            ["feat_us"], ["feat_eu"], REGION_RULES, None, id="separate-regions"
+        ),
+        pytest.param(
+            ["feat_us"], ["feat_unknown"], REGION_RULES, set(), id="unresolvable"
+        ),
     ],
 )
 def test_get_colliding_regions(features_a, features_b, rules, expected):

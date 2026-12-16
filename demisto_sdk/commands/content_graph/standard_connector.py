@@ -37,22 +37,32 @@ def is_copy_pack(pack: Pack) -> bool:
 class OriginalPackFailure(str, Enum):
     NOT_A_COPY = "not_a_copy"  # the item's pack is not a copy pack
     NO_CANDIDATE = "no_candidate"  # no other non-derived pack holds the rule
-    ONLY_COPY_CANDIDATES = "only_copy_candidates"  # candidates exist, all are copy packs
-    MULTIPLE_ORIGINALS = "multiple_originals"  # more than one original pack holds the rule
+    ONLY_COPY_CANDIDATES = (
+        "only_copy_candidates"  # candidates exist, all are copy packs
+    )
+    MULTIPLE_ORIGINALS = (
+        "multiple_originals"  # more than one original pack holds the rule
+    )
     MANUAL_IS_OWN_PACK = "manual_is_own_pack"
     MANUAL_PACK_NOT_FOUND = "manual_pack_not_found"
     MANUAL_PACK_NOT_ORIGINAL = "manual_pack_not_original"  # managed or derived target
-    MANUAL_NO_MATCHING_ITEM = "manual_no_matching_item"  # target holds no active-together item
+    MANUAL_NO_MATCHING_ITEM = (
+        "manual_no_matching_item"  # target holds no active-together item
+    )
 
 
 class OriginalPackResolution(NamedTuple):
     original_pack_id: Optional[str]
     failure: Optional[OriginalPackFailure]
-    candidate_pack_ids: Tuple[str, ...]  # sorted, non-derived, other than the item's own pack
+    candidate_pack_ids: Tuple[
+        str, ...
+    ]  # sorted, non-derived, other than the item's own pack
     original_candidate_ids: Tuple[str, ...]  # sorted subset that are original packs
 
 
-def _non_derived_candidates(item_pack: Pack, candidate_packs: Iterable[Pack]) -> Dict[str, Pack]:
+def _non_derived_candidates(
+    item_pack: Pack, candidate_packs: Iterable[Pack]
+) -> Dict[str, Pack]:
     """``{pack_id: pack}`` for the candidates, deduplicated by ``object_id``, without derived packs and the item's own pack."""
     return {
         pack.object_id: pack
@@ -115,13 +125,22 @@ def resolve_effective_original_pack(
     candidates = _non_derived_candidates(item_pack, candidate_packs)
     candidate_pack_ids = tuple(sorted(candidates))
     original_candidate_ids = tuple(
-        pack_id for pack_id in candidate_pack_ids if is_original_pack(candidates[pack_id])
+        pack_id
+        for pack_id in candidate_pack_ids
+        if is_original_pack(candidates[pack_id])
     )
 
     if manual_original_pack_id is not None:
         original_pack_id, failure = _resolve_manual(
-            item_pack, manual_original_pack_id, manual_target_pack, original_candidate_ids
+            item_pack,
+            manual_original_pack_id,
+            manual_target_pack,
+            original_candidate_ids,
         )
     else:
-        original_pack_id, failure = _resolve_automatic(candidate_pack_ids, original_candidate_ids)
-    return OriginalPackResolution(original_pack_id, failure, candidate_pack_ids, original_candidate_ids)
+        original_pack_id, failure = _resolve_automatic(
+            candidate_pack_ids, original_candidate_ids
+        )
+    return OriginalPackResolution(
+        original_pack_id, failure, candidate_pack_ids, original_candidate_ids
+    )

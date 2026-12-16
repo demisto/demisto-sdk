@@ -33,7 +33,9 @@ class DeprecatedItemUsage(NamedTuple):
 class RuleDuplicatesWithPacks(NamedTuple):
     item: BaseNode
     item_pack: BaseNode
-    duplicates: List[Tuple[BaseNode, BaseNode]]  # (duplicate item, its non-derived pack)
+    duplicates: List[
+        Tuple[BaseNode, BaseNode]
+    ]  # (duplicate item, its non-derived pack)
     manual_target_pack: Optional[BaseNode]
 
 

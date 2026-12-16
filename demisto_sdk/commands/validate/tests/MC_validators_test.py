@@ -280,7 +280,9 @@ def test_MC102_added_test_playbook_is_ignored():
     )
 
 
-OWN_PACK = "<own pack>"  # Placeholder for the rule's own pack ID, resolved inside the test.
+OWN_PACK = (
+    "<own pack>"  # Placeholder for the rule's own pack ID, resolved inside the test.
+)
 
 
 @pytest.mark.parametrize(
@@ -289,8 +291,15 @@ OWN_PACK = "<own pack>"  # Placeholder for the rule's own pack ID, resolved insi
         pytest.param("VendorPack", True, None, id="valid-manual-value"),
         pytest.param(None, False, None, id="no-original-pack-id"),
         pytest.param("", True, "the value is empty", id="empty-value"),
-        pytest.param("VendorPack", False, "it is allowed only in a managed (Standard Connector) pack", id="not-managed"),
-        pytest.param(OWN_PACK, True, "it must not point to the item's own pack", id="own-pack-id"),
+        pytest.param(
+            "VendorPack",
+            False,
+            "it is allowed only in a managed (Standard Connector) pack",
+            id="not-managed",
+        ),
+        pytest.param(
+            OWN_PACK, True, "it must not point to the item's own pack", id="own-pack-id"
+        ),
     ],
 )
 def test_ManualOriginalPackIdValidator(
@@ -309,11 +318,17 @@ def test_ManualOriginalPackIdValidator(
     """
     pack = create_pack_object(paths=["managed"], values=[managed])
     value = pack.object_id if original_pack_id == OWN_PACK else original_pack_id
-    paths, values = (["original_pack_id"], [value]) if original_pack_id is not None else (None, None)
+    paths, values = (
+        (["original_pack_id"], [value])
+        if original_pack_id is not None
+        else (None, None)
+    )
     modeling_rule = create_modeling_rule_object(paths=paths, values=values)
     modeling_rule.pack = pack
 
-    results = ManualOriginalPackIdValidator().obtain_invalid_content_items([modeling_rule])
+    results = ManualOriginalPackIdValidator().obtain_invalid_content_items(
+        [modeling_rule]
+    )
 
     if expected_reason is None:
         assert not results

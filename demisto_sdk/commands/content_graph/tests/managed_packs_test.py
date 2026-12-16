@@ -1622,9 +1622,9 @@ class TestManagedVariantComposition:
             for item_list in parser.content_items.iter_lists()
             for item in item_list
         }
-        assert {"DeadIntegration", "MyTestPlaybook"} <= original_ids, (
-            "test premise: the excluded items must be parsed into the original pack"
-        )
+        assert (
+            {"DeadIntegration", "MyTestPlaybook"} <= original_ids
+        ), "test premise: the excluded items must be parsed into the original pack"
         assert variant is not None
         variant_items = {
             (item.content_type, item.object_id)
@@ -1661,9 +1661,7 @@ class TestManagedVariantMetadataJson:
         from demisto_sdk.commands.content_graph.objects.pack import Pack
 
         destination = tmp_path / f"{pack_parser.object_id}_metadata.json"
-        Pack.from_orm(pack_parser).dump_metadata(
-            destination, MarketplaceVersions.XSOAR
-        )
+        Pack.from_orm(pack_parser).dump_metadata(destination, MarketplaceVersions.XSOAR)
         return json.loads(destination.read_text())
 
     def test_derived_source_is_on_the_original_only(self, mocker, repo, tmp_path):

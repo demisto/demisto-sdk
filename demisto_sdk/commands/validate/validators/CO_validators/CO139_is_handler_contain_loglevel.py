@@ -245,6 +245,7 @@ def _check_log_level_field_shape(field: HandlerVisibleField, where: str) -> List
 # ============================================================
 class IsHandlerContainLoglevelValidator(ConnectorsValidator[ContentTypes]):
     error_code = "CO139"
+    min_connectus_version = "5.0"
     description = (
         "Validates that every XSOAR handler sees exactly one visible "
         "`integrationLogLevel` (select, config_type=backend) field "

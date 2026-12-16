@@ -1,4 +1,4 @@
 changes:
-- description: enter description about this PR
-  type: <breaking|feature|fix|internal>
+- description: 'Added support for the new `AgentixHuntPlan` content item type (Hunt Plans).'
+  type: feature
 pr_number: 5579

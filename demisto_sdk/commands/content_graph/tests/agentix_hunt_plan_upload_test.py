@@ -43,7 +43,7 @@ EXPECTED_KEYS = [
 
 
 def _assert_unified(unified: dict, content: Optional[str] = None) -> None:
-    """Assert the flat unified shape: root id/version first, no commonfields/sub_type, content last."""
+    """Assert the flat unified shape: root id/version first, no commonfields, content last."""
     assert list(unified) == EXPECTED_KEYS
     assert unified["id"] == "rmm-abuse-discovery"
     assert unified["version"] == -1
@@ -53,7 +53,6 @@ def _assert_unified(unified: dict, content: Optional[str] = None) -> None:
     assert unified["marketplaces"] == ["platform"]
     assert unified["content"] == (_body().strip() if content is None else content)
     assert "commonfields" not in unified
-    assert "sub_type" not in unified
 
 
 @pytest.fixture
@@ -104,7 +103,7 @@ def test_testsuite_default_agentix_hunt_plan_parses(repo: Repo):
     """
     Given: a TestSuite AgentixHuntPlan filled from the default assets.
     When: parsing it.
-    Then: it is a valid AgentixHuntPlan with no structure errors, an existing side file and its content.
+    Then: it is a valid AgentixHuntPlan with no structure errors, an existing related file and its content.
     """
     agentix_hunt_plan = repo.create_pack("DefaultHunt").create_agentix_hunt_plan()
     agentix_hunt_plan.create_default_agentix_hunt_plan()
@@ -122,30 +121,13 @@ def test_prepare_for_upload_merges_markdown_into_content(agentix_hunt_plan_pack:
     """
     Given: an AgentixHuntPlan with a _huntplan.md body.
     When: calling prepare_for_upload for the platform marketplace.
-    Then: the item is flat (root id/version, no sub_type) with the stripped Markdown under ``content``, last.
+    Then: the item is flat (root id/version) with the stripped Markdown under ``content``, last.
     """
     data = _only_agentix_hunt_plan(agentix_hunt_plan_pack).prepare_for_upload(
         MarketplaceVersions.PLATFORM
     )
 
     _assert_unified(data)
-
-
-def test_prepare_for_upload_strips_legacy_sub_type(repo: Repo, mocker):
-    """
-    Given: an old built wrapper YAML that still has ``sub_type: huntplan`` (any value).
-    When: calling prepare_for_upload.
-    Then: it is accepted and ``sub_type`` is dropped from the flat output.
-    """
-    mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
-    yml = load_yaml("agentix_hunt_plan.yml")
-    yml["sub_type"] = "huntplan"
-    pack = repo.create_pack("LegacySubType")
-    pack.create_agentix_hunt_plan(name=ITEM_NAME, yml=yml, hunt_plan_content=_body())
-    item = _only_agentix_hunt_plan(pack)
-    assert not item.structure_errors
-
-    _assert_unified(item.prepare_for_upload(MarketplaceVersions.PLATFORM))
 
 
 def test_prepare_for_upload_keeps_toversion_and_extra_keys_in_order(
@@ -192,14 +174,14 @@ def test_prepare_for_upload_requires_commonfields_id(agentix_hunt_plan_pack: Pac
         item.prepare_for_upload(MarketplaceVersions.PLATFORM)
 
 
-def test_prepare_for_upload_without_side_file(repo: Repo, mocker):
+def test_prepare_for_upload_without_related_file(repo: Repo, mocker):
     """
     Given: an AgentixHuntPlan without a _huntplan.md file.
     When: calling prepare_for_upload.
     Then: the item is prepared with an empty ``content`` (no error), like a skill.
     """
     mocker.patch.object(PackParser, "parse_ignored_errors", return_value={})
-    pack = repo.create_pack("NoSideFile")
+    pack = repo.create_pack("NoRelatedFile")
     pack.create_agentix_hunt_plan(
         name=ITEM_NAME, yml=load_yaml("agentix_hunt_plan.yml")
     )
@@ -248,7 +230,7 @@ def test_pack_dump_writes_one_unified_item(
     Given: a pack with one AgentixHuntPlan (item YAML + _huntplan.md).
     When: dumping the pack, as prepare-content and the zipped upload do.
     Then: the AgentixHuntPlan folder holds exactly one unified item file,
-          agentixhuntplan-<Name>.yml, holding the unified item; the side file is not dumped on
+          agentixhuntplan-<Name>.yml, holding the unified item; the related file is not dumped on
           its own anywhere.
     """
     output = tmp_path / "out"
@@ -405,7 +387,7 @@ def test_single_item_upload_is_zip_only(agentix_hunt_plan_pack: Pack):
         item._upload(client=None, marketplace=MarketplaceVersions.PLATFORM)
 
 
-def test_upload_entity_dir_skips_side_file(tmp_path: Path):
+def test_upload_entity_dir_skips_related_file(tmp_path: Path):
     """
     Given: an item folder under AgentixHuntPlan holding <Name>.yml and <Name>_huntplan.md.
     When: uploading that folder as an entity dir.
@@ -457,7 +439,7 @@ def test_format_keeps_item_fields_and_drops_unknown(agentix_hunt_plan_pack: Pack
 
     item = agentix_hunt_plan_pack.agentix_hunt_plans[0]
     item.update({"bogus_key": 1})
-    side_file_before = Path(item.hunt_plan_content_file.path).read_text()
+    related_file_before = Path(item.hunt_plan_content_file.path).read_text()
 
     info, errors, _ = run_format_on_file(
         input=str(item.path),
@@ -472,8 +454,7 @@ def test_format_keeps_item_fields_and_drops_unknown(agentix_hunt_plan_pack: Pack
     assert any("Format Status" in line and "Success" in line for line in info)
     formatted = item.read_dict()
     assert "bogus_key" not in formatted
-    assert "sub_type" not in formatted
     assert formatted["commonfields"] == {"id": "rmm-abuse-discovery", "version": -1}
     assert formatted["description"].startswith("Find which remote monitoring")
     assert formatted["supportedModules"] == ["agentix", "xsiam"]
-    assert Path(item.hunt_plan_content_file.path).read_text() == side_file_before
+    assert Path(item.hunt_plan_content_file.path).read_text() == related_file_before

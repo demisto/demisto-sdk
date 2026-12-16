@@ -4,7 +4,6 @@ from typing import Any, Optional
 
 from demisto_sdk.commands.common.constants import (
     AGENTIX_HUNT_PLAN_DIR,
-    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
     MarketplaceVersions,
 )
 from demisto_sdk.commands.content_graph.common import ContentType
@@ -13,6 +12,7 @@ from demisto_sdk.commands.content_graph.parsers.related_files import (
     AgentixHuntPlanContentRelatedFile,
 )
 from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
     AGENTIX_HUNT_PLAN_TARGET_FIELD,
     AgentixMarkdownUnifier,
 )
@@ -24,7 +24,7 @@ class AgentixHuntPlan(AgentixBase, content_type=ContentType.AGENTIX_HUNT_PLAN):
     Lives under ``Packs/<Pack>/AgentixHuntPlan/<Name>/`` as ``<Name>.yml`` (the
     item) plus ``<Name>_huntplan.md`` (the Markdown body, merged into ``content``
     at upload time, like an AgentixSkill). The uploaded item is flat: ``id`` and
-    ``version`` at the root (no ``commonfields``), no ``sub_type``, ``content`` last.
+    ``version`` at the root (no ``commonfields``), ``content`` last.
     """
 
     content: str = ""
@@ -32,12 +32,11 @@ class AgentixHuntPlan(AgentixBase, content_type=ContentType.AGENTIX_HUNT_PLAN):
 
     @staticmethod
     def match(_dict: dict, path: Path) -> bool:
-        """Match only ``<Name>/<Name>.yml`` under ``AgentixHuntPlan/``; never tests."""
+        """Match an AgentixHuntPlan ``<Name>.yml`` file under ``AgentixHuntPlan/``."""
         return (
             path.suffix in {".yml", ".yaml"}
-            and AGENTIX_HUNT_PLAN_DIR in path.parts
-            and path.stem == path.parent.name
             and not path.stem.endswith("_test")
+            and AGENTIX_HUNT_PLAN_DIR in path.parts
         )
 
     @cached_property
@@ -50,7 +49,15 @@ class AgentixHuntPlan(AgentixBase, content_type=ContentType.AGENTIX_HUNT_PLAN):
         current_marketplace: MarketplaceVersions = MarketplaceVersions.PLATFORM,
         **kwargs,
     ) -> dict:
-        """Merge ``<Name>_huntplan.md`` into ``content`` (the Skill code path), then flatten the item."""
+        """Merge ``<Name>_huntplan.md`` into ``content`` (the Skill code path), then flatten the item.
+
+        Args:
+            current_marketplace (MarketplaceVersions): The marketplace to prepare for.
+            **kwargs: Unused, accepted for signature compatibility.
+
+        Returns:
+            dict: The flat item to upload, with ``content`` as the last key.
+        """
         data = super().prepare_for_upload(current_marketplace)
         data = AgentixMarkdownUnifier.unify(
             self.path,
@@ -62,13 +69,21 @@ class AgentixHuntPlan(AgentixBase, content_type=ContentType.AGENTIX_HUNT_PLAN):
         return self._flatten(data)
 
     def _flatten(self, data: dict) -> dict:
-        """Order: id, version, name, description, fromversion, toversion, other keys, content.
+        """Flatten the item: ``commonfields`` moves to the root.
 
-        ``commonfields`` moves to the root and a legacy wrapper ``sub_type`` is dropped.
+        Key order: id, version, name, description, fromversion, toversion, other keys, content.
+
+        Args:
+            data (dict): The unified item data, with a ``commonfields`` block.
+
+        Returns:
+            dict: The flat item.
+
+        Raises:
+            ValueError: If ``commonfields.id`` or ``commonfields.version`` is missing.
         """
         data = dict(data)
         commonfields = data.pop("commonfields", None) or {}
-        data.pop("sub_type", None)
         for key in ("id", "version"):
             if commonfields.get(key) is None:
                 raise ValueError(f"'{self.path}': 'commonfields.{key}' is missing")

@@ -1555,12 +1555,12 @@ class TestStandardizedIdAndNameFields:
 def test_SchemaValidator_agentix_hunt_plan_valid():
     """
     Given:
-        - a valid AgentixHuntPlan item with its _huntplan.md side file,
+        - a valid AgentixHuntPlan item with its _huntplan.md related file,
           plus an unknown top-level field (ignored by the strict model)
     When:
         - execute the SchemaValidator (ST110 validation) on the item
     Then:
-        - Ensure no structure error is reported; the side file is not validated
+        - Ensure no structure error is reported; the related file is not validated
     """
     from demisto_sdk.commands.validate.tests.test_tools import (
         create_agentix_hunt_plan_object,
@@ -1569,25 +1569,6 @@ def test_SchemaValidator_agentix_hunt_plan_valid():
     item = create_agentix_hunt_plan_object(
         paths=["some_future_field"], values=["value"]
     )
-
-    assert not SchemaValidator().obtain_invalid_content_items([item])
-
-
-@pytest.mark.parametrize("sub_type", ["huntplan", "threathunt"])
-def test_SchemaValidator_agentix_hunt_plan_legacy_sub_type_ignored(sub_type):
-    """
-    Given:
-        - an AgentixHuntPlan item with a legacy sub_type (stripped on upload)
-    When:
-        - execute the SchemaValidator (ST110 validation) on the item
-    Then:
-        - Ensure no structure error is reported
-    """
-    from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_hunt_plan_object,
-    )
-
-    item = create_agentix_hunt_plan_object(paths=["sub_type"], values=[sub_type])
 
     assert not SchemaValidator().obtain_invalid_content_items([item])
 

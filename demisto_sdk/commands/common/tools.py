@@ -1862,9 +1862,6 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
             return FileType.AGENTIX_SKILL
 
         elif AGENTIX_HUNT_PLAN_DIR in path.parts:
-            # Only <Name>/<Name>.yml is the item; tests and mismatched names are not
-            if path.stem.endswith("_test") or path.stem != path.parent.name:
-                return None
             return FileType.AGENTIX_HUNT_PLAN
 
         elif KNOWLEDGE_DIR in path.parts:

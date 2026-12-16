@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Set, Union
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
     AUTHOR_IMAGE_FILE_NAME,
     PACKS_PACK_IGNORE_FILE_NAME,
     PACKS_README_FILE_NAME,
@@ -23,6 +22,9 @@ from demisto_sdk.commands.common.git_util import GitUtil
 from demisto_sdk.commands.common.handlers import DEFAULT_JSON5_HANDLER as json5
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import get_child_files
+from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
+)
 
 
 class RelatedFileType(Enum):
@@ -338,12 +340,12 @@ class SkillContentRelatedFile(TextFiles):
 
 
 class AgentixHuntPlanContentRelatedFile(TextFiles):
-    """Related file for the AgentixHuntPlan body (<Name>_huntplan.md)."""
+    """Related file for the AgentixHuntPlan body (``<Name>_huntplan.md``)."""
 
     file_type = RelatedFileType.AGENTIX_HUNT_PLAN_CONTENT
 
     def get_optional_paths(self) -> List[Path]:
-        """The side file is ``<folder>_huntplan.md``, next to ``<folder>.yml``."""
+        """The related file is ``<folder>_huntplan.md``, next to ``<folder>.yml``."""
         return [
             self.main_file_path.parent
             / f"{self.main_file_path.parts[-2]}{AGENTIX_HUNT_PLAN_FILE_SUFFIX}"

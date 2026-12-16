@@ -141,10 +141,7 @@ CASE_FIELDS_DIR = "CaseFields"
 AGENTIX_ACTIONS_DIR = "AgentixActions"
 AGENTIX_AGENTS_DIR = "AgentixAgents"
 AGENTIX_SKILLS_DIR = "AgentixSkills"
-# Singular folder name (no trailing 's'), like Knowledge.
 AGENTIX_HUNT_PLAN_DIR = "AgentixHuntPlan"
-# Markdown body next to <Name>.yml, merged into `content` like a skill's _skill.md.
-AGENTIX_HUNT_PLAN_FILE_SUFFIX = "_huntplan.md"
 KNOWLEDGE_DIR = "Knowledge"
 
 # NAMES OF ENTITIES
@@ -1658,7 +1655,6 @@ SUPPORT_LEVEL_HEADER = "supportlevelheader"
 CLASSIFICATION_TYPE = "classification"
 
 # From Version constants
-DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION = "8.15.0"
 FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.INTEGRATION: "4.5.0",
     FileType.SCRIPT: "4.5.0",
@@ -1683,7 +1679,7 @@ FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.AGENTIX_ACTION: "8.12.0",
     FileType.AGENTIX_AGENT: "8.12.0",
     FileType.AGENTIX_SKILL: "8.15.0",
-    FileType.AGENTIX_HUNT_PLAN: DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION,
+    FileType.AGENTIX_HUNT_PLAN: "8.15.0",
     FileType.KNOWLEDGE: "8.15.0",
 }
 

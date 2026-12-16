@@ -2687,10 +2687,13 @@ def test_string_to_bool_error(value: str):
             "Packs/myPack/AgentixSkills/MySkill/MySkill_skill.md",
             None,
         ),
-        (f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/Bar.yml", None),
         (
-            f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/MyHuntPlan_test.yml",
-            None,
+            f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/agentixhuntplan-MyHuntPlan.yml",
+            FileType.AGENTIX_HUNT_PLAN,
+        ),
+        (
+            "Packs/myPack/AgentixSkills/agentixskill-MySkill.yml",
+            FileType.AGENTIX_SKILL,
         ),
     ),
 )
@@ -2704,8 +2707,9 @@ def test_find_type_by_path(path: Path, expected_type: Optional[FileType]):
         pytest.param("Foo.yml", None, FileType.AGENTIX_HUNT_PLAN, id="item yml"),
         pytest.param("Foo.yaml", None, FileType.AGENTIX_HUNT_PLAN, id="item yaml"),
         pytest.param("Foo_huntplan.md", "## Objective\n", None, id="markdown body"),
-        pytest.param("Bar.yml", None, None, id="mismatched item name"),
-        pytest.param("Foo_test.yml", None, None, id="test file"),
+        pytest.param(
+            "agentixhuntplan-Foo.yml", None, FileType.AGENTIX_HUNT_PLAN, id="unified"
+        ),
     ],
 )
 def test_find_type_agentix_hunt_plan(
@@ -2720,8 +2724,8 @@ def test_find_type_agentix_hunt_plan(
     When:
         - Calling find_type (path rules first, then content match).
     Then:
-        - Only Foo/Foo.yml or Foo/Foo.yaml is FileType.AGENTIX_HUNT_PLAN; the
-          _huntplan.md body, tests and a mismatched name are not items (None).
+        - Foo.yml, Foo.yaml and the unified agentixhuntplan-Foo.yml resolve to
+          FileType.AGENTIX_HUNT_PLAN, like AgentixSkill; the _huntplan.md body is not an item (None).
     """
     item_dir = tmp_path / "Packs" / "myPack" / AGENTIX_HUNT_PLAN_DIR / "Foo"
     item_dir.mkdir(parents=True)

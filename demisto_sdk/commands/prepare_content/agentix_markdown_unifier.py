@@ -12,9 +12,9 @@ from demisto_sdk.commands.prepare_content.unifier import Unifier
 AGENTIX_SKILL_TARGET_FIELD = "content"
 AGENTIX_SKILL_FILE_SUFFIX = "_skill.md"
 
-# AgentixHuntPlan: body lives in "<folder>_huntplan.md" (AGENTIX_HUNT_PLAN_FILE_SUFFIX)
-# and is unified into "content", exactly like a skill.
+# AgentixHuntPlan: body lives in "<folder>_huntplan.md" and is unified into "content".
 AGENTIX_HUNT_PLAN_TARGET_FIELD = "content"
+AGENTIX_HUNT_PLAN_FILE_SUFFIX = "_huntplan.md"
 
 # Matches ``<action=action-id>`` tokens in a skill's Markdown body.
 ACTION_REFERENCE_REGEX = re.compile(r"<action=([^>]+)>")

@@ -762,7 +762,7 @@ def test_agentix_hunt_plan_file_valid(file_name: str):
     """
     Given:
         A valid Agentix hunt plan file name: the item <HuntPlanName>.yml or its
-        <HuntPlanName>_huntplan.md side file.
+        <HuntPlanName>_huntplan.md related file.
     When:
         Running validate_path
     Then:

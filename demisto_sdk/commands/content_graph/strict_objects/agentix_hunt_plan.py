@@ -11,7 +11,7 @@ class StrictAgentixHuntPlan(AgentixBase):
     """Strict-validation model for an ``AgentixHuntPlan`` content item.
 
     The ``AgentixBase`` schema plus the Skill-like ``content`` field (the
-    ``<Name>_huntplan.md`` body). A legacy ``sub_type`` is ignored and never uploaded.
+    ``<Name>_huntplan.md`` body).
     """
 
     class Config:

@@ -10,6 +10,7 @@ from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
     create_agentix_agent_object,
+    create_agentix_hunt_plan_object,
     create_agentix_skill_object,
 )
 from demisto_sdk.commands.validate.validators.AG_validators.AG100_is_forbidden_content_item import (
@@ -764,6 +765,104 @@ def test_AG111_skill_content_file_exists():
     assert "missing_body_skill_skill.md" in results[0].message
 
 
+def test_AG111_hunt_plan_content_file_exists():
+    """
+    Given
+    - One hunt plan whose body file (<Name>_huntplan.md) exists.
+    - One hunt plan whose body file is missing.
+
+    When
+    - Calling IsSkillContentFileExistsValidator.obtain_invalid_content_items.
+
+    Then
+    - Only the hunt plan with the missing body file is reported.
+    """
+    valid_item = create_agentix_hunt_plan_object(
+        hunt_plan_name="valid_plan", hunt_plan_content="## Objective\nHunt."
+    )
+    missing_item = create_agentix_hunt_plan_object(hunt_plan_name="missing_plan")
+    item_dir = missing_item.path.parent
+    (item_dir / f"{item_dir.name}_huntplan.md").unlink()
+
+    results = IsSkillContentFileExistsValidator().obtain_invalid_content_items(
+        [valid_item, missing_item]
+    )
+
+    assert len(results) == 1
+    assert "AgentixHuntPlan" in results[0].message
+    assert "missing its content file" in results[0].message
+    assert "missing_plan_huntplan.md" in results[0].message
+
+
+def test_AG111_hunt_plan_empty_content_file():
+    """
+    Given
+    - A hunt plan whose body file exists but is empty.
+
+    When
+    - Calling IsSkillContentFileExistsValidator.obtain_invalid_content_items.
+
+    Then
+    - It is not reported: like skills, AG111 checks existence only.
+    """
+    item = create_agentix_hunt_plan_object(
+        hunt_plan_name="empty_plan", hunt_plan_content=""
+    )
+
+    assert not IsSkillContentFileExistsValidator().obtain_invalid_content_items([item])
+
+
+def test_AG100_agentix_hunt_plan_is_forbidden():
+    """
+    Given
+    - An AgentixHuntPlan item.
+
+    When
+    - Calling IsForbiddenContentItemValidator.obtain_invalid_content_items.
+
+    Then
+    - It is reported, like the other Agentix content types.
+    """
+    item = create_agentix_hunt_plan_object()
+
+    results = IsForbiddenContentItemValidator().obtain_invalid_content_items([item])
+
+    assert len(results) == 1
+
+
+@pytest.mark.parametrize(
+    "category, expected_failures",
+    [
+        pytest.param("Data Enrichment & Threat Intelligence", 0, id="valid"),
+        pytest.param("Not A Category", 1, id="invalid"),
+    ],
+)
+def test_AG102_agentix_hunt_plan_category(mocker, category, expected_failures):
+    """
+    Given
+    - An AgentixHuntPlan item with a valid or an invalid category.
+
+    When
+    - Calling IsValidCategoryValidator.obtain_invalid_content_items.
+
+    Then
+    - Only the invalid category is reported.
+    """
+    from demisto_sdk.commands.validate.validators.AG_validators.AG102_is_valid_category import (
+        IsValidCategoryValidator,
+    )
+
+    mocker.patch(
+        "demisto_sdk.commands.validate.validators.AG_validators.AG102_is_valid_category.get_current_categories",
+        return_value=["Data Enrichment & Threat Intelligence"],
+    )
+    item = create_agentix_hunt_plan_object(paths=["category"], values=[category])
+
+    results = IsValidCategoryValidator().obtain_invalid_content_items([item])
+
+    assert len(results) == expected_failures
+
+
 def test_AG118_action_evaluator_test_file_exists():
     """
     Given
@@ -1275,9 +1374,6 @@ def test_is_correct_marketplace_agentix_hunt_plan(marketplaces, expected_failure
     - Only an item whose marketplaces are not exactly ['platform'] fails.
     """
     from demisto_sdk.commands.common.constants import MarketplaceVersions
-    from demisto_sdk.commands.validate.tests.test_tools import (
-        create_agentix_hunt_plan_object,
-    )
 
     item = create_agentix_hunt_plan_object()
     # Set on the model: the parser keeps only 'platform' (the supported marketplace).

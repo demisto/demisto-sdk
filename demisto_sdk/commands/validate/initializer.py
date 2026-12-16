@@ -1102,8 +1102,8 @@ class Initializer:
                 # Connectors do not live under Packs/, so there is no
                 # pack_metadata.json to collect for them.
                 continue
-            elif self.is_agentix_side_file(path, path_str):
-                # Agentix md files (system instructions, skill, hunt plan) are not
+            elif self.is_agentix_non_yml_file(path, path_str):
+                # Agentix md related files (system instructions, skill, hunt plan) are not
                 # content items; collect the item yml of the same directory instead.
                 path = path.parent / f"{path.parent.name}.yml"
                 if path not in statuses_dict:
@@ -1304,7 +1304,7 @@ class Initializer:
             )
         )
 
-    def is_agentix_side_file(self, path: Path, path_str: str) -> bool:
+    def is_agentix_non_yml_file(self, path: Path, path_str: str) -> bool:
         """Whether the path is a markdown side file inside an Agentix item directory."""
         return (
             path.suffix == ".md"

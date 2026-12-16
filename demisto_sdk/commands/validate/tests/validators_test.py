@@ -1122,62 +1122,62 @@ def test_get_items_status_agentix_md_maps_to_item_yml(
         pytest.param(GitStatuses.DELETED, GitStatuses.DELETED, id="deleted"),
     ],
 )
-def test_get_items_status_agentix_hunt_plan_side_file_maps_to_item_yml(
+def test_get_items_status_agentix_hunt_plan_related_file_maps_to_item_yml(
     git_status, expected_status
 ):
     """
     Given:
-    - A changed AgentixHuntPlan side file (<Name>_huntplan.md).
+    - A changed AgentixHuntPlan related file (<Name>_huntplan.md).
     When:
     - Calling get_items_status (git mode).
     Then:
-    - The side file is never collected as an item of its own; the item yml of the
+    - The related file is never collected as an item of its own; the item yml of the
       same directory is collected instead, exactly like a skill's _skill.md
       (renames reset the status).
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixHuntPlan/RmmAbuseDiscovery")
-    side_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
+    related_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
 
-    results = Initializer().get_items_status({side_path: git_status})
+    results = Initializer().get_items_status({related_path: git_status})
 
-    assert side_path not in results
+    assert related_path not in results
     assert results[yml_path] == expected_status
     assert Path("Packs/AgentixPack_x/pack_metadata.json") in results
 
 
 @pytest.mark.parametrize(
-    "side_file_first",
-    [pytest.param(True, id="side file first"), pytest.param(False, id="item first")],
+    "related_file_first",
+    [pytest.param(True, id="related file first"), pytest.param(False, id="item first")],
 )
-def test_get_items_status_agentix_hunt_plan_item_and_side_file_deleted(
-    side_file_first,
+def test_get_items_status_agentix_hunt_plan_item_and_related_file_deleted(
+    related_file_first,
 ):
     """
     Given:
-    - A deleted AgentixHuntPlan item yml and its deleted _huntplan.md side file.
+    - A deleted AgentixHuntPlan item yml and its deleted _huntplan.md related file.
     When:
     - Calling get_items_status (git mode), in either input order.
     Then:
-    - The item yml keeps its own DELETED status; the side file does not override it.
+    - The item yml keeps its own DELETED status; the related file does not override it.
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixHuntPlan/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
-    entries = [(yml_path, GitStatuses.DELETED), (side_path, GitStatuses.DELETED)]
-    if side_file_first:
+    related_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
+    entries = [(yml_path, GitStatuses.DELETED), (related_path, GitStatuses.DELETED)]
+    if related_file_first:
         entries.reverse()
 
     results = Initializer().get_items_status(dict(entries))
 
-    assert side_path not in results
+    assert related_path not in results
     assert results[yml_path] == GitStatuses.DELETED
 
 
-def test_get_items_status_agentix_hunt_plan_item_and_side_file_collapse():
+def test_get_items_status_agentix_hunt_plan_item_and_related_file_collapse():
     """
     Given:
-    - A modified AgentixHuntPlan item yml and its modified _huntplan.md side file.
+    - A modified AgentixHuntPlan item yml and its modified _huntplan.md related file.
     When:
     - Calling get_items_status (git mode).
     Then:
@@ -1185,26 +1185,26 @@ def test_get_items_status_agentix_hunt_plan_item_and_side_file_collapse():
     """
     item_dir = Path("Packs/AgentixPack_x/AgentixHuntPlan/RmmAbuseDiscovery")
     yml_path = item_dir / "RmmAbuseDiscovery.yml"
-    side_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
+    related_path = item_dir / "RmmAbuseDiscovery_huntplan.md"
 
     results = Initializer().get_items_status(
-        {yml_path: GitStatuses.MODIFIED, side_path: GitStatuses.MODIFIED}
+        {yml_path: GitStatuses.MODIFIED, related_path: GitStatuses.MODIFIED}
     )
 
-    assert side_path not in results
+    assert related_path not in results
     assert results[yml_path] == GitStatuses.MODIFIED
     assert set(results) == {yml_path, Path("Packs/AgentixPack_x/pack_metadata.json")}
 
 
 @pytest.mark.parametrize(
-    "folder, side_file",
+    "folder, related_file",
     [
         pytest.param("AgentixSkills", "Foo_skill.md", id="skill"),
         pytest.param("AgentixHuntPlan", "Foo_huntplan.md", id="hunt plan"),
     ],
 )
 def test_collect_related_files_main_items_agentix_hunt_plan_like_skill(
-    folder: str, side_file: str
+    folder: str, related_file: str
 ):
     """
     Given:
@@ -1215,8 +1215,8 @@ def test_collect_related_files_main_items_agentix_hunt_plan_like_skill(
     - Both are handled the same way (the hunt plan mirrors the skill).
     """
     item_dir = Path(f"Packs/AgentixPack_x/{folder}/Foo")
-    results = Initializer().collect_related_files_main_items({item_dir / side_file})
-    assert results == {item_dir / side_file}
+    results = Initializer().collect_related_files_main_items({item_dir / related_file})
+    assert results == {item_dir / related_file}
 
 
 @pytest.mark.parametrize(
@@ -1236,7 +1236,10 @@ def test_collect_related_files_main_items_agentix_hunt_plan_like_skill(
         "GR_validators.GR105_duplicate_content_id_list_files.DuplicateContentIdValidatorListFiles",
         "BC_validators.BC106_is_valid_fromversion_on_modified.IsValidFromversionOnModifiedValidator",
         "BC_validators.BC117_is_supported_module_added.IsSupportedModulesAdded",
+        "AG_validators.AG100_is_forbidden_content_item.IsForbiddenContentItemValidator",
         "AG_validators.AG101_is_correct_mp.IsCorrectMPValidator",
+        "AG_validators.AG102_is_valid_category.IsValidCategoryValidator",
+        "AG_validators.AG111_is_skill_content_file_exists.IsSkillContentFileExistsValidator",
     ],
 )
 def test_agentix_hunt_plan_in_validator_scope(validator_path: str):

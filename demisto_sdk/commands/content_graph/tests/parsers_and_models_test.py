@@ -3834,7 +3834,7 @@ class TestAgentixHuntPlan:
 
     @staticmethod
     def _create_agentix_hunt_plan(
-        pack: Pack, data: dict, with_side_file: bool = True
+        pack: Pack, data: dict, with_related_file: bool = True
     ) -> Path:
         """Writes AgentixHuntPlan/<Name>/<Name>.yml (and <Name>_huntplan.md) under the pack."""
         from demisto_sdk.commands.common.constants import (
@@ -3846,19 +3846,19 @@ class TestAgentixHuntPlan:
         item_dir.mkdir(parents=True)
         item_path = item_dir / "RmmAbuseDiscovery.yml"
         write_dict(item_path, data)
-        if with_side_file:
+        if with_related_file:
             (item_dir / "RmmAbuseDiscovery_huntplan.md").write_text(HUNT_PLAN_BODY)
         return item_path
 
     def test_parser_and_model(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntPlan item YAML with its _huntplan.md side file.
+            - An AgentixHuntPlan item YAML with its _huntplan.md related file.
         When:
             - Parsing it and building the graph model.
         Then:
             - The parser and model carry the item fields, no structure errors are
-              found, and the model points at the side file.
+              found, and the model points at the related file.
         """
         from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
             AgentixHuntPlan,
@@ -3889,10 +3889,12 @@ class TestAgentixHuntPlan:
         assert model.description.startswith("Find which remote monitoring")
         assert parser.content == HUNT_PLAN_BODY.strip()
         assert model.content == HUNT_PLAN_BODY.strip()
-        side_file = model.hunt_plan_content_file
-        assert side_file.exist
-        assert side_file.file_path == item_path.parent / "RmmAbuseDiscovery_huntplan.md"
-        assert "## Objective" in side_file.file_content
+        related_file = model.hunt_plan_content_file
+        assert related_file.exist
+        assert (
+            related_file.file_path == item_path.parent / "RmmAbuseDiscovery_huntplan.md"
+        )
+        assert "## Objective" in related_file.file_content
 
     def test_parser_default_fromversion(self, pack: Pack):
         """
@@ -3901,11 +3903,12 @@ class TestAgentixHuntPlan:
         When:
             - Parsing it.
         Then:
-            - fromversion defaults to DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION (8.15.0),
-              not the generic Agentix 8.12.0.
+            - fromversion defaults to FILETYPE_TO_DEFAULT_FROMVERSION[AGENTIX_HUNT_PLAN]
+              (8.15.0), not the generic Agentix 8.12.0.
         """
         from demisto_sdk.commands.common.constants import (
-            DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION,
+            FILETYPE_TO_DEFAULT_FROMVERSION,
+            FileType,
         )
         from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
             AgentixHuntPlanParser,
@@ -3917,8 +3920,9 @@ class TestAgentixHuntPlan:
         parser = AgentixHuntPlanParser(
             item_path, list(MarketplaceVersions), pack_supported_modules=[]
         )
-        assert DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION == "8.15.0"
-        assert parser.fromversion == DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION
+        default = FILETYPE_TO_DEFAULT_FROMVERSION[FileType.AGENTIX_HUNT_PLAN]
+        assert default == "8.15.0"
+        assert parser.fromversion == default
 
     def test_strict_model_ignores_unknown_fields(self, pack: Pack):
         """
@@ -3964,38 +3968,39 @@ class TestAgentixHuntPlan:
             "commonfields" in str(error.field_name) for error in parser.structure_errors
         )
 
-    @pytest.mark.parametrize("legacy", ["huntplan", "threathunt", ["x"], None])
-    def test_legacy_sub_type_is_ignored(self, pack: Pack, legacy):
+    def test_parser_content_with_git_sha(self, pack: Pack, mocker):
         """
         Given:
-            - An AgentixHuntPlan wrapper with or without a legacy ``sub_type`` (any value).
+            - An AgentixHuntPlan item parsed with a git_sha.
         When:
-            - Parsing it, building the model and validating it with StrictAgentixHuntPlan.
+            - Reading the parser's content.
         Then:
-            - It parses with no structure errors and neither model exposes ``sub_type``.
+            - The body is read from the old ``_huntplan.md`` at that sha, not from the local file.
         """
-        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
-            AgentixHuntPlan,
-        )
         from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
             AgentixHuntPlanParser,
         )
-        from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
-            StrictAgentixHuntPlan,
-        )
 
         data = load_yaml("agentix_hunt_plan.yml")
-        assert "sub_type" not in data
-        if legacy is not None:
-            data["sub_type"] = legacy
         item_path = self._create_agentix_hunt_plan(pack, data)
+        mocker.patch(
+            "demisto_sdk.commands.content_graph.parsers.yaml_content_item.get_yaml",
+            return_value=data,
+        )
+        read_git = mocker.patch(
+            "demisto_sdk.commands.prepare_content.agentix_markdown_unifier.TextFile.read_from_git_path",
+            return_value="  Old body from git.  ",
+        )
         parser = AgentixHuntPlanParser(
-            item_path, list(MarketplaceVersions), pack_supported_modules=[]
+            item_path,
+            list(MarketplaceVersions),
+            pack_supported_modules=[],
+            git_sha="abc123",
         )
 
-        assert not parser.structure_errors
-        assert not hasattr(AgentixHuntPlan.from_orm(parser), "sub_type")
-        assert not hasattr(StrictAgentixHuntPlan.parse_obj(data), "sub_type")
+        assert parser.content == "Old body from git."
+        assert read_git.call_args.kwargs["tag"] == "abc123"
+        assert read_git.call_args.args[0].endswith("RmmAbuseDiscovery_huntplan.md")
 
     def test_strict_model_accepts_content(self):
         """
@@ -4015,10 +4020,10 @@ class TestAgentixHuntPlan:
 
         assert StrictAgentixHuntPlan.parse_obj(data).content == HUNT_PLAN_BODY
 
-    def test_side_file_missing(self, pack: Pack):
+    def test_related_file_missing(self, pack: Pack):
         """
         Given:
-            - An AgentixHuntPlan item YAML without its _huntplan.md side file.
+            - An AgentixHuntPlan item YAML without its _huntplan.md related file.
         When:
             - Building the model and reading the related file.
         Then:
@@ -4032,7 +4037,7 @@ class TestAgentixHuntPlan:
         )
 
         item_path = self._create_agentix_hunt_plan(
-            pack, load_yaml("agentix_hunt_plan.yml"), with_side_file=False
+            pack, load_yaml("agentix_hunt_plan.yml"), with_related_file=False
         )
         model = AgentixHuntPlan.from_orm(
             AgentixHuntPlanParser(
@@ -4042,14 +4047,14 @@ class TestAgentixHuntPlan:
         assert not model.hunt_plan_content_file.exist
         assert model.content == ""
 
-    def test_pack_parses_one_item_and_skips_side_file(self, pack: Pack):
+    def test_pack_parses_one_item_and_skips_related_file(self, pack: Pack):
         """
         Given:
-            - A pack with one AgentixHuntPlan (item YAML plus _huntplan.md side file).
+            - A pack with one AgentixHuntPlan (item YAML plus _huntplan.md related file).
         When:
             - Parsing the pack and building the Pack model.
         Then:
-            - Exactly one AgentixHuntPlan is parsed; the side file is not an item.
+            - Exactly one AgentixHuntPlan is parsed; the related file is not an item.
         """
         self._create_agentix_hunt_plan(pack, load_yaml("agentix_hunt_plan.yml"))
         pack_parser = PackParser(Path(pack.path))
@@ -4083,10 +4088,10 @@ class TestAgentixHuntPlan:
                 write_dict(item_dir / file_name, data)
         return item_dir
 
-    def test_orphan_side_file_is_skipped(self, pack: Pack):
+    def test_orphan_related_file_is_skipped(self, pack: Pack):
         """
         Given:
-            - An Agentix hunt plan folder holding only its _huntplan.md side file (no item YAML).
+            - An Agentix hunt plan folder holding only its _huntplan.md related file (no item YAML).
         When:
             - Parsing the folder and the whole pack.
         Then:
@@ -4118,7 +4123,7 @@ class TestAgentixHuntPlan:
         When:
             - Parsing the folder.
         Then:
-            - The .yaml item file is parsed, not the side file.
+            - The .yaml item file is parsed, not the related file.
         """
         from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
             AgentixHuntPlanParser,
@@ -4138,14 +4143,14 @@ class TestAgentixHuntPlan:
         assert parser.path == item_dir / "Rmm.yaml"
         assert parser.object_id == "rmm-abuse-discovery"
 
-    def test_parsing_side_file_path_raises(self, pack: Pack):
+    def test_parsing_related_file_path_raises(self, pack: Pack):
         """
         Given:
-            - The path of an Agentix hunt plan _huntplan.md side file.
+            - The path of an Agentix hunt plan _huntplan.md related file.
         When:
             - Constructing AgentixHuntPlanParser on that path directly.
         Then:
-            - NotAContentItemException is raised; the side file is never the item.
+            - NotAContentItemException is raised; the related file is never the item.
         """
         from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
             AgentixHuntPlanParser,
@@ -4171,15 +4176,7 @@ class TestAgentixHuntPlan:
                 "Packs/P/AgentixHuntPlan/Rmm/Rmm_huntplan.md",
                 False,
             ),
-            (
-                "Packs/P/AgentixHuntPlan/Rmm/Rmm_huntplan.yaml",
-                False,
-            ),
-            (
-                "Packs/P/AgentixHuntPlan/Rmm/Rmm_HuntPlan.yml",
-                False,
-            ),
-            ("Packs/P/AgentixHuntPlan/Rmm/Bar.yml", False),
+            ("Packs/P/AgentixHuntPlan/Rmm/Bar.yml", True),
             ("Packs/P/AgentixHuntPlan/Rmm/Rmm_test.yml", False),
             ("Packs/P/AgentixHuntPlan/Rmm/README.md", False),
             ("Packs/P/AgentixSkills/Rmm/Rmm.yml", False),
@@ -4192,7 +4189,7 @@ class TestAgentixHuntPlan:
         When:
             - Calling AgentixHuntPlan.match.
         Then:
-            - Only the item YAML matches; the _huntplan.md side file never does.
+            - Like AgentixSkill, any non-test YAML under AgentixHuntPlan matches; the _huntplan.md related file never does.
         """
         from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
             AgentixHuntPlan,

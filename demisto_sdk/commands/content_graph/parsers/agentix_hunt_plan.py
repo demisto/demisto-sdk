@@ -1,11 +1,8 @@
 from functools import cached_property
-from pathlib import Path
-from typing import List, Optional
 
 from demisto_sdk.commands.common.constants import (
-    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
-    DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION,
-    MarketplaceVersions,
+    FILETYPE_TO_DEFAULT_FROMVERSION,
+    FileType,
 )
 from demisto_sdk.commands.common.tools import get_value
 from demisto_sdk.commands.content_graph.common import ContentType
@@ -16,6 +13,7 @@ from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import 
     StrictAgentixHuntPlan,
 )
 from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
     AgentixMarkdownUnifier,
 )
 
@@ -31,20 +29,9 @@ class AgentixHuntPlanParser(
     ``prepare-content``, like an AgentixSkill).
     """
 
-    def __init__(
-        self,
-        path: Path,
-        pack_marketplaces: List[MarketplaceVersions],
-        pack_supported_modules: List[str],
-        git_sha: Optional[str] = None,
-    ) -> None:
-        super().__init__(
-            path, pack_marketplaces, pack_supported_modules, git_sha=git_sha
-        )
-        self.internal: bool = self.yml_data.get("internal", False)
-
     @cached_property
     def field_mapping(self):
+        """Extends the base mapping so the ``display`` field is read from ``name``."""
         super().field_mapping.update({"display": "name"})
         return super().field_mapping
 
@@ -61,15 +48,16 @@ class AgentixHuntPlanParser(
 
     @property
     def fromversion(self) -> str:
-        """Agentix hunt plans need 8.15.0, so that is the implicit default."""
+        """The item ``fromversion``, defaulting to the hunt plan default (8.15.0)."""
         return str(
             get_value(
                 self.yml_data,
                 self.field_mapping.get("fromversion", ""),
-                DEFAULT_AGENTIX_HUNT_PLAN_FROM_VERSION,
+                FILETYPE_TO_DEFAULT_FROMVERSION[FileType.AGENTIX_HUNT_PLAN],
             )
         )
 
     @property
     def strict_object(self):
+        """The strict pydantic model used to validate the item's YAML."""
         return StrictAgentixHuntPlan

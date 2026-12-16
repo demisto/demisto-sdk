@@ -7,6 +7,7 @@ from demisto_sdk.commands.common.tools import get_current_categories
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
+    AgentixHuntPlan,
     AgentixSkill,
 )
 from demisto_sdk.commands.validate.validators.base_validator import (
@@ -14,7 +15,7 @@ from demisto_sdk.commands.validate.validators.base_validator import (
     ValidationResult,
 )
 
-ContentTypes = Union[AgentixAction, AgentixAgent, AgentixSkill]
+ContentTypes = Union[AgentixAction, AgentixAgent, AgentixSkill, AgentixHuntPlan]
 
 
 class IsValidCategoryValidator(BaseValidator[ContentTypes]):

@@ -472,6 +472,9 @@ TIGHTLY_COUPLED_TYPES: frozenset[ContentType] = frozenset(
 # Item-level opt-out key from tight coupling; same spelling in yml and json.
 EXCLUDE_FROM_TIGHTLY_COUPLED_KEY: str = "excludefromtightlycoupled"
 
+# Modeling/parsing rule key holding the ID of the pack that owns the original (same-ID) rule.
+ORIGINAL_PACK_ID_KEY: str = "original_pack_id"
+
 
 class PackDestination(str, enum.Enum):
     """Where a pack's content is destined during the build."""

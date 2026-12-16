@@ -129,11 +129,13 @@ def zip_multiple_packs(
         # strip_internal=True: this is an upload flow, so the `internal` and
         # `isInternal` fields should be removed from the dumped script YAMLs
         # and pack metadata so the uploaded content is visible to users.
+        # original_pack_id is resolved only in the full-repo CI artifacts flow, never in user uploads.
         ContentDTO(packs=packs).dump(
             tmp_dir_path,
             marketplace=marketplace,
             zip=False,
             strip_internal=True,
+            should_resolve_original_pack_ids=False,
         )
         with ZipFile(result_zip_path, "w") as zip_file:
             # copy files that were already zipped into the result

@@ -13,6 +13,7 @@ from demisto_sdk.commands.common.constants import (
 )
 from demisto_sdk.commands.common.legacy_git_tools import git_path
 from demisto_sdk.commands.content_graph.common import (
+    ORIGINAL_PACK_ID_KEY,
     ContentType,
     Relationships,
     RelationshipType,
@@ -1237,6 +1238,110 @@ class TestParsersAndModels:
             expected_fromversion="6.10.0",
             expected_toversion=DEFAULT_CONTENT_ITEM_TO_VERSION,
         )
+
+    @staticmethod
+    def _create_rule_models(pack: Pack, original_pack_id: Optional[str]) -> list:
+        """Creates a modeling rule and a parsing rule (optionally with a manual original_pack_id) and returns their models."""
+        from demisto_sdk.commands.content_graph.objects.modeling_rule import (
+            ModelingRule,
+        )
+        from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
+        from demisto_sdk.commands.content_graph.parsers.modeling_rule import (
+            ModelingRuleParser,
+        )
+        from demisto_sdk.commands.content_graph.parsers.parsing_rule import (
+            ParsingRuleParser,
+        )
+
+        manual_value = (
+            {ORIGINAL_PACK_ID_KEY: original_pack_id} if original_pack_id else {}
+        )
+        modeling_rule = pack.create_modeling_rule(
+            "DupModelingRule",
+            {
+                "id": "modeling-rule",
+                "name": "Modeling Rule",
+                "fromversion": "6.8.0",
+                "tags": "tag",
+                "rules": "",
+                "schema": "",
+                **manual_value,
+            },
+        )
+        parsing_rule = pack.create_parsing_rule(
+            "DupParsingRule",
+            {
+                "id": "parsing-rule",
+                "name": "Parsing Rule",
+                "fromversion": "6.8.0",
+                "tags": ["tag"],
+                "rules": "",
+                "samples": "",
+                **manual_value,
+            },
+        )
+        parsers = [
+            ModelingRuleParser(
+                Path(modeling_rule.path),
+                list(MarketplaceVersions),
+                pack_supported_modules=[],
+            ),
+            ParsingRuleParser(
+                Path(parsing_rule.path),
+                list(MarketplaceVersions),
+                pack_supported_modules=[],
+            ),
+        ]
+        for parser in parsers:
+            assert parser.original_pack_id == original_pack_id
+            assert not parser.validate_structure()  # ST110 accepts the field
+        return [ModelingRule.from_orm(parsers[0]), ParsingRule.from_orm(parsers[1])]
+
+    def test_rule_parsers_read_manual_original_pack_id(self, pack: Pack):
+        """
+        Given:
+            - A modeling rule and a parsing rule whose YAML sets original_pack_id manually.
+        When:
+            - Creating the parsers and models.
+        Then:
+            - Verify the parsers and models expose the manual value, and the strict models accept it.
+        """
+        models = self._create_rule_models(pack, original_pack_id="VendorPack")
+        assert [model.original_pack_id for model in models] == [
+            "VendorPack",
+            "VendorPack",
+        ]
+
+    @pytest.mark.parametrize(
+        "yaml_value, model_value, expected",
+        [
+            pytest.param(None, "VendorPack", "VendorPack", id="written-when-absent"),
+            pytest.param("ManualPack", "VendorPack", "ManualPack", id="manual-kept"),
+            pytest.param(None, None, None, id="nothing-when-none"),
+        ],
+    )
+    def test_rule_prepare_for_upload_original_pack_id(
+        self,
+        pack: Pack,
+        yaml_value: Optional[str],
+        model_value: Optional[str],
+        expected: Optional[str],
+    ):
+        """
+        Given:
+            - A modeling rule and a parsing rule, with or without a manual original_pack_id in the YAML.
+            - A value set (or not) on the model, as the dump-time resolver does.
+        When:
+            - Preparing the rules for upload.
+        Then:
+            - Verify the model value is written only when the YAML has no key, a manual value is
+              never overwritten, and nothing is written when the value is None.
+        """
+        for model in self._create_rule_models(pack, original_pack_id=yaml_value):
+            model.original_pack_id = model_value
+            data = model.prepare_for_upload()
+            assert data.get(ORIGINAL_PACK_ID_KEY) == expected
+            assert (ORIGINAL_PACK_ID_KEY in data) == (expected is not None)
 
     def test_playbook_parser(self, pack: Pack):
         """

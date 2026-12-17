@@ -5,6 +5,7 @@ from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
+    AgentixFlow,
     AgentixSkill,
     PlatformJob,
 )
@@ -14,13 +15,16 @@ from demisto_sdk.commands.validate.validators.base_validator import (
     ValidationResult,
 )
 
-ContentTypes = Union[AgentixAgent, AgentixAction, AgentixSkill, PlatformJob, Script]
+ContentTypes = Union[
+    AgentixAgent, AgentixAction, AgentixSkill, AgentixFlow, PlatformJob, Script
+]
 
 # Agentix content types that must always be uploaded to platform only.
 PLATFORM_ONLY_CONTENT_TYPES = [
     ContentType.AGENTIX_AGENT,
     ContentType.AGENTIX_ACTION,
     ContentType.AGENTIX_SKILL,
+    ContentType.AGENTIX_FLOW,
     ContentType.PLATFORM_JOB,
 ]
 

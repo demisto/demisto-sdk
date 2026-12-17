@@ -141,6 +141,7 @@ CASE_FIELDS_DIR = "CaseFields"
 AGENTIX_ACTIONS_DIR = "AgentixActions"
 AGENTIX_AGENTS_DIR = "AgentixAgents"
 AGENTIX_SKILLS_DIR = "AgentixSkills"
+AGENTIX_FLOWS_DIR = "AgentixFlows"
 KNOWLEDGE_DIR = "Knowledge"
 PLATFORM_JOBS_DIR = "PlatformJobs"
 
@@ -303,6 +304,7 @@ class FileType(StrEnum):
     AGENTIX_AGENT = "agentixagent"
     AGENTIX_ACTION = "agentixaction"
     AGENTIX_SKILL = "agentixskill"
+    AGENTIX_FLOW = "agentixflow"
     KNOWLEDGE = "knowledge"
     PLATFORM_JOB = "platformjob"
 
@@ -348,6 +350,7 @@ RN_HEADER_BY_FILE_TYPE = {
     FileType.AGENTIX_AGENT: "Agents",
     FileType.AGENTIX_ACTION: "Actions",
     FileType.AGENTIX_SKILL: "Skills",
+    FileType.AGENTIX_FLOW: "Flows",
     FileType.KNOWLEDGE: "Knowledge",
     FileType.PLATFORM_JOB: "Platform Jobs",
 }
@@ -396,6 +399,7 @@ ENTITY_TYPE_TO_DIR = {
     FileType.CASE_LAYOUT_RULE.value: CASE_LAYOUT_RULES_DIR,
     FileType.KNOWLEDGE.value: KNOWLEDGE_DIR,
     FileType.PLATFORM_JOB.value: PLATFORM_JOBS_DIR,
+    FileType.AGENTIX_FLOW.value: AGENTIX_FLOWS_DIR,
 }
 
 SIEM_ONLY_ENTITIES = [
@@ -462,6 +466,7 @@ CONTENT_ENTITIES_DIRS = [
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_FLOWS_DIR,
     KNOWLEDGE_DIR,
     PLATFORM_JOBS_DIR,
 ]
@@ -1316,6 +1321,15 @@ DOCS_DIRECTORIES = [
 
 TESTS_AND_DOC_DIRECTORIES = TESTS_DIRECTORIES + DOCS_DIRECTORIES
 
+# AgentixFlow code, zipped next to the flow YAML at dump time.
+AGENTIX_FLOW_CODE_DIR = "src"  # <FlowName>/src/**
+# Set at dump time on the shipped flow YAML to the zip file name.
+AGENTIX_FLOW_ARTIFACT_KEY = "artifact"
+# Matched recursively under src/. Extend later (e.g. "requirements.txt").
+AGENTIX_FLOW_ZIP_INCLUDE_GLOBS = ("*.py",)
+AGENTIX_FLOW_ZIP_EXCLUDE_FILE_GLOBS = ("test_*.py", "*_test.py", "conftest.py", ".*")
+AGENTIX_FLOW_ZIP_EXCLUDE_DIRS = frozenset(("__pycache__", *TESTS_DIRECTORIES))
+
 VALIDATION_USING_GIT_IGNORABLE_DATA = (
     "Pipfile",
     "Pipfile.lock",
@@ -1679,6 +1693,7 @@ FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.AGENTIX_ACTION: "8.12.0",
     FileType.AGENTIX_AGENT: "8.12.0",
     FileType.AGENTIX_SKILL: "8.15.0",
+    FileType.AGENTIX_FLOW: "8.17.0",
     FileType.KNOWLEDGE: "8.15.0",
     FileType.PLATFORM_JOB: "8.15.0",
 }
@@ -2093,6 +2108,7 @@ class PlatformSupportedModules(StrEnum):
     XTI = "xti"
     DATA_SECURITY = "data_security"
     DATA_PIPELINE_GB = "data_pipeline_gb"
+    IDENTITY_THREAT = "identity_threat"
 
 
 # The complete set of platform supported modules.

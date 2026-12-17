@@ -1859,9 +1859,13 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
             return FileType.AGENTIX_AGENT
 
         elif AGENTIX_SKILLS_DIR in path.parts:
+            if path.stem.endswith("_test"):
+                return None
             return FileType.AGENTIX_SKILL
 
         elif AGENTIX_HUNT_PLAN_DIR in path.parts:
+            if path.stem.endswith("_test"):
+                return None
             return FileType.AGENTIX_HUNT_PLAN
 
         elif KNOWLEDGE_DIR in path.parts:

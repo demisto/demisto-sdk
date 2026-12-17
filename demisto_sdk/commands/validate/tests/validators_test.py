@@ -1269,6 +1269,46 @@ def test_agentix_hunt_plan_in_validator_scope(validator_path: str):
     assert AgentixHuntPlan in content_types
 
 
+@pytest.mark.parametrize(
+    "validator_path",
+    [
+        "GR_validators.GR109_is_supported_modules_compatibility_all_files.IsSupportedModulesCompatibilityAllFiles",
+        "GR_validators.GR109_is_supported_modules_compatibility_list_files.IsSupportedModulesCompatibilityListFiles",
+        "GR_validators.GR114_is_non_mandatory_supported_modules_compatibility_all_files.IsNonMandatorySupportedModulesCompatibilityAllFiles",
+        "GR_validators.GR114_is_non_mandatory_supported_modules_compatibility_list_files.IsNonMandatorySupportedModulesCompatibilityListFiles",
+    ],
+)
+def test_supported_modules_compatibility_scope_includes_agentix_skill_and_hunt_plan(
+    validator_path: str,
+):
+    """
+    Given:
+    - The GR109 and GR114 supported modules compatibility validators.
+    When:
+    - Reading the content types the validator runs on.
+    Then:
+    - AgentixSkill and AgentixHuntPlan are in its scope.
+    """
+    import importlib
+
+    from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+        AgentixHuntPlan,
+    )
+    from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
+
+    module_name, class_name = validator_path.rsplit(".", 1)
+    validator_cls = getattr(
+        importlib.import_module(
+            f"demisto_sdk.commands.validate.validators.{module_name}"
+        ),
+        class_name,
+    )
+    content_types = validator_cls().get_content_types()
+
+    assert AgentixHuntPlan in content_types
+    assert AgentixSkill in content_types
+
+
 def test_git_paths_to_basecontent_set_old_object_parse_failure_falls_back(mocker):
     """
     Given:

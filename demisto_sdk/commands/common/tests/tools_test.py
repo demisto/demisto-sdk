@@ -2695,6 +2695,10 @@ def test_string_to_bool_error(value: str):
             "Packs/myPack/AgentixSkills/agentixskill-MySkill.yml",
             FileType.AGENTIX_SKILL,
         ),
+        ("Packs/myPack/AgentixSkills/MySkill/MySkill_test.yml", None),
+        (f"Packs/myPack/{AGENTIX_HUNT_PLAN_DIR}/MyHuntPlan/MyHuntPlan_test.yml", None),
+        ("Packs/myPack/AgentixActions/MyAction/MyAction_test.yml", None),
+        ("Packs/myPack/AgentixAgents/MyAgent/MyAgent_test.yml", None),
     ),
 )
 def test_find_type_by_path(path: Path, expected_type: Optional[FileType]):

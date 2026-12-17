@@ -758,6 +758,7 @@ def test_agentix_skill_file_at_depth_one_invalid():
         "TestFlow/TestFlow.yml",
         "TestFlow/src/graph.py",
         "TestFlow/src/nodes/triage.py",
+        "TestFlow/src/README.md",
     ],
 )
 def test_agentix_flow_file_valid(rel_path: str):
@@ -783,13 +784,17 @@ def test_agentix_flow_file_valid(rel_path: str):
         ("TestFlow/TestFlow.zip", InvalidSuffix),
         ("TestFlow/src/a.zip", InvalidSuffix),
         ("TestFlow.yml", InvalidAgentixFlowFileName),
+        ("TestFlow/not_src/foo.py", InvalidAgentixFlowFileName),
+        ("TestFlow/src/config.yml", InvalidAgentixFlowFileName),
+        ("TestFlow/src/nodes/config.yaml", InvalidSuffix),
     ],
 )
 def test_agentix_flow_file_invalid(rel_path: str, exception):
     """
     Given:
         An invalid agentix flow path: code or a JSON next to the YAML (there
-        is no companion JSON), a zip, or a file at depth 1.
+        is no companion JSON), a zip, a file at depth 1, code outside ``src/``,
+        or a YAML under ``src/``.
     When:
         Running validate_path
     Then:

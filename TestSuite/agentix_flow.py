@@ -63,19 +63,19 @@ class AgentixFlow(YAML):
     def create_default_agentix_flow(
         self,
         name: str = "Sample Agentix Flow",
-        flow_id: str = "sample-agentix-flow",
+        flow_id: Optional[str] = None,
         src_files: Optional[Dict[str, str]] = None,
     ):
         """Creates a new agentix flow with basic data.
 
         Args:
             name: The name of the new flow, default is "Sample Agentix Flow".
-            flow_id: The ID of the new flow, default is "sample-agentix-flow".
+            flow_id: The ID of the new flow, default is ``name`` lower-cased with spaces as hyphens.
             src_files: Overrides the default ``src/`` files.
         """
         with open(DEFAULT_FLOW_ASSETS_DIR / "agentix_flow-sample.yml") as yml_file:
             yml = yaml.load(yml_file)
-        yml["id"] = flow_id
+        yml["id"] = flow_id or name.lower().replace(" ", "-")
         yml["name"] = name
         self.build(
             yml=yml,

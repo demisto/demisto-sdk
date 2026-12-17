@@ -15,6 +15,10 @@ from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.parsers.agentix_flow import (
     AgentixFlowParser,
 )
+from demisto_sdk.commands.prepare_content.prepare_upload_manager import (
+    PrepareUploadManager,
+)
+from demisto_sdk.commands.upload.exceptions import NotIndivitudallyUploadableException
 from TestSuite.pack import Pack
 
 FLOW_NAME = "PhishingTriage"
@@ -127,6 +131,61 @@ def test_find_type_agentix_flow(pack: Pack):
     flow = pack.create_agentix_flow(FLOW_NAME, FLOW_DATA)
 
     assert find_type(str(flow.path)) == FileType.AGENTIX_FLOW
+
+
+@pytest.mark.parametrize(
+    "rel_path, expected",
+    [
+        ("AgentixFlows/PhishingTriage/PhishingTriage.yml", True),
+        ("AgentixFlows/agentixflow-PhishingTriage.yml", True),
+        ("AgentixFlows/PhishingTriage/PhishingTriage_test.yml", False),
+        ("AgentixFlows/PhishingTriage/src/config.yml", False),
+        ("AgentixFlows/PhishingTriage/src/nodes/config.yaml", False),
+    ],
+)
+def test_agentix_flow_match(rel_path: str, expected: bool):
+    """
+    Given:
+        - A yml path under ``AgentixFlows/``: the flow YAML (source or dumped layout), a test file, or a file under ``src/``.
+    When:
+        - Calling ``AgentixFlow.match``.
+    Then:
+        - Only the flow YAML matches, never a file under ``src/``.
+    """
+    assert AgentixFlow.match({}, Path("Packs/MyPack") / rel_path) is expected
+
+
+def test_agentix_flow_single_item_upload_is_not_supported(pack: Pack):
+    """
+    Given:
+        - A parsed AgentixFlow.
+    When:
+        - Uploading it on its own.
+    Then:
+        - ``NotIndivitudallyUploadableException`` is raised, which tells the user to upload the whole pack.
+    """
+    flow = pack.create_agentix_flow(FLOW_NAME, FLOW_DATA)
+    item = _parse(Path(flow.path).parent)
+
+    with pytest.raises(NotIndivitudallyUploadableException):
+        item._upload(client=None, marketplace=MarketplaceVersions.PLATFORM)
+
+
+def test_prepare_content_on_a_single_flow_is_not_supported(pack: Pack):
+    """
+    Given:
+        - The YAML of an AgentixFlow.
+    When:
+        - Running prepare-content on it.
+    Then:
+        - A ``ValueError`` points the user to the pack, instead of writing a YAML without its ``artifact`` and zip.
+    """
+    flow = pack.create_agentix_flow(FLOW_NAME, FLOW_DATA)
+
+    with pytest.raises(ValueError, match="Run prepare-content on the pack folder"):
+        PrepareUploadManager.prepare_for_upload(
+            input=Path(flow.path), marketplace=MarketplaceVersions.PLATFORM
+        )
 
 
 def test_agentix_flow_folder_with_src_parses_the_yml(pack: Pack):

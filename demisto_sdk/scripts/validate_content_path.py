@@ -258,7 +258,7 @@ class InvalidAgentixFlowFileName(InvalidPathException):
     message = (
         "AgentixFlow files must be placed in a subfolder under AgentixFlows, "
         f"e.g. `AgentixFlows/{{FlowName}}/{{FlowName}}.yml`, "
-        f"or code under `AgentixFlows/{{FlowName}}/{AGENTIX_FLOW_CODE_DIR}/`"
+        f"or code under `AgentixFlows/{{FlowName}}/{AGENTIX_FLOW_CODE_DIR}/` (no YAML files there)"
     )
 
 
@@ -350,6 +350,9 @@ def _validate(path: Path) -> None:
 
     if depth == 2:
         _validate_depth_two(path, first_level_folder, parts_after_packs)
+
+    if depth >= 3 and first_level_folder == AGENTIX_FLOWS_DIR:
+        _validate_agentix_flow_code_file(path, parts_inside_pack)
 
 
 def _validate_depth_one(
@@ -462,6 +465,14 @@ def _validate_depth_two(
         path.stem == path.parent.name and path.suffix == ".yml"
     ):
         raise InvalidKnowledgeFileName
+
+
+def _validate_agentix_flow_code_file(
+    path: Path, parts_inside_pack: Sequence[str]
+) -> None:
+    """Validates AgentixFlows files below the flow folder: only code under `src/`, never a YAML (it would be read as a flow)."""
+    if parts_inside_pack[2] != AGENTIX_FLOW_CODE_DIR or path.suffix == ".yml":
+        raise InvalidAgentixFlowFileName
 
 
 def _validate_image_file_name(image_name: str):

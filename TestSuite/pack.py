@@ -918,7 +918,7 @@ class Pack(TestSuiteBase):
             name = f"agentix_flow-{len(self.agentix_flows)}"
         agentix_flow = AgentixFlow(self._agentix_flows_path, name, self._repo)
         if yml is None:
-            agentix_flow.create_default_agentix_flow(src_files=src_files)
+            agentix_flow.create_default_agentix_flow(name=name, src_files=src_files)
         else:
             agentix_flow.build(
                 yml,

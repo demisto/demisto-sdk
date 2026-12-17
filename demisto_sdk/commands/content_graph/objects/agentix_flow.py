@@ -18,6 +18,7 @@ from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import write_dict
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects.agentix_base import AgentixBase
+from demisto_sdk.commands.upload.exceptions import NotIndivitudallyUploadableException
 
 # Fixed zip entry metadata, so the same sources always give the same bytes.
 _ZIP_DATE_TIME = (1980, 1, 1, 0, 0, 0)
@@ -40,14 +41,20 @@ class AgentixFlow(AgentixBase, content_type=ContentType.AGENTIX_FLOW):
 
     @staticmethod
     def match(_dict: dict, path: Path) -> bool:
-        """Match an AgentixFlow ``<FlowName>.yml`` file under ``AgentixFlows/``."""
+        """Match an AgentixFlow YAML file under ``AgentixFlows/``, never a file under a flow's ``src/``."""
+        parts = path.parts
         if (
             path.suffix in {".yml", ".yaml"}
             and not path.stem.endswith("_test")
-            and AGENTIX_FLOWS_DIR in path.parts
+            and AGENTIX_FLOWS_DIR in parts
+            and AGENTIX_FLOW_CODE_DIR not in parts[parts.index(AGENTIX_FLOWS_DIR) + 1 :]
         ):
             return True
         return False
+
+    def _upload(self, client, marketplace: MarketplaceVersions) -> None:
+        """A flow ships only inside its pack: its code zip is written next to the YAML by ``dump()``."""
+        raise NotIndivitudallyUploadableException(self)
 
     @property
     def flow_dir(self) -> Path:

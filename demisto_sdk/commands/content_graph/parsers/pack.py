@@ -125,6 +125,7 @@ class PackContentItems:
         self.agentix_hunt_plan = ContentItemsList(
             content_type=ContentType.AGENTIX_HUNT_PLAN
         )
+        self.agentix_flow = ContentItemsList(content_type=ContentType.AGENTIX_FLOW)
         self.knowledge = ContentItemsList(content_type=ContentType.KNOWLEDGE)
 
     def iter_lists(self) -> Iterator[ContentItemsList]:

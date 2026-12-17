@@ -4,6 +4,7 @@ from typing import ClassVar, Dict, Iterable, List, Union
 
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
     AgentixHuntPlan,
 )
@@ -46,6 +47,7 @@ ContentTypes = Union[
     AgentixAction,
     AgentixSkill,
     AgentixHuntPlan,
+    AgentixFlow,
     Classifier,
     CorrelationRule,
     Dashboard,

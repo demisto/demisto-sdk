@@ -5,6 +5,7 @@ import pytest
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOWS_DIR,
     AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     CLASSIFIERS_DIR,
@@ -32,6 +33,7 @@ from demisto_sdk.scripts.validate_content_path import (
     ZERO_DEPTH_FILES,
     InvalidAgentixActionFileName,
     InvalidAgentixAgentFileName,
+    InvalidAgentixFlowFileName,
     InvalidAgentixHuntPlanFileName,
     InvalidAgentixSkillFileName,
     InvalidClassifier,
@@ -249,6 +251,7 @@ folders_not_allowed_to_contain_files = (
 ).difference(DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES) - {
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOWS_DIR,
     AGENTIX_SKILLS_DIR,
     AGENTIX_HUNT_PLAN_DIR,
     KNOWLEDGE_DIR,
@@ -327,6 +330,7 @@ def test_depth_one_pass(folder: str):
         InvalidAgentixActionFileName,
         InvalidAgentixSkillFileName,
         InvalidAgentixHuntPlanFileName,
+        InvalidAgentixFlowFileName,
         InvalidKnowledgeFileName,
     ):
         # In Integration/script, InvalidIntegrationScriptFileType will be raised but is irrelevant for this test.
@@ -335,6 +339,7 @@ def test_depth_one_pass(folder: str):
         # InvalidAgentixAgentFileName will be raised but it is irrelevant for this test.
         # InvalidAgentixActionFileName will be raised but it is irrelevant for this test.
         # InvalidAgentixSkillFileName will be raised but it is irrelevant for this test.
+        # InvalidAgentixFlowFileName will be raised but it is irrelevant for this test.
         pass
 
 
@@ -811,6 +816,58 @@ def test_agentix_hunt_plan_file_at_depth_one_invalid(file_name: str):
     """
     with pytest.raises(InvalidAgentixHuntPlanFileName):
         _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / file_name)
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "TestFlow/TestFlow.yml",
+        "TestFlow/src/graph.py",
+        "TestFlow/src/nodes/triage.py",
+        "TestFlow/src/README.md",
+    ],
+)
+def test_agentix_flow_file_valid(rel_path: str):
+    """
+    Given:
+        A valid agentix flow file: the YAML, or LangGraph code under ``src/``
+        (subfolders allowed).
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation passes
+    """
+    _validate(DUMMY_PACK_PATH / AGENTIX_FLOWS_DIR / rel_path)
+
+
+@pytest.mark.parametrize(
+    "rel_path, exception",
+    [
+        ("TestFlow/graph.py", InvalidAgentixFlowFileName),
+        ("TestFlow/other.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow_flow.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow.zip", InvalidSuffix),
+        ("TestFlow/src/a.zip", InvalidSuffix),
+        ("TestFlow.yml", InvalidAgentixFlowFileName),
+        ("TestFlow/not_src/foo.py", InvalidAgentixFlowFileName),
+        ("TestFlow/src/config.yml", InvalidAgentixFlowFileName),
+        ("TestFlow/src/nodes/config.yaml", InvalidSuffix),
+    ],
+)
+def test_agentix_flow_file_invalid(rel_path: str, exception):
+    """
+    Given:
+        An invalid agentix flow path: code or a JSON next to the YAML (there
+        is no companion JSON), a zip, a file at depth 1, code outside ``src/``,
+        or a YAML under ``src/``.
+    When:
+        Running validate_path
+    Then:
+        Make sure the expected exception is raised
+    """
+    with pytest.raises(exception):
+        _validate(DUMMY_PACK_PATH / AGENTIX_FLOWS_DIR / rel_path)
 
 
 def test_knowledge_file_valid():

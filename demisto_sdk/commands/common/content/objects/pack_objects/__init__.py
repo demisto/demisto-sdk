@@ -50,6 +50,7 @@ from .agentix_skill.agentix_skill import AgentixSkill
 from .agentix_hunt_plan.agentix_hunt_plan import (
     AgentixHuntPlan,
 )
+from .agentix_flow.agentix_flow import AgentixFlow
 from .knowledge.knowledge import Knowledge
 
 __all__ = [

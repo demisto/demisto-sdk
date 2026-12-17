@@ -9,6 +9,7 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
     AgentixActionTest,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
     AgentixHuntPlan,
 )
@@ -124,6 +125,7 @@ class PackContentItems(BaseModel):
     agentix_hunt_plan: List[AgentixHuntPlan] = Field(
         [], alias=ContentType.AGENTIX_HUNT_PLAN.value
     )
+    agentix_flow: List[AgentixFlow] = Field([], alias=ContentType.AGENTIX_FLOW.value)
     knowledge: List[Knowledge] = Field([], alias=ContentType.KNOWLEDGE.value)
 
     def __iter__(self) -> Generator[ContentItem, Any, Any]:  # type: ignore

@@ -47,6 +47,9 @@ from .xsiam_report.xsiam_report import XSIAMReport
 from .agentix_agent.agentix_agent import AgentixAgent
 from .agentix_action.agentix_action import AgentixAction
 from .agentix_skill.agentix_skill import AgentixSkill
+from .agentix_hunt_plan.agentix_hunt_plan import (
+    AgentixHuntPlan,
+)
 from .agentix_flow.agentix_flow import AgentixFlow
 from .knowledge.knowledge import Knowledge
 

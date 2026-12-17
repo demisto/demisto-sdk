@@ -5,6 +5,7 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     ASSETS_MODELING_RULES_DIR,
     CASE_FIELDS_DIR,
@@ -24,6 +25,7 @@ from demisto_sdk.commands.common.constants import (
 from TestSuite.agentix_action import AgentixAction
 from TestSuite.agentix_agent import AgentixAgent
 from TestSuite.agentix_flow import AgentixFlow
+from TestSuite.agentix_hunt_plan import AgentixHuntPlan
 from TestSuite.agentix_skill import AgentixSkill
 from TestSuite.case_field import CaseField
 from TestSuite.case_layout import CaseLayout
@@ -131,6 +133,7 @@ class Pack(TestSuiteBase):
         self.agentix_actions: List[AgentixAction] = list()
         self.agentix_agents: List[AgentixAgent] = list()
         self.agentix_skills: List[AgentixSkill] = list()
+        self.agentix_hunt_plans: List[AgentixHuntPlan] = list()
         self.agentix_flows: List[AgentixFlow] = list()
         self.knowledges: List[Knowledge] = list()
 
@@ -282,6 +285,8 @@ class Pack(TestSuiteBase):
         self._agentix_skills_path = self._pack_path / AGENTIX_SKILLS_DIR
         self._agentix_skills_path.mkdir(exist_ok=True)
 
+        self._agentix_hunt_plans_path = self._pack_path / AGENTIX_HUNT_PLAN_DIR
+        self._agentix_hunt_plans_path.mkdir(exist_ok=True)
         self._agentix_flows_path = self._pack_path / AGENTIX_FLOWS_DIR
         self._agentix_flows_path.mkdir(exist_ok=True)
 
@@ -901,6 +906,22 @@ class Pack(TestSuiteBase):
         )
         self.agentix_skills.append(agentix_skill)
         return agentix_skill
+
+    def create_agentix_hunt_plan(
+        self,
+        name: Optional[str] = None,
+        yml: Optional[dict] = None,
+        hunt_plan_content: Optional[str] = None,
+    ) -> AgentixHuntPlan:
+        """Create a TestSuite ``AgentixHuntPlan`` under this pack's ``AgentixHuntPlan/`` folder."""
+        if name is None:
+            name = f"agentix_hunt_plan-{len(self.agentix_hunt_plans)}"
+        agentix_hunt_plan = AgentixHuntPlan(
+            self._agentix_hunt_plans_path, name, self._repo
+        )
+        agentix_hunt_plan.build(yml=yml, hunt_plan_content=hunt_plan_content)
+        self.agentix_hunt_plans.append(agentix_hunt_plan)
+        return agentix_hunt_plan
 
     def create_agentix_flow(
         self,

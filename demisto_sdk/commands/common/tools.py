@@ -58,6 +58,7 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     ALL_FILES_VALIDATION_IGNORE_WHITELIST,
     API_MODULES_PACK,
@@ -1860,8 +1861,14 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
             return FileType.AGENTIX_AGENT
 
         elif AGENTIX_SKILLS_DIR in path.parts:
+            if path.stem.endswith("_test"):
+                return None
             return FileType.AGENTIX_SKILL
 
+        elif AGENTIX_HUNT_PLAN_DIR in path.parts:
+            if path.stem.endswith("_test"):
+                return None
+            return FileType.AGENTIX_HUNT_PLAN
         elif AGENTIX_FLOWS_DIR in path.parts:
             return FileType.AGENTIX_FLOW
 
@@ -1934,6 +1941,7 @@ def find_type(
         AgentixAction,
         AgentixAgent,
         AgentixFlow,
+        AgentixHuntPlan,
         AgentixSkill,
         CaseField,
         CaseLayout,
@@ -2140,6 +2148,8 @@ def find_type(
     if AgentixSkill.match(_dict, Path(path)):
         return FileType.AGENTIX_SKILL
 
+    if AgentixHuntPlan.match(_dict, Path(path)):
+        return FileType.AGENTIX_HUNT_PLAN
     if AgentixFlow.match(_dict, Path(path)):
         return FileType.AGENTIX_FLOW
 

@@ -13,6 +13,7 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_AGENTS_DIR,
     AGENTIX_FLOW_CODE_DIR,
     AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     AUTHOR_IMAGE_FILE_NAME,
     CASE_FIELDS_DIR,
@@ -61,6 +62,9 @@ from demisto_sdk.commands.common.constants import (
 )
 from demisto_sdk.commands.common.logger import logger, logging_setup
 from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
+)
 
 ZERO_DEPTH_FILES = frozenset(
     (
@@ -255,6 +259,14 @@ class InvalidAgentixSkillFileName(InvalidPathException):
     )
 
 
+class InvalidAgentixHuntPlanFileName(InvalidPathException):
+    message = (
+        "AgentixHuntPlan files must be placed in a subfolder under AgentixHuntPlan, "
+        "e.g. `AgentixHuntPlan/{HuntPlanName}/{HuntPlanName}.yml` or "
+        "`AgentixHuntPlan/{HuntPlanName}/{HuntPlanName}_huntplan.md`"
+    )
+
+
 class InvalidAgentixFlowFileName(InvalidPathException):
     message = (
         "AgentixFlow files must be placed in a subfolder under AgentixFlows, "
@@ -378,6 +390,8 @@ def _validate_depth_one(
     if first_level_folder == AGENTIX_SKILLS_DIR:
         raise InvalidAgentixSkillFileName
 
+    if first_level_folder == AGENTIX_HUNT_PLAN_DIR:
+        raise InvalidAgentixHuntPlanFileName
     if first_level_folder == AGENTIX_FLOWS_DIR:
         raise InvalidAgentixFlowFileName
 
@@ -467,6 +481,11 @@ def _validate_depth_two(
     ):
         raise InvalidAgentixSkillFileName
 
+    elif first_level_folder == AGENTIX_HUNT_PLAN_DIR and not (
+        (path.stem == path.parent.name and path.suffix == ".yml")
+        or (path.name == f"{path.parent.name}{AGENTIX_HUNT_PLAN_FILE_SUFFIX}")
+    ):
+        raise InvalidAgentixHuntPlanFileName
     elif first_level_folder == AGENTIX_FLOWS_DIR and not (
         path.stem == path.parent.name and path.suffix == ".yml"
     ):

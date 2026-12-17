@@ -323,6 +323,7 @@ class OldValidateManager:
             FileType.AGENTIX_ACTION,
             FileType.AGENTIX_AGENT,
             FileType.AGENTIX_SKILL,
+            FileType.AGENTIX_HUNT_PLAN,
             FileType.PLATFORM_JOB,
             FileType.AGENTIX_FLOW,
         )

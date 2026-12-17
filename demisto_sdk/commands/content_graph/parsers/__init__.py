@@ -43,6 +43,7 @@ __all__ = [
     "AgentixAgentParser",
     "AgentixActionTestParser",
     "AgentixSkillParser",
+    "AgentixHuntPlanParser",
     "AgentixFlowParser",
 ]
 
@@ -54,6 +55,9 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action_test import (
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
 from demisto_sdk.commands.content_graph.parsers.agentix_flow import AgentixFlowParser
+from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+    AgentixHuntPlanParser,
+)
 from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.assets_modeling_rule import (
     AssetsModelingRuleParser,

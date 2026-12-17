@@ -43,6 +43,7 @@ __all__ = [
     "AgentixAgent",
     "AgentixActionTest",
     "AgentixSkill",
+    "AgentixHuntPlan",
     "AgentixFlow",
     "Knowledge",
     "PlatformJob",
@@ -54,6 +55,9 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
 from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
+)
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,

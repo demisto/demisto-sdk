@@ -6,6 +6,7 @@ from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     CLASSIFIERS_DIR,
     CONTENT_ENTITIES_DIRS,
@@ -34,6 +35,7 @@ from demisto_sdk.scripts.validate_content_path import (
     InvalidAgentixActionFileName,
     InvalidAgentixAgentFileName,
     InvalidAgentixFlowFileName,
+    InvalidAgentixHuntPlanFileName,
     InvalidAgentixSkillFileName,
     InvalidClassifier,
     InvalidCorrelationRuleFileName,
@@ -253,6 +255,7 @@ folders_not_allowed_to_contain_files = (
     AGENTIX_AGENTS_DIR,
     AGENTIX_FLOWS_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     KNOWLEDGE_DIR,
     PLATFORM_JOBS_DIR,
 }
@@ -329,6 +332,7 @@ def test_depth_one_pass(folder: str):
         InvalidAgentixAgentFileName,
         InvalidAgentixActionFileName,
         InvalidAgentixSkillFileName,
+        InvalidAgentixHuntPlanFileName,
         InvalidAgentixFlowFileName,
         InvalidKnowledgeFileName,
         InvalidPlatformJobFileName,
@@ -754,6 +758,68 @@ def test_agentix_skill_file_at_depth_one_invalid():
     """
     with pytest.raises(InvalidAgentixSkillFileName):
         _validate(DUMMY_PACK_PATH / AGENTIX_SKILLS_DIR / "TestSkill.yml")
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "TestHuntPlan.yml",
+        "TestHuntPlan_huntplan.md",
+    ],
+)
+def test_agentix_hunt_plan_file_valid(file_name: str):
+    """
+    Given:
+        A valid Agentix hunt plan file name: the item <HuntPlanName>.yml or its
+        <HuntPlanName>_huntplan.md related file.
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation passes
+    """
+    folder = "TestHuntPlan"
+    _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / folder / file_name)
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "WrongName.yml",
+        "WrongName_huntplan.md",
+        "TestHuntPlan.json",
+        "TestHuntPlan_huntplan.yml",
+        "TestHuntPlan_test.yml",
+        "TestHuntPlan_skill.md",
+        "agentix_hunt_plan.yml",
+    ],
+)
+def test_agentix_hunt_plan_file_invalid(file_name: str):
+    """
+    Given:
+        An Agentix hunt plan file whose name does not match its folder, or
+        uses another suffix than <folder>.yml / <folder>_huntplan.md
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidAgentixHuntPlanFileName
+    """
+    folder = "TestHuntPlan"
+    with pytest.raises(InvalidAgentixHuntPlanFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / folder / file_name)
+
+
+@pytest.mark.parametrize("file_name", ["TestHuntPlan.yml", "TestHuntPlan_huntplan.md"])
+def test_agentix_hunt_plan_file_at_depth_one_invalid(file_name: str):
+    """
+    Given:
+        An Agentix hunt plan file placed directly under AgentixHuntPlan (depth 1)
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidAgentixHuntPlanFileName
+    """
+    with pytest.raises(InvalidAgentixHuntPlanFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / file_name)
 
 
 @pytest.mark.parametrize(

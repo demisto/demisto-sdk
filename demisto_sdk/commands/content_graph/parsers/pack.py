@@ -122,6 +122,9 @@ class PackContentItems:
         )
         self.agentix_agent = ContentItemsList(content_type=ContentType.AGENTIX_AGENT)
         self.agentix_skill = ContentItemsList(content_type=ContentType.AGENTIX_SKILL)
+        self.agentix_hunt_plan = ContentItemsList(
+            content_type=ContentType.AGENTIX_HUNT_PLAN
+        )
         self.agentix_flow = ContentItemsList(content_type=ContentType.AGENTIX_FLOW)
         self.knowledge = ContentItemsList(content_type=ContentType.KNOWLEDGE)
         self.platform_job = ContentItemsList(content_type=ContentType.PLATFORM_JOB)

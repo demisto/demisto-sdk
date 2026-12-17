@@ -112,8 +112,10 @@ class AgentixFlow(AgentixBase, content_type=ContentType.AGENTIX_FLOW):
                     files.add(file)
         if not files:
             raise ValueError(
-                f"AgentixFlow {self.flow_dir} has no code files in "
-                f"'{AGENTIX_FLOW_CODE_DIR}/' matching {AGENTIX_FLOW_ZIP_INCLUDE_GLOBS}"
+                f"AgentixFlow {self.flow_dir} has no code to ship: '{AGENTIX_FLOW_CODE_DIR}/' needs at least one "
+                f"{', '.join(AGENTIX_FLOW_ZIP_INCLUDE_GLOBS)} file. Skipped: files matching "
+                f"{', '.join(AGENTIX_FLOW_ZIP_EXCLUDE_FILE_GLOBS)}, and folders named "
+                f"{', '.join(sorted(AGENTIX_FLOW_ZIP_EXCLUDE_DIRS))} or starting with '.'."
             )
         return sorted(files, key=lambda f: f.relative_to(self.flow_dir).as_posix())
 

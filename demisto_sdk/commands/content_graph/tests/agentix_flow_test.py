@@ -385,5 +385,7 @@ def test_agentix_flow_dump_raises_when_src_has_no_code(
     if src_files is not None:
         flow.build(src_files=src_files)
 
-    with pytest.raises(ValueError, match="src"):
+    with pytest.raises(
+        ValueError, match=r"needs at least one \*\.py file.*Skipped: .*test_\*\.py"
+    ):
         _dump(_parse(Path(flow.path)), tmp_path / "out")

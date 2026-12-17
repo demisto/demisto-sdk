@@ -5,6 +5,7 @@ from typing import Iterable, List, Union, cast
 from demisto_sdk.commands.common.constants import GitStatuses
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.case_field import CaseField
 from demisto_sdk.commands.content_graph.objects.incident_field import IncidentField
@@ -28,6 +29,7 @@ ContentTypes = Union[
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
+    AgentixFlow,
     Knowledge,
 ]
 

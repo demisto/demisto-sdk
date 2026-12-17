@@ -7,6 +7,7 @@ from packaging.version import Version
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
@@ -80,6 +81,7 @@ ContentTypes = Union[
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
+    AgentixFlow,
     Knowledge,
 ]
 
@@ -115,6 +117,7 @@ FROM_VERSION_DICT: Dict[ContentType, str] = {
     ContentType.AGENTIX_ACTION: "8.12.0",
     ContentType.AGENTIX_AGENT: "8.12.0",
     ContentType.AGENTIX_SKILL: "8.15.0",
+    ContentType.AGENTIX_FLOW: "8.17.0",
     ContentType.KNOWLEDGE: "8.15.0",
 }
 

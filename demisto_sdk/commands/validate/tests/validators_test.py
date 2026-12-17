@@ -1113,6 +1113,61 @@ def test_get_items_status_agentix_md_maps_to_item_yml(
     assert results[yml_path] == expected_status
 
 
+@pytest.mark.parametrize(
+    "side_file",
+    [
+        pytest.param("src/graph.py", id="src-file"),
+        pytest.param("src/nodes/classify.py", id="nested-src-file"),
+    ],
+)
+@pytest.mark.parametrize(
+    "git_status, expected_status",
+    [
+        pytest.param(GitStatuses.RENAMED, None, id="renamed"),
+        pytest.param(GitStatuses.MODIFIED, GitStatuses.MODIFIED, id="modified"),
+        pytest.param(GitStatuses.ADDED, GitStatuses.ADDED, id="added"),
+    ],
+)
+def test_get_items_status_agentix_flow_side_file_maps_to_flow_yml(
+    side_file, git_status, expected_status
+):
+    """
+    Given:
+    - A side file (e.g. ``src/**/*.py``) inside an AgentixFlow folder.
+    When:
+    - Calling get_items_status.
+    Then:
+    - The side file is not collected as a content item; the flow yml is
+      collected instead, with the status reset for renames.
+    """
+    flow_dir = Path("Packs/AgentixPack_x/AgentixFlows/PhishingTriage")
+    side_path = flow_dir / side_file
+    yml_path = flow_dir / "PhishingTriage.yml"
+
+    results = Initializer().get_items_status({side_path: git_status})
+
+    assert side_path not in results
+    assert results[yml_path] == expected_status
+
+
+def test_get_items_status_agentix_flow_yml_is_collected_as_is():
+    """
+    Given:
+    - The yml of an AgentixFlow.
+    When:
+    - Calling get_items_status.
+    Then:
+    - The yml itself is collected with its git status.
+    """
+    yml_path = Path(
+        "Packs/AgentixPack_x/AgentixFlows/PhishingTriage/PhishingTriage.yml"
+    )
+
+    results = Initializer().get_items_status({yml_path: GitStatuses.MODIFIED})
+
+    assert results[yml_path] == GitStatuses.MODIFIED
+
+
 def test_git_paths_to_basecontent_set_old_object_parse_failure_falls_back(mocker):
     """
     Given:

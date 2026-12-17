@@ -5,6 +5,7 @@ from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
+    AgentixFlow,
     AgentixSkill,
     Script,
 )
@@ -13,7 +14,7 @@ from demisto_sdk.commands.validate.validators.base_validator import (
     ValidationResult,
 )
 
-ContentTypes = Union[AgentixAgent, AgentixAction, AgentixSkill, Script]
+ContentTypes = Union[AgentixAgent, AgentixAction, AgentixSkill, AgentixFlow, Script]
 
 
 class IsForbiddenContentItemValidator(BaseValidator[ContentTypes]):
@@ -46,4 +47,5 @@ class IsForbiddenContentItemValidator(BaseValidator[ContentTypes]):
             ContentType.AGENTIX_AGENT,
             ContentType.AGENTIX_ACTION,
             ContentType.AGENTIX_SKILL,
+            ContentType.AGENTIX_FLOW,
         ] or (content_item.content_type == ContentType.SCRIPT and content_item.is_llm)  # type: ignore

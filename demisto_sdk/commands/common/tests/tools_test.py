@@ -12,6 +12,7 @@ from pytest_mock import MockerFixture
 
 from demisto_sdk.commands.common import tools
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_FLOWS_DIR,
     DEFAULT_CONTENT_ITEM_TO_VERSION,
     DEMISTO_GIT_PRIMARY_BRANCH,
     DOC_FILES_DIR,
@@ -2666,6 +2667,14 @@ def test_string_to_bool_error(value: str):
         ),
         (".gitlab/some_file.yml", FileType.BUILD_CONFIG_FILE),
         (".circleci/some_file.yml", FileType.BUILD_CONFIG_FILE),
+        (
+            f"Packs/myPack/{AGENTIX_FLOWS_DIR}/myFlow/myFlow.yml",
+            FileType.AGENTIX_FLOW,
+        ),
+        (
+            f"Packs/myPack/{AGENTIX_FLOWS_DIR}/myFlow/src/graph.py",
+            FileType.PYTHON_FILE,
+        ),
         ("Packs/myPack/Scripts/myScript/myScript.yml", FileType.SCRIPT),
         ("Packs/myPack/Scripts/script-myScript.yml", FileType.SCRIPT),
         (f"Packs/myPack/{PACK_IGNORE}", FileType.PACK_IGNORE),

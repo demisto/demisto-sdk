@@ -102,6 +102,60 @@ def test_is_forbidden_content_item():
     assert results[0].message == expected_msg
 
 
+def test_is_forbidden_content_item_platform_job():
+    """
+    Given
+    - One PlatformJob item.
+
+    When
+    - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure one failure is returned and the error message contains the informative message.
+    """
+    job = create_platform_job_object(platform_job_name="ForbiddenJob")
+
+    results = IsForbiddenContentItemValidator().obtain_invalid_content_items([job])
+
+    assert len(results) == 1
+    assert results[0].content_object.path == job.path
+    assert results[0].message == (
+        f"The following Agentix related content item '{job.display_name}' should not be "
+        "uploaded through content repo, please move it to content-test-conf repo."
+    )
+
+
+def test_is_forbidden_content_item_platform_job_not_flagged_for_other_types():
+    """
+    Given
+    - One non-LLM Script item (a type that is allowed in the content repository).
+
+    When
+    - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure no failure is returned.
+    """
+    script = Script(
+        is_llm=False,
+        marketplaces=["xsoar"],
+        id="",
+        script='print("hello world")',
+        node_id="",
+        path=Path("test.yml"),
+        name="test1",
+        fromversion="6.0.0",
+        toversion="8.0.0",
+        display_name="test",
+        deprecated=False,
+        type="python",
+        tags=["test"],
+        skip_prepare=[],
+    )
+
+    assert not IsForbiddenContentItemValidator().obtain_invalid_content_items([script])
+
+
 def test_is_correct_marketplace():
     """
     Given

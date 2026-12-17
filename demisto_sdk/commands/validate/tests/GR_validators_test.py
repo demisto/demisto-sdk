@@ -15,10 +15,12 @@ from demisto_sdk.commands.content_graph.common import ContentType, RelationshipT
 from demisto_sdk.commands.content_graph.objects.base_content import UnknownContent
 from demisto_sdk.commands.content_graph.objects.conf_json import ConfJSON
 from demisto_sdk.commands.content_graph.objects.pack import Pack
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.relationship import RelationshipData
 from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
+    create_platform_job_object,
     create_playbook_object,
 )
 from demisto_sdk.commands.validate.validators.base_validator import BaseValidator
@@ -778,6 +780,37 @@ def test_IsUsingUnknownContentValidator__platform_job_existing_agent__all_files(
     # The default agent may have its own unrelated unknown actions; only the
     # job must not be reported.
     assert not any("MyJob" in result.message for result in results)
+
+
+@pytest.mark.parametrize(
+    "validator_class",
+    [
+        IsUsingInvalidFromVersionValidatorAllFiles,
+        IsUsingInvalidFromVersionValidatorListFiles,
+        IsUsingInvalidToVersionValidatorAllFiles,
+        IsUsingInvalidToVersionValidatorListFiles,
+        IsSupportedModulesCompatibilityAllFiles,
+        IsSupportedModulesCompatibilityListFiles,
+    ],
+)
+def test_GR101_GR102_GR109_support_platform_job(validator_class):
+    """
+    Given:
+        - A PlatformJob object, built without the graph.
+    When:
+        - Reading the supported content types of the GR101, GR102 and GR109 validators.
+    Then:
+        - PlatformJob is one of the validator's supported content types.
+        - The PlatformJob exposes the fields these validators read.
+    """
+    job = create_platform_job_object()
+
+    validator = validator_class()
+    assert PlatformJob in validator.get_content_types()
+    assert isinstance(job, validator.get_content_types())
+    assert job.fromversion == "8.15.0"
+    assert job.toversion
+    assert job.supportedModules is None or isinstance(job.supportedModules, list)
 
 
 @pytest.fixture

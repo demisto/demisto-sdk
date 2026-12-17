@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.objects.agentix_action import (
     AgentixAction,
 )
@@ -13,6 +14,7 @@ from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_agent_object,
     create_agentix_hunt_plan_object,
     create_agentix_skill_object,
+    create_platform_job_object,
 )
 from demisto_sdk.commands.validate.validators.AG_validators.AG100_is_forbidden_content_item import (
     IsForbiddenContentItemValidator,
@@ -113,6 +115,60 @@ def test_is_forbidden_content_item():
     assert len(results) == 2
     assert results[0].message == expected_msg
     assert results[1].content_object.display_name == "flow"
+
+
+def test_is_forbidden_content_item_platform_job():
+    """
+    Given
+    - One PlatformJob item.
+
+    When
+    - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure one failure is returned and the error message contains the informative message.
+    """
+    job = create_platform_job_object(platform_job_name="ForbiddenJob")
+
+    results = IsForbiddenContentItemValidator().obtain_invalid_content_items([job])
+
+    assert len(results) == 1
+    assert results[0].content_object.path == job.path
+    assert results[0].message == (
+        f"The following Agentix related content item '{job.display_name}' should not be "
+        "uploaded through content repo, please move it to content-test-conf repo."
+    )
+
+
+def test_is_forbidden_content_item_platform_job_not_flagged_for_other_types():
+    """
+    Given
+    - One non-LLM Script item (a type that is allowed in the content repository).
+
+    When
+    - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure no failure is returned.
+    """
+    script = Script(
+        is_llm=False,
+        marketplaces=["xsoar"],
+        id="",
+        script='print("hello world")',
+        node_id="",
+        path=Path("test.yml"),
+        name="test1",
+        fromversion="6.0.0",
+        toversion="8.0.0",
+        display_name="test",
+        deprecated=False,
+        type="python",
+        tags=["test"],
+        skip_prepare=[],
+    )
+
+    assert not IsForbiddenContentItemValidator().obtain_invalid_content_items([script])
 
 
 def test_is_correct_marketplace():
@@ -291,6 +347,35 @@ def test_is_correct_marketplace():
     assert len(results) == 6
     assert results[0].message == (
         "The following Agentix related content item 'test' should have only marketplace 'platform'."
+    )
+
+
+def test_is_correct_marketplace_platform_job():
+    """
+    Given
+    - A PlatformJob item whose marketplaces are empty.
+    - A PlatformJob item whose marketplaces are [platform].
+
+    When
+    - Calling the IsCorrectMPValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure only the job with empty marketplaces fails.
+    """
+    invalid_job = create_platform_job_object(platform_job_name="InvalidJob")
+    invalid_job.marketplaces = []
+    valid_job = create_platform_job_object(platform_job_name="ValidJob")
+    valid_job.marketplaces = [MarketplaceVersions.PLATFORM]
+
+    results = IsCorrectMPValidator().obtain_invalid_content_items(
+        [invalid_job, valid_job]
+    )
+
+    assert len(results) == 1
+    assert results[0].content_object.path == invalid_job.path
+    assert results[0].message == (
+        f"The following Agentix related content item '{invalid_job.display_name}' "
+        "should have only marketplace 'platform'."
     )
 
 

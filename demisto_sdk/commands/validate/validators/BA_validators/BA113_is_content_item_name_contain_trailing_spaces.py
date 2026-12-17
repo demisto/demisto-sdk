@@ -27,6 +27,7 @@ from demisto_sdk.commands.content_graph.objects.layout_rule import LayoutRule
 from demisto_sdk.commands.content_graph.objects.mapper import Mapper
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.report import Report
 from demisto_sdk.commands.content_graph.objects.script import Script
@@ -73,6 +74,7 @@ ContentTypes = Union[
     XSIAMDashboard,
     XSIAMReport,
     Knowledge,
+    PlatformJob,
 ]
 
 

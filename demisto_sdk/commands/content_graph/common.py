@@ -123,6 +123,7 @@ class ContentType(StrEnum):
     AGENTIX_HUNT_PLAN = "AgentixHuntPlan"
     AGENTIX_FLOW = "AgentixFlow"
     KNOWLEDGE = "Knowledge"
+    PLATFORM_JOB = "PlatformJob"
     CONNECTOR = "Connector"
 
     @property

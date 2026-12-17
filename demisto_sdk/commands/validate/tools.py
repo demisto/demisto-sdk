@@ -37,6 +37,7 @@ from demisto_sdk.commands.content_graph.objects.integration import (
 from demisto_sdk.commands.content_graph.objects.knowledge import Knowledge
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.pack import Pack
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.content_graph.objects.test_playbook import TestPlaybook
@@ -371,6 +372,7 @@ def should_skip_rn_check(content_item: ContentItem) -> bool:
             AgentixFlow,
             AgentixSkill,
             Knowledge,
+            PlatformJob,
         ),
     ) or (isinstance(content_item, Script) and content_item.is_llm):
         return True

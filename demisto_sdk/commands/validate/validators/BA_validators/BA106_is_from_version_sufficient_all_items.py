@@ -37,6 +37,7 @@ from demisto_sdk.commands.content_graph.objects.layout_rule import LayoutRule
 from demisto_sdk.commands.content_graph.objects.list import List as ListObject
 from demisto_sdk.commands.content_graph.objects.mapper import Mapper
 from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.pre_process_rule import PreProcessRule
 from demisto_sdk.commands.content_graph.objects.report import Report
@@ -87,6 +88,7 @@ ContentTypes = Union[
     AgentixHuntPlan,
     AgentixFlow,
     Knowledge,
+    PlatformJob,
 ]
 
 FROM_VERSION_DICT: Dict[ContentType, str] = {
@@ -124,6 +126,7 @@ FROM_VERSION_DICT: Dict[ContentType, str] = {
     ContentType.AGENTIX_HUNT_PLAN: "8.15.0",
     ContentType.AGENTIX_FLOW: "8.17.0",
     ContentType.KNOWLEDGE: "8.15.0",
+    ContentType.PLATFORM_JOB: "8.15.0",
 }
 
 

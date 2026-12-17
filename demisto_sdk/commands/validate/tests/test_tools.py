@@ -6,6 +6,7 @@ from unittest.mock import patch
 from packaging.version import Version
 
 from demisto_sdk.commands.common.constants import (
+    PLATFORM_JOBS_DIR,
     RELEASE_NOTES_DIR,
     MarketplaceVersions,
 )
@@ -44,6 +45,7 @@ from demisto_sdk.commands.content_graph.objects.mapper import Mapper
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.pack import Pack
 from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.report import Report
 from demisto_sdk.commands.content_graph.objects.script import Script
@@ -67,6 +69,7 @@ from demisto_sdk.commands.content_graph.parsers.pack import PackParser
 from demisto_sdk.commands.content_graph.parsers.parsing_rule import (
     ParsingRuleParser,
 )
+from demisto_sdk.commands.content_graph.parsers.platform_job import PlatformJobParser
 from demisto_sdk.commands.content_graph.parsers.playbook import PlaybookParser
 from demisto_sdk.commands.content_graph.parsers.related_files import (
     ImageRelatedFile,
@@ -1042,6 +1045,49 @@ def create_agentix_skill_object(
         Path(agentix_skill.path), list(MarketplaceVersions), pack_supported_modules=[]
     )
     return AgentixSkill.from_orm(parser)
+
+
+def create_platform_job_object(
+    paths: Optional[List[str]] = None,
+    values: Optional[List[Any]] = None,
+    pack_info: Optional[Dict[str, Any]] = None,
+    platform_job_name: str = "TestPlatformJob",
+    remove_keys: Optional[List[str]] = None,
+) -> PlatformJob:
+    """Create a PlatformJob object from a minimal Platform Job yml structure.
+
+    Args:
+        paths: Paths of keys to set in the default yml.
+        values: Values to set for those paths.
+        pack_info: Pack metadata to set on the pack holding the item.
+        platform_job_name: The item folder and file name.
+        remove_keys: Root keys to remove from the default yml.
+
+    Returns:
+        The PlatformJob object.
+    """
+    yml_content: Dict[str, Any] = {
+        "id": "test-platform-job",
+        "version": -1,
+        "name": "Test Platform Job",
+        "jobType": "agent_to_entity",
+        "fromversion": "8.15.0",
+    }
+    update_keys(yml_content, paths, values)
+    for key in remove_keys or []:
+        yml_content.pop(key, None)
+    pack = REPO.create_pack()
+    if pack_info:
+        pack.set_data(**pack_info)
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / platform_job_name
+    item_dir.mkdir(parents=True)
+    pack._create_yaml_based(platform_job_name, item_dir, yml_content)
+    parser = PlatformJobParser(
+        item_dir / f"{platform_job_name}.yml",
+        list(MarketplaceVersions),
+        pack_supported_modules=[],
+    )
+    return PlatformJob.from_orm(parser)
 
 
 def create_agentix_hunt_plan_object(

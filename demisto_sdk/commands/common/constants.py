@@ -144,6 +144,7 @@ AGENTIX_SKILLS_DIR = "AgentixSkills"
 AGENTIX_HUNT_PLAN_DIR = "AgentixHuntPlan"
 AGENTIX_FLOWS_DIR = "AgentixFlows"
 KNOWLEDGE_DIR = "Knowledge"
+PLATFORM_JOBS_DIR = "PlatformJobs"
 
 # NAMES OF ENTITIES
 
@@ -307,6 +308,7 @@ class FileType(StrEnum):
     AGENTIX_HUNT_PLAN = "agentixhuntplan"
     AGENTIX_FLOW = "agentixflow"
     KNOWLEDGE = "knowledge"
+    PLATFORM_JOB = "platformjob"
 
 
 RN_HEADER_BY_FILE_TYPE = {
@@ -353,6 +355,7 @@ RN_HEADER_BY_FILE_TYPE = {
     FileType.AGENTIX_HUNT_PLAN: "Hunt Plans",
     FileType.AGENTIX_FLOW: "Flows",
     FileType.KNOWLEDGE: "Knowledge",
+    FileType.PLATFORM_JOB: "Platform Jobs",
 }
 
 FILE_TYPE_BY_RN_HEADER = {
@@ -399,6 +402,7 @@ ENTITY_TYPE_TO_DIR = {
     FileType.CASE_LAYOUT_RULE.value: CASE_LAYOUT_RULES_DIR,
     FileType.AGENTIX_HUNT_PLAN.value: AGENTIX_HUNT_PLAN_DIR,
     FileType.KNOWLEDGE.value: KNOWLEDGE_DIR,
+    FileType.PLATFORM_JOB.value: PLATFORM_JOBS_DIR,
     FileType.AGENTIX_FLOW.value: AGENTIX_FLOWS_DIR,
 }
 
@@ -469,6 +473,7 @@ CONTENT_ENTITIES_DIRS = [
     AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_FLOWS_DIR,
     KNOWLEDGE_DIR,
+    PLATFORM_JOBS_DIR,
 ]
 
 CONTENT_ENTITY_UPLOAD_ORDER = [
@@ -1696,6 +1701,7 @@ FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.AGENTIX_HUNT_PLAN: "8.15.0",
     FileType.AGENTIX_FLOW: "8.17.0",
     FileType.KNOWLEDGE: "8.15.0",
+    FileType.PLATFORM_JOB: "8.15.0",
 }
 
 DEFAULT_PYTHON_VERSION = "3.11"

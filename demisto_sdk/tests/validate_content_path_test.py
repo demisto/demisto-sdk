@@ -18,6 +18,7 @@ from demisto_sdk.commands.common.constants import (
     LAYOUTS_DIR,
     PACKS_FOLDER,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     SCRIPTS_DIR,
     TESTS_DIRECTORIES,
@@ -47,6 +48,7 @@ from demisto_sdk.scripts.validate_content_path import (
     InvalidKnowledgeFileName,
     InvalidLayoutFileName,
     InvalidModelingRuleFileName,
+    InvalidPlatformJobFileName,
     InvalidSuffix,
     InvalidXDRCTemplatesFileName,
     InvalidXSIAMDashboardFileName,
@@ -255,6 +257,7 @@ folders_not_allowed_to_contain_files = (
     AGENTIX_SKILLS_DIR,
     AGENTIX_HUNT_PLAN_DIR,
     KNOWLEDGE_DIR,
+    PLATFORM_JOBS_DIR,
 }
 
 DUMMY_PACK_PATH = Path("content", "Packs", "myPack")
@@ -332,6 +335,7 @@ def test_depth_one_pass(folder: str):
         InvalidAgentixHuntPlanFileName,
         InvalidAgentixFlowFileName,
         InvalidKnowledgeFileName,
+        InvalidPlatformJobFileName,
     ):
         # In Integration/script, InvalidIntegrationScriptFileType will be raised but is irrelevant for this test.
         # InvalidXDRCTemplatesFileName will be raised but it is irrelevant for this test.
@@ -916,6 +920,68 @@ def test_knowledge_file_at_depth_one_invalid():
     """
     with pytest.raises(InvalidKnowledgeFileName):
         _validate(DUMMY_PACK_PATH / KNOWLEDGE_DIR / "TestKnowledge.yml")
+
+
+def test_platform_job_file_valid():
+    """
+    Given:
+        A valid Platform Job file: PlatformJobs/<name>/<name>.yml
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation passes
+    """
+    folder = "CaseFollowup"
+    _validate(DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / folder / f"{folder}.yml")
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "WrongName.yml",
+        "CaseFollowup.json",
+        "CaseFollowup.md",
+    ],
+)
+def test_platform_job_file_invalid(file_name: str):
+    """
+    Given:
+        A Platform Job file whose name does not match its folder or is not .yml
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidPlatformJobFileName
+    """
+    with pytest.raises(InvalidPlatformJobFileName):
+        _validate(DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / "CaseFollowup" / file_name)
+
+
+def test_platform_job_yaml_suffix_invalid():
+    """
+    Given:
+        A Platform Job file with a `.yaml` suffix
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation fails (the generic suffix check rejects `.yaml`)
+    """
+    with pytest.raises(InvalidSuffix):
+        _validate(
+            DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / "CaseFollowup" / "CaseFollowup.yaml"
+        )
+
+
+def test_platform_job_file_at_depth_one_invalid():
+    """
+    Given:
+        A Platform Job file placed directly under the PlatformJobs folder (depth 1)
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidPlatformJobFileName
+    """
+    with pytest.raises(InvalidPlatformJobFileName):
+        _validate(DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / "CaseFollowup.yml")
 
 
 class TestAgentixActionsPathValidation:

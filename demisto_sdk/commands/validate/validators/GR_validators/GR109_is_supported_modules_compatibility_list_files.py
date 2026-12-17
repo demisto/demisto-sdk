@@ -10,6 +10,7 @@ from demisto_sdk.commands.content_graph.objects import (
     AgentixHuntPlan,
     AgentixSkill,
     Job,
+    PlatformJob,
 )
 from demisto_sdk.commands.content_graph.objects.case_field import CaseField
 from demisto_sdk.commands.content_graph.objects.case_layout import CaseLayout
@@ -87,6 +88,7 @@ ContentTypes = Union[
     AgentixAgent,
     AgentixSkill,
     AgentixHuntPlan,
+    PlatformJob,
     AgentixFlow,
     Knowledge,
 ]

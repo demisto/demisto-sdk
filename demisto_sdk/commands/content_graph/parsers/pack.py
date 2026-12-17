@@ -127,6 +127,7 @@ class PackContentItems:
         )
         self.agentix_flow = ContentItemsList(content_type=ContentType.AGENTIX_FLOW)
         self.knowledge = ContentItemsList(content_type=ContentType.KNOWLEDGE)
+        self.platform_job = ContentItemsList(content_type=ContentType.PLATFORM_JOB)
 
     def iter_lists(self) -> Iterator[ContentItemsList]:
         yield from vars(self).values()

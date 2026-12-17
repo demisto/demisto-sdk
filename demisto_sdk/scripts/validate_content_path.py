@@ -46,6 +46,7 @@ from demisto_sdk.commands.common.constants import (
     PACKS_VERSION_CONFIG_FILE_NAME,
     PACKS_WHITELIST_FILE_NAME,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     PRE_PROCESS_RULES_DIR,
     RELEASE_NOTES_DIR,
@@ -281,6 +282,13 @@ class InvalidKnowledgeFileName(InvalidPathException):
     )
 
 
+class InvalidPlatformJobFileName(InvalidPathException):
+    message = (
+        "PlatformJob files must be placed in a subfolder under PlatformJobs, "
+        "e.g. `PlatformJobs/{PlatformJobName}/{PlatformJobName}.yml`"
+    )
+
+
 class ExemptedPath(Exception, ABC):
     message: ClassVar[str]
 
@@ -390,6 +398,9 @@ def _validate_depth_one(
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
 
+    if first_level_folder == PLATFORM_JOBS_DIR:
+        raise InvalidPlatformJobFileName
+
     if first_level_folder not in DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES:
         # Packs/MyPack/SomeFolderThatShouldntHaveFilesDirectly/<file>
         raise InvalidDepthOneFile
@@ -484,6 +495,11 @@ def _validate_depth_two(
         path.stem == path.parent.name and path.suffix == ".yml"
     ):
         raise InvalidKnowledgeFileName
+
+    elif first_level_folder == PLATFORM_JOBS_DIR and not (
+        path.stem == path.parent.name and path.suffix == ".yml"
+    ):
+        raise InvalidPlatformJobFileName
 
 
 def _validate_agentix_flow_code_file(

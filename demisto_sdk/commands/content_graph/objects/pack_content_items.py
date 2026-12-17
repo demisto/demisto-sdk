@@ -43,6 +43,7 @@ from demisto_sdk.commands.content_graph.objects.list import List as ListObject
 from demisto_sdk.commands.content_graph.objects.mapper import Mapper
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.pre_process_rule import PreProcessRule
 from demisto_sdk.commands.content_graph.objects.report import Report
@@ -127,6 +128,7 @@ class PackContentItems(BaseModel):
     )
     agentix_flow: List[AgentixFlow] = Field([], alias=ContentType.AGENTIX_FLOW.value)
     knowledge: List[Knowledge] = Field([], alias=ContentType.KNOWLEDGE.value)
+    platform_job: List[PlatformJob] = Field([], alias=ContentType.PLATFORM_JOB.value)
 
     def __iter__(self) -> Generator[ContentItem, Any, Any]:  # type: ignore
         """Defines the iteration of the object. Each iteration yields a single content item."""

@@ -110,6 +110,7 @@ FILE_TYPE_AND_LINKED_CLASS = {
     "agentixskill": GenericAgentixFormat,
     "agentixhuntplan": GenericAgentixFormat,
     "knowledge": GenericAgentixFormat,
+    "platformjob": GenericAgentixFormat,
 }
 
 UNFORMATTED_FILES = [

@@ -23,6 +23,9 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
 from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
+)
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.base_content import BaseContent
 from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
@@ -364,6 +367,7 @@ def should_skip_rn_check(content_item: ContentItem) -> bool:
             AgentixAction,
             AgentixActionTest,
             AgentixAgent,
+            AgentixHuntPlan,
             AgentixFlow,
             AgentixSkill,
             Knowledge,

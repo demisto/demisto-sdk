@@ -14,6 +14,9 @@ from demisto_sdk.commands.common.handlers import DEFAULT_YAML_HANDLER as yaml
 from demisto_sdk.commands.common.tools import set_value
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
+)
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.assets_modeling_rule import (
     AssetsModelingRule,
@@ -55,6 +58,9 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action import (
     AgentixActionParser,
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
+from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+    AgentixHuntPlanParser,
+)
 from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.connector import ConnectorParser
 from demisto_sdk.commands.content_graph.parsers.pack import PackParser
@@ -1036,6 +1042,49 @@ def create_agentix_skill_object(
         Path(agentix_skill.path), list(MarketplaceVersions), pack_supported_modules=[]
     )
     return AgentixSkill.from_orm(parser)
+
+
+def create_agentix_hunt_plan_object(
+    paths: Optional[List[str]] = None,
+    values: Optional[List[Any]] = None,
+    pack_info: Optional[Dict[str, Any]] = None,
+    hunt_plan_name: Optional[str] = None,
+    hunt_plan_content: Optional[str] = None,
+    keys_to_remove: Optional[List[str]] = None,
+) -> AgentixHuntPlan:
+    """Create an AgentixHuntPlan object from the graph test data, with altered fields.
+
+    ``hunt_plan_content`` replaces the ``_huntplan.md`` body; ``keys_to_remove``
+    drops top-level keys from the item YAML.
+    """
+    yml = load_yaml("agentix_hunt_plan.yml")
+    update_keys(yml, paths, values)
+    for key in keys_to_remove or []:
+        yml.pop(key, None)
+    pack = REPO.create_pack()
+    if pack_info:
+        pack.set_data(**pack_info)
+    agentix_hunt_plan = pack.create_agentix_hunt_plan(
+        name=hunt_plan_name,
+        yml=yml,
+        hunt_plan_content=(
+            hunt_plan_content
+            if hunt_plan_content is not None
+            else (
+                Path(__file__).parents[2]
+                / "content_graph"
+                / "tests"
+                / "test_data"
+                / "agentix_hunt_plan_huntplan.md"
+            ).read_text()
+        ),
+    )
+    parser = AgentixHuntPlanParser(
+        Path(agentix_hunt_plan.path),
+        list(MarketplaceVersions),
+        pack_supported_modules=[],
+    )
+    return AgentixHuntPlan.from_orm(parser)
 
 
 def create_connector_object(

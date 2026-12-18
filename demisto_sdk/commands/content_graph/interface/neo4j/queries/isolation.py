@@ -7,8 +7,8 @@ from neo4j import Transaction
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.content_graph.common import ContentType, RelationshipType
 from demisto_sdk.commands.content_graph.interface.neo4j.queries.common import (
-    are_in_the_same_split_pack_family,
-    is_managed_or_derived,
+    is_managed,
+    is_same_node,
     run_query,
 )
 
@@ -43,12 +43,12 @@ def _share_a_pack(node_a: str, node_b: str) -> str:
 
 
 def _sever_managed_pack_dependencies(tx: Transaction) -> Set[Tuple[str, str]]:
-    """Delete pack DEPENDS_ON touching a managed/derived pack or inside one split-pack family; returns the deleted pairs."""
-    query = f"""// Severs pack dependencies involving managed, derived or twin packs
+    """Delete pack DEPENDS_ON touching a managed pack (or managed variant), or forming a self-loop; returns the deleted pairs."""
+    query = f"""// Severs pack dependencies involving managed packs (including managed variants) and self-loops
 MATCH (pack_a:{ContentType.PACK})-[r:{RelationshipType.DEPENDS_ON}]->(pack_b:{ContentType.PACK})
-WHERE {is_managed_or_derived("pack_a")}
-OR {is_managed_or_derived("pack_b")}
-OR {are_in_the_same_split_pack_family("pack_a", "pack_b")}
+WHERE {is_managed("pack_a")}
+OR {is_managed("pack_b")}
+OR {is_same_node("pack_a", "pack_b")}
 WITH r, pack_a.object_id AS source, pack_b.object_id AS target
 DELETE r
 RETURN source, target"""
@@ -60,9 +60,9 @@ RETURN source, target"""
 
 def _sever_cross_pack_content_relationships(tx: Transaction) -> int:
     """Delete non-preserved relationships between a managed pack's content and outside content that has a pack; returns the count."""
-    query = f"""// Severs cross-pack content relationships touching managed or derived packs
+    query = f"""// Severs cross-pack content relationships touching managed packs (including managed variants)
 MATCH (managed_pack:{ContentType.PACK})
-WHERE {is_managed_or_derived("managed_pack")}
+WHERE {is_managed("managed_pack")}
 MATCH {_belongs_to_pack("inside", "managed_pack")}
 MATCH (inside)-[r]-(outside)
 WHERE NOT type(r) IN $preserved_types
@@ -82,7 +82,7 @@ RETURN count(*) AS severed"""
 
 
 def isolate_managed_packs(tx: Transaction) -> List[Tuple[str, str]]:
-    """Isolate managed/derived packs (idempotent); returns the severed pack DEPENDS_ON pairs to prune from the cached depends_on."""
+    """Isolate managed packs and managed variants (idempotent); returns the severed pack DEPENDS_ON pairs to prune from the cached depends_on."""
     severed_dependencies = _sever_managed_pack_dependencies(tx)
     severed_relationships = _sever_cross_pack_content_relationships(tx)
     logger.info(

@@ -11,8 +11,8 @@ from demisto_sdk.commands.content_graph.common import (
     get_server_content_items,
 )
 from demisto_sdk.commands.content_graph.interface.neo4j.queries.common import (
-    are_in_the_same_split_pack_family,
-    is_managed_or_derived,
+    is_managed,
+    is_same_node,
     run_query,
     to_node_pattern,
 )
@@ -73,13 +73,14 @@ def get_relationships_to_preserve(
     """
     Get the relationships to preserve before removing packs
     """
-    # Guard DEPENDS_ON only: preservation would otherwise replay twin/managed edges across a rebuild.
-    depends_on_is_not_between_twins = f"""(
+    # Guard DEPENDS_ON only: preservation would otherwise replay managed-pack (or managed variant) edges and
+    # self-loops across a rebuild.
+    depends_on_is_not_managed = f"""(
     type(r) <> "{RelationshipType.DEPENDS_ON}"
     OR (
-        NOT {are_in_the_same_split_pack_family("s", "t")}
-        AND NOT {is_managed_or_derived("s")}
-        AND NOT {is_managed_or_derived("t")}
+        NOT {is_same_node("s", "t")}
+        AND NOT {is_managed("s")}
+        AND NOT {is_managed("t")}
     )
 )"""
     query = f"""// Gets the relationships to preserve before removing packs
@@ -100,7 +101,7 @@ UNION
 MATCH (s)-[r]->(t)
 WHERE NOT (s)-[:{RelationshipType.IN_PACK}]->(t)
 AND t.object_id in {pack_ids}
-AND {depends_on_is_not_between_twins}
+AND {depends_on_is_not_managed}
 RETURN elementId(s) as source_id, s as source, type(r) as r_type, properties(r) as r_properties, t as target"""
     return run_query(tx, query).data()
 

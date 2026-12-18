@@ -294,6 +294,18 @@ def test_insert_description_to_yml_with_no_detailed_desc(tmp_path):
         ("Cymulate v2", "xsoar", "Cymulate v2"),
         ("Cymulate v2", None, "Cymulate v2"),
         ("Cymulate v2", "community", "Cymulate v2 (Community Contribution)"),
+        ("Cymulate v2", "preview", "Cymulate v2 (Preview)"),
+        ("Cymulate v2 (Preview)", "preview", "Cymulate v2 (Preview)"),
+        (
+            "Cymulate v2 (Developer Contribution)",
+            "preview",
+            "Cymulate v2 (Developer Contribution) (Preview)",
+        ),
+        (
+            "Cymulate v2 (Preview)",
+            "partner",
+            "Cymulate v2 (Preview) (Partner Contribution)",
+        ),
         (None, "community", None),
         ("", "community", ""),
     ),
@@ -323,6 +335,11 @@ def test_get_display_name(display_name, support_level, expected_name):
         ("Cymulate v2", "xsoar", "Cymulate v2"),
         ("Cymulate v2", None, "Cymulate v2"),
         ("Cymulate v2 (Community Contribution)", "community", "Cymulate v2"),
+        ("Cymulate v2 (Preview)", "preview", "Cymulate v2"),
+        ("Cymulate v2 (Preview)", "xsoar", "Cymulate v2"),
+        ("Cymulate v2 (Preview)", "partner", "Cymulate v2"),
+        ("Cymulate v2 (Developer Contribution) (Preview)", "developer", "Cymulate v2"),
+        ("Cymulate v2 (Preview) (Partner Contribution)", "partner", "Cymulate v2"),
         (None, "community", None),
         ("", "community", ""),
     ),
@@ -562,6 +579,81 @@ def test_insert_hierarchy_api_module(mocker):
         "register_module_line('SubApiModule', 'start', __line__(), wrapper=-3)\n"
         in code
     )
+
+
+def test_insert_module_code__shared_sub_module_inserted_once(mocker):
+    """
+    Given:
+     - An integration importing AApiModule and BApiModule, both of which import CApiModule
+
+    When:
+     - calling insert_module_code
+
+    Then:
+     - Ensure CApiModule is inlined exactly once
+     - Ensure CApiModule is inlined before both AApiModule and BApiModule code
+     - Ensure the duplicate import of CApiModule in BApiModule is replaced with a comment (same line count)
+    """
+    modules_code = {
+        "AApiModule": "from CApiModule import *\nclass A(C):\n    pass",
+        "BApiModule": "from CApiModule import *\nclass B(C):\n    pass",
+        "CApiModule": "class C:\n    pass",
+    }
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "_get_api_module_code",
+        side_effect=lambda module_name, _: modules_code[module_name],
+    )
+    script = "from AApiModule import *\nfrom BApiModule import *\ndef main():\n    pass"
+
+    code = IntegrationScriptUnifier.insert_module_code(
+        script, IntegrationScriptUnifier.check_api_module_imports(script), Path()
+    )
+
+    assert code.count("class C:") == 1
+    assert code.count("register_module_line('CApiModule', 'start'") == 1
+    assert code.count("register_module_line('AApiModule', 'start'") == 1
+    assert code.count("register_module_line('BApiModule', 'start'") == 1
+    assert (
+        code.index("class C:") < code.index("class A(C):") < code.index("class B(C):")
+    )
+    assert "\nfrom CApiModule import *" not in code
+    assert (
+        "# ### API MODULE ALREADY INSERTED ###: from CApiModule import *\nclass B(C):"
+        in code
+    )
+
+
+def test_insert_module_code__direct_and_transitive_import_inserted_once(mocker):
+    """
+    Given:
+     - An integration importing AApiModule (which imports CApiModule) and also importing CApiModule directly
+
+    When:
+     - calling insert_module_code
+
+    Then:
+     - Ensure CApiModule is inlined exactly once
+     - Ensure the generated-code header of CApiModule is not corrupted (so split can still restore it)
+    """
+    modules_code = {
+        "AApiModule": "from CApiModule import *\nclass A(C):\n    pass",
+        "CApiModule": "class C:\n    pass",
+    }
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "_get_api_module_code",
+        side_effect=lambda module_name, _: modules_code[module_name],
+    )
+    script = "from AApiModule import *\nfrom CApiModule import *\ndef main():\n    pass"
+
+    code = IntegrationScriptUnifier.insert_module_code(
+        script, IntegrationScriptUnifier.check_api_module_imports(script), Path()
+    )
+
+    assert code.count("class C:") == 1
+    assert code.count("### GENERATED CODE ###: from CApiModule import *\n") == 1
+    assert code.count("### GENERATED CODE ###: from AApiModule import *\n") == 1
 
 
 def test_insert_pack_version_and_script_to_yml_js_and_ps1():
@@ -1419,6 +1511,23 @@ PACK_METADATA_COMMUNITY = json.dumps(
     }
 )
 
+PACK_METADATA_PREVIEW = json.dumps(
+    {
+        "name": "test",
+        "description": "test",
+        "support": "preview",
+        "currentVersion": "1.0.0",
+        "author": "Cortex XSOAR",
+        "url": "",
+        "email": "",
+        "categories": ["Endpoint"],
+        "tags": [],
+        "useCases": [],
+        "keywords": [],
+        "created": "2020-06-15T11:49:45Z",
+    }
+)
+
 PARTNER_UNIFY = {
     "script": {},
     "type": "python",
@@ -1431,6 +1540,7 @@ PARTNER_UNIFY_NO_URL = PARTNER_UNIFY.copy()
 XSOAR_UNIFY = PARTNER_UNIFY.copy()
 COMMUNITY_UNIFY = PARTNER_UNIFY.copy()
 PARTNER_UNIFY_EMAIL_LIST = PARTNER_UNIFY.copy()
+PREVIEW_UNIFY = PARTNER_UNIFY.copy()
 
 INTEGRATION_YAML = {
     "commonfields": {"id": "IntegrationName"},
@@ -1799,6 +1909,104 @@ def test_unify_community_contributed(mocker, repo):
         "No support or maintenance is provided by the author."
         in COMMUNITY_UNIFY["detaileddescription"]
     )
+
+
+def test_unify_preview_pack(mocker, repo):
+    """
+    Given
+        - A pack with preview support.
+    When
+        - Running unify on it.
+    Then
+        - Ensure the display name gets exactly one " (Preview)" suffix.
+        - Ensure the detailed description is unchanged (no contributed-integration block).
+    """
+    pack = repo.create_pack("PackName")
+    integration = pack.create_integration("integration", "bla", INTEGRATION_YAML)
+    pack.pack_metadata.write_json(PACK_METADATA_PREVIEW)
+    for method in (
+        "insert_script_to_yml",
+        "insert_image_to_yml",
+        "insert_description_to_yml",
+    ):
+        mocker.patch.object(
+            IntegrationScriptUnifier, method, return_value=(PREVIEW_UNIFY, "")
+        )
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "get_data",
+        return_value=(PACK_METADATA_PREVIEW, pack.pack_metadata.path),
+    )
+
+    with ChangeCWD(pack.repo_path):
+        result = CliRunner(mix_stderr=False).invoke(
+            app,
+            [
+                UNIFY_CMD,
+                "-i",
+                integration.path,
+                "-o",
+                integration.path,
+                "--console-log-threshold",
+                "DEBUG",
+            ],
+        )
+    assert "Created unified yml:" in result.output
+    assert PREVIEW_UNIFY["display"] == "test (Preview)"
+    assert PREVIEW_UNIFY["detaileddescription"] == "test details"
+
+
+def test_unify_preview_support_level_header(mocker, repo):
+    """
+    Given
+        - An integration with supportlevelheader: preview in an XSOAR supported pack.
+    When
+        - Running unify on it.
+    Then
+        - Ensure the display name gets exactly one " (Preview)" suffix.
+        - Ensure the detailed description is unchanged.
+    """
+    unified = {
+        "script": {},
+        "type": "python",
+        "image": "image",
+        "detaileddescription": "test details",
+        "display": "test",
+        "supportlevelheader": "preview",
+    }
+    pack = repo.create_pack("PackName")
+    integration = pack.create_integration("integration", "bla", INTEGRATION_YAML)
+    pack.pack_metadata.write_json(PACK_METADATA_XSOAR)
+    for method in (
+        "insert_script_to_yml",
+        "insert_image_to_yml",
+        "insert_description_to_yml",
+    ):
+        mocker.patch.object(
+            IntegrationScriptUnifier, method, return_value=(unified, "")
+        )
+    mocker.patch.object(
+        IntegrationScriptUnifier,
+        "get_data",
+        return_value=(PACK_METADATA_XSOAR, pack.pack_metadata.path),
+    )
+
+    with ChangeCWD(pack.repo_path):
+        result = CliRunner(mix_stderr=False).invoke(
+            app,
+            [
+                UNIFY_CMD,
+                "-i",
+                integration.path,
+                "-o",
+                integration.path,
+                "--console-log-threshold",
+                "DEBUG",
+            ],
+        )
+    assert "Created unified yml:" in result.output
+    assert unified["display"] == "test (Preview)"
+    assert unified["detaileddescription"] == "test details"
 
 
 def test_add_contributors_support(tmp_path):

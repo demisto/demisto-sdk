@@ -21,13 +21,17 @@ if TYPE_CHECKING:
 
 from pydantic import DirectoryPath, Field, fields, validator
 
-from demisto_sdk.commands.common.constants import PACKS_FOLDER, MarketplaceVersions
+from demisto_sdk.commands.common.constants import (
+    PACKS_FOLDER,
+    MarketplaceVersions,
+)
 from demisto_sdk.commands.common.content_constant_paths import CONTENT_PATH
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import (
     get_file,
     get_pack_name,
     get_relative_path,
+    remove_ci_injected_keys,
     replace_incident_to_alert,
     write_dict,
 )
@@ -60,6 +64,7 @@ class ContentItem(BaseContent):
     support: str = ""
     is_silent: bool = False
     exclude_from_tightly_coupled: bool = False
+    is_content_private: bool = False
     upload_path: Optional[Path] = None
 
     @validator("path", always=True)
@@ -290,7 +295,7 @@ class ContentItem(BaseContent):
     ) -> dict:
         if not self.path.exists():
             raise FileNotFoundError(f"Could not find file {self.path}")
-        data = self.data
+        data = self._data_without_build_flags()
         # Replace incorrect marketplace references
         data = replace_marketplace_references(data, current_marketplace, str(self.path))
         if current_marketplace == MarketplaceVersions.PLATFORM:
@@ -300,9 +305,13 @@ class ContentItem(BaseContent):
         else:
             if "supportedModules" in data:
                 del data["supportedModules"]
-        # SDK-only build-time flag - must never be uploaded to the server.
-        data.pop(EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, None)
         return MarketplaceSuffixPreparer.prepare(data, current_marketplace)
+
+    def _data_without_build_flags(self) -> dict:
+        """A copy of ``self.data`` without the SDK-only and CI-injected keys (``self.data`` is cached)."""
+        data = remove_ci_injected_keys(dict(self.data))
+        data.pop(EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, None)
+        return data
 
     def summary(
         self,

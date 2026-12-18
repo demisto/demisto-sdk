@@ -57,10 +57,13 @@ from requests.exceptions import HTTPError
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     ALL_FILES_VALIDATION_IGNORE_WHITELIST,
     API_MODULES_PACK,
     ASSETS_MODELING_RULES_DIR,
+    CI_INJECTED_KEYS,
     CLASSIFIERS_DIR,
     CONF_JSON_FILE_NAME,
     CONNECTORS_FOLDER,
@@ -111,6 +114,7 @@ from demisto_sdk.commands.common.constants import (
     PACKS_PACK_META_FILE_NAME,
     PACKS_README_FILE_NAME,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     PRE_PROCESS_RULES_DIR,
     RELEASE_NOTES_DIR,
@@ -1857,10 +1861,22 @@ def find_type_by_path(path: Union[str, Path] = "") -> Optional[FileType]:
             return FileType.AGENTIX_AGENT
 
         elif AGENTIX_SKILLS_DIR in path.parts:
+            if path.stem.endswith("_test"):
+                return None
             return FileType.AGENTIX_SKILL
+
+        elif AGENTIX_HUNT_PLAN_DIR in path.parts:
+            if path.stem.endswith("_test"):
+                return None
+            return FileType.AGENTIX_HUNT_PLAN
+        elif AGENTIX_FLOWS_DIR in path.parts:
+            return FileType.AGENTIX_FLOW
 
         elif KNOWLEDGE_DIR in path.parts:
             return FileType.KNOWLEDGE
+
+        elif PLATFORM_JOBS_DIR in path.parts:
+            return FileType.PLATFORM_JOB
 
     elif path.name == FileType.PACK_IGNORE:
         return FileType.PACK_IGNORE
@@ -1924,6 +1940,8 @@ def find_type(
     from demisto_sdk.commands.content_graph.objects import (
         AgentixAction,
         AgentixAgent,
+        AgentixFlow,
+        AgentixHuntPlan,
         AgentixSkill,
         CaseField,
         CaseLayout,
@@ -1947,6 +1965,7 @@ def find_type(
         Mapper,
         ModelingRule,
         ParsingRule,
+        PlatformJob,
         Playbook,
         PreProcessRule,
         Report,
@@ -2129,8 +2148,16 @@ def find_type(
     if AgentixSkill.match(_dict, Path(path)):
         return FileType.AGENTIX_SKILL
 
+    if AgentixHuntPlan.match(_dict, Path(path)):
+        return FileType.AGENTIX_HUNT_PLAN
+    if AgentixFlow.match(_dict, Path(path)):
+        return FileType.AGENTIX_FLOW
+
     if Knowledge.match(_dict, Path(path)):
         return FileType.KNOWLEDGE
+
+    if PlatformJob.match(_dict, Path(path)):
+        return FileType.PLATFORM_JOB
 
     return None
 
@@ -4229,6 +4256,13 @@ def parse_int_or_default(value: Any, default: int) -> int:
 
 def get_all_repo_pack_ids() -> list:
     return [path.name for path in (Path(get_content_path()) / PACKS_DIR).iterdir()]
+
+
+def remove_ci_injected_keys(raw_data: Any) -> Any:
+    """Returns the data without the CI-injected keys (non-dict data is returned as is)."""
+    if not isinstance(raw_data, dict):
+        return raw_data
+    return {k: v for k, v in raw_data.items() if k not in CI_INJECTED_KEYS}
 
 
 def get_value(obj: dict, paths: Union[str, List[str]], defaultParam=None):

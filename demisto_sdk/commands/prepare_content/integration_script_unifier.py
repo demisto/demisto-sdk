@@ -5,7 +5,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Set, Union
 
 from inflection import dasherize, underscore
 from ruamel.yaml.scalarstring import (  # noqa: TID251 - only importing FoldedScalarString is OK
@@ -20,6 +20,7 @@ from demisto_sdk.commands.common.constants import (
     DEVELOPER_SUPPORT,
     MIRRORING_COMMANDS,
     PARTNER_SUPPORT,
+    PREVIEW_SUPPORT,
     SUPPORT_LEVEL_HEADER,
     TYPE_TO_EXTENSION,
     FileType,
@@ -47,6 +48,7 @@ from demisto_sdk.commands.prepare_content.unifier import Unifier
 
 PACK_METADATA_PATH = "pack_metadata.json"
 CONTRIBUTOR_DISPLAY_NAME = " ({} Contribution)"
+PREVIEW_DISPLAY_NAME = " (Preview)"
 CONTRIBUTOR_DETAILED_DESC = (
     "### {} Contributed Integration\n"
     "#### Integration Author: {}\n"
@@ -64,6 +66,8 @@ CONTRIBUTOR_COMMUNITY_DETAILED_DESC = (
 )
 
 INTEGRATIONS_DOCS_REFERENCE = "https://xsoar.pan.dev/docs/reference/integrations/"
+# prefixed to the import of an API module that was already inserted, split removes it to restore the import
+API_MODULE_ALREADY_INSERTED_PREFIX = "# ### API MODULE ALREADY INSERTED ###: "
 
 
 class IntegrationScriptUnifier(Unifier):
@@ -118,7 +122,14 @@ class IntegrationScriptUnifier(Unifier):
                 package_path, is_script_package
             )
 
-            if IntegrationScriptUnifier.is_contributor_pack(contributor_type):
+            if PREVIEW_SUPPORT in (
+                contributor_type,
+                yml_unified.get(SUPPORT_LEVEL_HEADER),
+            ):
+                yml_unified["display"] = IntegrationScriptUnifier.get_display_name(
+                    yml_unified["display"], PREVIEW_SUPPORT
+                )
+            elif IntegrationScriptUnifier.is_contributor_pack(contributor_type):
                 contributor_email = metadata_data.get("email", "")
                 contributor_url = metadata_data.get("url", "")
                 author = metadata_data.get("author")
@@ -515,7 +526,10 @@ class IntegrationScriptUnifier(Unifier):
 
     @staticmethod
     def insert_module_code(
-        script_code: str, import_to_name: Dict[str, str], content_path: Path
+        script_code: str,
+        import_to_name: Dict[str, str],
+        content_path: Path,
+        inserted_modules: Optional[Set[str]] = None,
     ) -> str:
         """
         Inserts API module in place of an import to the module according to the module name
@@ -523,9 +537,24 @@ class IntegrationScriptUnifier(Unifier):
         :param import_to_name: A dictionary where the keys are The module import string to replace
         and the values are The module name
         :param content_path: The path to the content repo
+        :param inserted_modules: Names of the API modules that were already inserted, so each module is inserted only once
         :return: The integration script with the module code appended in place of the import
         """
+        if inserted_modules is None:
+            inserted_modules = set()
         for module_import, module_name in import_to_name.items():
+            if module_name in inserted_modules:
+                # the module code was already inserted, replace only the import line itself
+                # (not the "### GENERATED CODE ###: <import>" header of the inserted code)
+                script_code = re.sub(
+                    rf"^{re.escape(module_import)}",
+                    lambda _: f"{API_MODULE_ALREADY_INSERTED_PREFIX}{module_import}",
+                    script_code,
+                    flags=re.MULTILINE,
+                )
+                continue
+            inserted_modules.add(module_name)
+
             module_path = Path(
                 content_path,
                 "Packs",
@@ -543,7 +572,7 @@ class IntegrationScriptUnifier(Unifier):
                 module_code
             )
             module_code = IntegrationScriptUnifier.insert_module_code(
-                module_code, tmp_imports_to_names, content_path
+                module_code, tmp_imports_to_names, content_path, inserted_modules
             )
 
             # the wrapper numbers represents the number of generated lines added
@@ -755,15 +784,25 @@ class IntegrationScriptUnifier(Unifier):
         return unified_yml
 
     @staticmethod
+    def get_display_name_suffix(contributor_type: str) -> str:
+        if contributor_type == PREVIEW_SUPPORT:
+            return PREVIEW_DISPLAY_NAME
+        return CONTRIBUTOR_DISPLAY_NAME.format(contributor_type.capitalize())
+
+    @staticmethod
     def get_display_name(display_name: str, contributor_type: str):
         if (
             display_name
             and contributor_type
-            and " Contribution)" not in display_name
             and contributor_type != "xsoar"
+            and (
+                not display_name.endswith(PREVIEW_DISPLAY_NAME)
+                if contributor_type == PREVIEW_SUPPORT
+                else " Contribution)" not in display_name
+            )
         ):
-            display_name += CONTRIBUTOR_DISPLAY_NAME.format(
-                contributor_type.capitalize()
+            display_name += IntegrationScriptUnifier.get_display_name_suffix(
+                contributor_type
             )
         return display_name
 
@@ -771,15 +810,17 @@ class IntegrationScriptUnifier(Unifier):
     def remove_support_from_display_name(
         display_name: str, contributor_type: Optional[str]
     ):
-        if (
-            display_name
-            and contributor_type
-            and " Contribution)" in display_name
-            and contributor_type != "xsoar"
+        # supportlevelheader can add the preview suffix in any pack, so strip it regardless of pack support.
+        # The preview and contribution suffixes can appear in either order, so strip until neither remains.
+        suffixes = [PREVIEW_DISPLAY_NAME]
+        if contributor_type and contributor_type != "xsoar":
+            suffixes.append(
+                IntegrationScriptUnifier.get_display_name_suffix(contributor_type)
+            )
+        while display_name and (
+            suffix := next((s for s in suffixes if display_name.endswith(s)), None)
         ):
-            suffix = CONTRIBUTOR_DISPLAY_NAME.format(contributor_type.capitalize())
-            if display_name.endswith(suffix):
-                display_name = display_name[: -len(suffix)]
+            display_name = display_name[: -len(suffix)]
         return display_name
 
     @staticmethod

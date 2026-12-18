@@ -141,7 +141,10 @@ CASE_FIELDS_DIR = "CaseFields"
 AGENTIX_ACTIONS_DIR = "AgentixActions"
 AGENTIX_AGENTS_DIR = "AgentixAgents"
 AGENTIX_SKILLS_DIR = "AgentixSkills"
+AGENTIX_HUNT_PLAN_DIR = "AgentixHuntPlan"
+AGENTIX_FLOWS_DIR = "AgentixFlows"
 KNOWLEDGE_DIR = "Knowledge"
+PLATFORM_JOBS_DIR = "PlatformJobs"
 
 # NAMES OF ENTITIES
 
@@ -302,7 +305,10 @@ class FileType(StrEnum):
     AGENTIX_AGENT = "agentixagent"
     AGENTIX_ACTION = "agentixaction"
     AGENTIX_SKILL = "agentixskill"
+    AGENTIX_HUNT_PLAN = "agentixhuntplan"
+    AGENTIX_FLOW = "agentixflow"
     KNOWLEDGE = "knowledge"
+    PLATFORM_JOB = "platformjob"
 
 
 RN_HEADER_BY_FILE_TYPE = {
@@ -346,7 +352,10 @@ RN_HEADER_BY_FILE_TYPE = {
     FileType.AGENTIX_AGENT: "Agents",
     FileType.AGENTIX_ACTION: "Actions",
     FileType.AGENTIX_SKILL: "Skills",
+    FileType.AGENTIX_HUNT_PLAN: "Hunt Plans",
+    FileType.AGENTIX_FLOW: "Flows",
     FileType.KNOWLEDGE: "Knowledge",
+    FileType.PLATFORM_JOB: "Platform Jobs",
 }
 
 FILE_TYPE_BY_RN_HEADER = {
@@ -391,7 +400,10 @@ ENTITY_TYPE_TO_DIR = {
     FileType.CASE_FIELD.value: CASE_FIELDS_DIR,
     FileType.CASE_LAYOUT.value: CASE_LAYOUTS_DIR,
     FileType.CASE_LAYOUT_RULE.value: CASE_LAYOUT_RULES_DIR,
+    FileType.AGENTIX_HUNT_PLAN.value: AGENTIX_HUNT_PLAN_DIR,
     FileType.KNOWLEDGE.value: KNOWLEDGE_DIR,
+    FileType.PLATFORM_JOB.value: PLATFORM_JOBS_DIR,
+    FileType.AGENTIX_FLOW.value: AGENTIX_FLOWS_DIR,
 }
 
 SIEM_ONLY_ENTITIES = [
@@ -458,7 +470,10 @@ CONTENT_ENTITIES_DIRS = [
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
+    AGENTIX_FLOWS_DIR,
     KNOWLEDGE_DIR,
+    PLATFORM_JOBS_DIR,
 ]
 
 CONTENT_ENTITY_UPLOAD_ORDER = [
@@ -1311,6 +1326,15 @@ DOCS_DIRECTORIES = [
 
 TESTS_AND_DOC_DIRECTORIES = TESTS_DIRECTORIES + DOCS_DIRECTORIES
 
+# AgentixFlow code, zipped next to the flow YAML at dump time.
+AGENTIX_FLOW_CODE_DIR = "src"  # <FlowName>/src/**
+# Set at dump time on the shipped flow YAML to the zip file name.
+AGENTIX_FLOW_ARTIFACT_KEY = "artifact"
+# Matched recursively under src/. Extend later (e.g. "requirements.txt").
+AGENTIX_FLOW_ZIP_INCLUDE_GLOBS = ("*.py",)
+AGENTIX_FLOW_ZIP_EXCLUDE_FILE_GLOBS = ("test_*.py", "*_test.py", "conftest.py", ".*")
+AGENTIX_FLOW_ZIP_EXCLUDE_DIRS = frozenset(("__pycache__", *TESTS_DIRECTORIES))
+
 VALIDATION_USING_GIT_IGNORABLE_DATA = (
     "Pipfile",
     "Pipfile.lock",
@@ -1607,11 +1631,13 @@ XSOAR_SUPPORT = "xsoar"
 PARTNER_SUPPORT = "partner"
 COMMUNITY_SUPPORT = "community"
 DEVELOPER_SUPPORT = "developer"
+PREVIEW_SUPPORT = "preview"
 PACK_SUPPORT_OPTIONS = [
     XSOAR_SUPPORT,
     PARTNER_SUPPORT,
     DEVELOPER_SUPPORT,
     COMMUNITY_SUPPORT,
+    PREVIEW_SUPPORT,
 ]
 
 
@@ -1620,6 +1646,7 @@ class SupportLevelHeader(StrEnum):
     PARTNER = PARTNER_SUPPORT
     DEVELOPER = DEVELOPER_SUPPORT
     COMMUNITY = COMMUNITY_SUPPORT
+    PREVIEW = PREVIEW_SUPPORT
 
 
 CONTRIBUTORS_LIST = [PARTNER_SUPPORT, DEVELOPER_SUPPORT, COMMUNITY_SUPPORT]
@@ -1671,7 +1698,10 @@ FILETYPE_TO_DEFAULT_FROMVERSION = {
     FileType.AGENTIX_ACTION: "8.12.0",
     FileType.AGENTIX_AGENT: "8.12.0",
     FileType.AGENTIX_SKILL: "8.15.0",
+    FileType.AGENTIX_HUNT_PLAN: "8.15.0",
+    FileType.AGENTIX_FLOW: "8.17.0",
     FileType.KNOWLEDGE: "8.15.0",
+    FileType.PLATFORM_JOB: "8.15.0",
 }
 
 DEFAULT_PYTHON_VERSION = "3.11"
@@ -2083,6 +2113,8 @@ class PlatformSupportedModules(StrEnum):
     EMAIL_SECURITY = "email_security"
     XTI = "xti"
     DATA_SECURITY = "data_security"
+    DATA_PIPELINE_GB = "data_pipeline_gb"
+    IDENTITY_THREAT = "identity_threat"
 
 
 # The complete set of platform supported modules.
@@ -2433,3 +2465,10 @@ REATTACH_ITEM_TYPE_TO_ENDPOINT: dict[str, str] = {
     DetachableItemType.PLAYBOOKS.value: "/playbook/attach/:id",
     DetachableItemType.SCRIPTS.value: "/automation/attach/:id",
 }
+
+# Keys injected by the CI into content-private items and packs.
+IS_CONTENT_PRIVATE_KEY: str = "is_content_private"
+IS_CONTENT_PRIVATE_ONLY_KEY: str = "is_content_private_only"
+CI_INJECTED_KEYS: frozenset[str] = frozenset(
+    {IS_CONTENT_PRIVATE_KEY, IS_CONTENT_PRIVATE_ONLY_KEY}
+)

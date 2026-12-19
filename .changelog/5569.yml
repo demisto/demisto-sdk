@@ -1,0 +1,6 @@
+changes:
+- description: Fixed an issue where the `.demisto-sdk-conf` configuration file was ignored by the **pre-commit** command, and had no effect on the **format**, **zip-packs**, **update-release-notes** and **error-code** commands. The configuration file is now applied to every command.
+  type: fix
+- description: Values from the `.demisto-sdk-conf` configuration file no longer override options that were explicitly passed on the command line or set through an environment variable. The precedence is now command line, then environment variable, then configuration file, then the option's default.
+  type: breaking
+pr_number: '5569'

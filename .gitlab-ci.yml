@@ -1,7 +1,7 @@
 variables:
-  CURRENT_BRANCH_NAME: "Update-ruamel.yaml-to-version-0.18.0"
+  CURRENT_BRANCH_NAME: "${INFRA_BRANCH}"
 
 include:
   - file: "/.gitlab/ci/demisto-sdk/.gitlab-ci.yml"
-    ref: "Update-ruamel.yaml-to-version-0.18.0"
+    ref: "${INFRA_BRANCH}"
     project: "${CI_PROJECT_NAMESPACE}/infra"

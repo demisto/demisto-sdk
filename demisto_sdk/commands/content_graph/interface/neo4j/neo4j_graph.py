@@ -23,6 +23,7 @@ from demisto_sdk.commands.content_graph.common import (
 from demisto_sdk.commands.content_graph.interface.graph import (
     ContentGraphInterface,
     DeprecatedItemUsage,
+    RuleDuplicatesWithPacks,
 )
 from demisto_sdk.commands.content_graph.interface.neo4j.import_utils import (
     Neo4jImportHandler,
@@ -71,6 +72,7 @@ from demisto_sdk.commands.content_graph.interface.neo4j.queries.validations impo
     get_agent_budget_dependencies,
     get_agentix_actions_using_content_items,
     get_items_using_deprecated,
+    get_rule_duplicates_with_packs,
     get_supported_modules_mismatch_commands,
     get_supported_modules_mismatch_content_items,
     get_supported_modules_mismatch_dependencies,
@@ -526,6 +528,53 @@ class Neo4jContentGraphInterface(ContentGraphInterface):
             dups = [self._id_to_obj[duplicate.element_id] for duplicate in dups]
             duplicate_models.append((self._id_to_obj[content_item.element_id], dups))
         return duplicate_models
+
+    def get_rule_duplicates_with_packs(
+        self,
+        content_types: List[ContentType],
+        file_paths: List[str],
+        pack_paths: List[str],
+        validate_all: bool,
+    ) -> List[RuleDuplicatesWithPacks]:
+        """Returns rules that share a content type and an id with another active rule, or that carry a manual
+        original_pack_id, each with its non-derived pack, its duplicates (with their non-derived packs)
+        and the pack its original_pack_id points to.
+        """
+        with self.driver.session() as session:
+            rows = session.execute_read(
+                get_rule_duplicates_with_packs,
+                [str(content_type) for content_type in content_types],
+                file_paths,
+                pack_paths,
+                validate_all,
+            )
+        all_nodes: List[graph.Node] = []
+        for item, item_pack, duplicates, manual_pack in rows:
+            all_nodes.extend((item, item_pack))
+            for duplicate in duplicates:
+                all_nodes.extend((duplicate["node"], duplicate["pack"]))
+            if manual_pack is not None:
+                all_nodes.append(manual_pack)
+        self._add_nodes_to_mapping(all_nodes)
+        return [
+            RuleDuplicatesWithPacks(
+                item=self._id_to_obj[item.element_id],
+                item_pack=self._id_to_obj[item_pack.element_id],
+                duplicates=[
+                    (
+                        self._id_to_obj[duplicate["node"].element_id],
+                        self._id_to_obj[duplicate["pack"].element_id],
+                    )
+                    for duplicate in duplicates
+                ],
+                manual_target_pack=(
+                    self._id_to_obj[manual_pack.element_id]
+                    if manual_pack is not None
+                    else None
+                ),
+            )
+            for item, item_pack, duplicates, manual_pack in rows
+        ]
 
     def validate_duplicate_agentix_action_display_names(
         self, file_paths: List[str]

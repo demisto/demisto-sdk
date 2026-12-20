@@ -158,9 +158,19 @@ def build_in_pack_relationships_query() -> str:
     return f"""// Creates IN_PACK relationships between content items and their packs.
 UNWIND $data AS rel_data
 
-// Get the pack and the content item with the specified properties
-MATCH (content_item:{ContentType.BASE_NODE}{build_source_properties()})
+// Get the pack and all the content items with the specified properties
 MATCH (pack:{ContentType.PACK}{build_target_properties()})
+MATCH (content_item:{ContentType.BASE_NODE}{build_source_properties()})
+WITH rel_data, pack, collect(DISTINCT content_item) AS candidates
+
+// A single candidate is linked as is.
+// Several candidates (same id in different packs) are linked only if they are located under the pack's directory.
+// The trailing "/" prevents prefix collisions between packs (e.g. Packs/Foo vs Packs/FooBar).
+WITH pack, CASE
+    WHEN size(candidates) = 1 THEN candidates
+    ELSE [candidate IN candidates WHERE candidate.path STARTS WITH pack.path + "/"]
+END AS content_items
+UNWIND content_items AS content_item
 
 // Get/create the relationship
 MERGE (content_item)-[r:{RelationshipType.IN_PACK}]->(pack)

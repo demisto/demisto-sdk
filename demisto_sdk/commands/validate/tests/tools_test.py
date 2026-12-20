@@ -1,8 +1,10 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from demisto_sdk.commands.common.constants import GitStatuses, MarketplaceVersions
+from demisto_sdk.commands.common.regional_rules import RegionalRules
 from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.parsers.agentix_flow import (
     AgentixFlowParser,
@@ -12,8 +14,12 @@ from demisto_sdk.commands.validate.tools import (
     collect_all_inputs_from_inputs_section,
     collect_all_inputs_in_use,
     compare_lists,
+    get_colliding_regions,
     is_indicator_pb,
     should_skip_rn_check,
+)
+from demisto_sdk.commands.validate.validators.GR_validators.GR105_duplicate_content_id_all_files import (
+    DuplicateContentIdValidatorAllFiles,
 )
 from TestSuite.pack import Pack
 
@@ -185,6 +191,49 @@ def test_is_indicator_pb_negative_case():
     """
     playbook = create_playbook_object()
     assert not is_indicator_pb(playbook)
+
+
+REGION_RULES = RegionalRules(
+    {
+        "us": {"supported_features": ["feat_us"]},
+        "eu": {"supported_features": ["feat_eu"]},
+    }
+)
+
+
+def _item_with_features(features):
+    return SimpleNamespace(supportedFeatures=features, in_pack=None)
+
+
+@pytest.mark.parametrize(
+    "features_a, features_b, rules, expected",
+    [
+        pytest.param(["feat_us"], ["feat_eu"], None, set(), id="no-rules-file"),
+        pytest.param(["feat_us"], ["feat_us"], REGION_RULES, {"us"}, id="same-region"),
+        pytest.param(
+            ["feat_us"], ["feat_eu"], REGION_RULES, None, id="separate-regions"
+        ),
+        pytest.param(
+            ["feat_us"], ["feat_unknown"], REGION_RULES, set(), id="unresolvable"
+        ),
+    ],
+)
+def test_get_colliding_regions(features_a, features_b, rules, expected):
+    """
+    Given:
+        - Two items sharing an ID, with their supportedFeatures and optional regional rules.
+    When:
+        - Running get_colliding_regions.
+    Then:
+        - It returns the shared regions, None when the items are never active together, or an empty set
+          when non-overlap cannot be proven, with the same result as GR105's region filter.
+    """
+    item_a, item_b = _item_with_features(features_a), _item_with_features(features_b)
+    assert get_colliding_regions(item_a, item_b, rules) == expected
+    assert (
+        DuplicateContentIdValidatorAllFiles()._colliding_regions(item_a, item_b, rules)
+        == expected
+    )
 
 
 @pytest.mark.parametrize(

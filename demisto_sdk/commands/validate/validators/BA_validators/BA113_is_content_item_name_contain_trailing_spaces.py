@@ -4,6 +4,10 @@ from typing import ClassVar, Dict, Iterable, List, Union
 
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
+)
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.classifier import Classifier
 from demisto_sdk.commands.content_graph.objects.correlation_rule import CorrelationRule
@@ -23,6 +27,7 @@ from demisto_sdk.commands.content_graph.objects.layout_rule import LayoutRule
 from demisto_sdk.commands.content_graph.objects.mapper import Mapper
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.parsing_rule import ParsingRule
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.report import Report
 from demisto_sdk.commands.content_graph.objects.script import Script
@@ -42,6 +47,8 @@ ContentTypes = Union[
     AgentixAgent,
     AgentixAction,
     AgentixSkill,
+    AgentixHuntPlan,
+    AgentixFlow,
     Classifier,
     CorrelationRule,
     Dashboard,
@@ -67,6 +74,7 @@ ContentTypes = Union[
     XSIAMDashboard,
     XSIAMReport,
     Knowledge,
+    PlatformJob,
 ]
 
 

@@ -1,8 +1,14 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from demisto_sdk.commands.common.constants import GitStatuses, MarketplaceVersions
 from demisto_sdk.commands.common.regional_rules import RegionalRules
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
+from demisto_sdk.commands.content_graph.parsers.agentix_flow import (
+    AgentixFlowParser,
+)
 from demisto_sdk.commands.validate.tests.test_tools import create_playbook_object
 from demisto_sdk.commands.validate.tools import (
     collect_all_inputs_from_inputs_section,
@@ -10,10 +16,12 @@ from demisto_sdk.commands.validate.tools import (
     compare_lists,
     get_colliding_regions,
     is_indicator_pb,
+    should_skip_rn_check,
 )
 from demisto_sdk.commands.validate.validators.GR_validators.GR105_duplicate_content_id_all_files import (
     DuplicateContentIdValidatorAllFiles,
 )
+from TestSuite.pack import Pack
 
 
 @pytest.mark.parametrize(
@@ -148,6 +156,30 @@ def test_is_indicator_pb_positive_case():
     assert is_indicator_pb(playbook)
 
 
+@pytest.mark.parametrize(
+    "git_status", [GitStatuses.ADDED, GitStatuses.MODIFIED, GitStatuses.DELETED]
+)
+def test_should_skip_rn_check_agentix_flow(pack: Pack, git_status: GitStatuses):
+    """
+    Given:
+        - An AgentixFlow content item that was added / modified / deleted in git.
+    When:
+        - Running should_skip_rn_check.
+    Then:
+        - It returns True, like the other Agentix content types
+          (AgentixAction, AgentixAgent, AgentixSkill, Knowledge), so RN106/RN107
+          don't require release notes for flows.
+    """
+    flow = pack.create_agentix_flow("PhishingTriage")
+    parser = AgentixFlowParser(
+        Path(flow.path), list(MarketplaceVersions), pack_supported_modules=[]
+    )
+    content_item = AgentixFlow.from_orm(parser)
+    content_item.git_status = git_status
+
+    assert should_skip_rn_check(content_item)
+
+
 def test_is_indicator_pb_negative_case():
     """
     Given:
@@ -202,3 +234,27 @@ def test_get_colliding_regions(features_a, features_b, rules, expected):
         DuplicateContentIdValidatorAllFiles()._colliding_regions(item_a, item_b, rules)
         == expected
     )
+
+
+@pytest.mark.parametrize(
+    "git_status",
+    [None, "M", "A"],
+)
+def test_should_skip_rn_check_agentix_hunt_plan(git_status):
+    """
+    Given:
+        - An AgentixHuntPlan, unchanged, modified or added.
+    When:
+        - Calling should_skip_rn_check.
+    Then:
+        - The RN check is skipped, like every other Agentix type.
+    """
+    from demisto_sdk.commands.common.constants import GitStatuses
+    from demisto_sdk.commands.validate.tests.test_tools import (
+        create_agentix_hunt_plan_object,
+    )
+    from demisto_sdk.commands.validate.tools import should_skip_rn_check
+
+    item = create_agentix_hunt_plan_object()
+    item.git_status = GitStatuses(git_status) if git_status else None
+    assert should_skip_rn_check(item)

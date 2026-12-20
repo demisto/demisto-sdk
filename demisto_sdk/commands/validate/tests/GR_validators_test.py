@@ -1,17 +1,23 @@
 from collections import defaultdict
+from pathlib import Path
 from typing import Optional
 from unittest.mock import MagicMock
 
 import pytest
 from pytest_mock import MockerFixture
 
-from demisto_sdk.commands.common.constants import GitStatuses, MarketplaceVersions
+from demisto_sdk.commands.common.constants import (
+    PLATFORM_JOBS_DIR,
+    GitStatuses,
+    MarketplaceVersions,
+)
 from demisto_sdk.commands.common.regional_rules import RegionalRules
 from demisto_sdk.commands.common.tools import get_relative_path_from_packs_dir
 from demisto_sdk.commands.content_graph.common import ContentType, RelationshipType
 from demisto_sdk.commands.content_graph.objects.base_content import UnknownContent
 from demisto_sdk.commands.content_graph.objects.conf_json import ConfJSON
 from demisto_sdk.commands.content_graph.objects.pack import Pack
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.relationship import RelationshipData
 from demisto_sdk.commands.validate.standard_connector_rules import (
@@ -24,6 +30,7 @@ from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
     create_modeling_rule_object,
     create_pack_object,
+    create_platform_job_object,
     create_playbook_object,
 )
 from demisto_sdk.commands.validate.validators.base_validator import BaseValidator
@@ -721,6 +728,112 @@ def test_IsUsingUnknownContentValidator__agentix_skill_existing_action__all_file
     # reported as using unknown content. (The default action may have its own
     # unrelated unknown 'underlyingcontentitem' dependency, which is not our concern here.)
     assert not any("My Skill" in result.message for result in results)
+
+
+def _create_platform_job_in_pack(pack, name: str, agent_id: str) -> None:
+    """Writes a PlatformJob under the pack's PlatformJobs/<name>/<name>.yml,
+    referencing `agent_id` via `metadata.agent_id`."""
+    item_dir = Path(pack.path) / PLATFORM_JOBS_DIR / name
+    item_dir.mkdir(parents=True)
+    pack._create_yaml_based(
+        name,
+        item_dir,
+        {
+            "id": f"{name}-id",
+            "version": -1,
+            "name": name,
+            "fromversion": "8.15.0",
+            "marketplaces": ["platform"],
+            "jobType": "agent_to_entity",
+            "metadata": {"agent_id": agent_id, "prompt_id": "some-prompt"},
+            "triggerType": "onetime",
+        },
+    )
+
+
+def test_IsUsingUnknownContentValidator__platform_job_missing_agent__all_files(
+    graph_repo: Repo,
+):
+    """
+    Given:
+        - A content graph with a PlatformJob whose `metadata.agent_id`
+          references an agent ('does-not-exist-agent') not present in the repository.
+    When:
+        - The GR103 validation runs across the entire repository (-a).
+    Then:
+        - GR103 reports the job as using unknown content (the missing agent).
+    """
+    pack = graph_repo.create_pack("JobPack")
+    _create_platform_job_in_pack(pack, "MyJob", agent_id="does-not-exist-agent")
+
+    graph_interface = graph_repo.create_graph()
+    BaseValidator.graph_interface = graph_interface
+    results = IsUsingUnknownContentValidatorAllFiles().obtain_invalid_content_items(
+        content_items=[]
+    )
+    job_results = [result for result in results if "MyJob" in result.message]
+    assert len(job_results) == 1
+    assert "does-not-exist-agent" in job_results[0].message
+
+
+def test_IsUsingUnknownContentValidator__platform_job_existing_agent__all_files(
+    graph_repo: Repo,
+):
+    """
+    Given:
+        - A content graph with a PlatformJob whose `metadata.agent_id`
+          references an AgentixAgent that DOES exist in the repository.
+    When:
+        - The GR103 validation runs across the entire repository (-a).
+    Then:
+        - GR103 reports no unknown-content usage for the job.
+    """
+    pack = graph_repo.create_pack("JobPack")
+    agent = pack.create_agentix_agent("MyAgent")
+    agent.create_default_agentix_agent(name="My Agent", agent_id="my-agent-id")
+    # The agent's object id comes from its YAML 'commonfields.id'.
+    agent_id = agent.read_dict()["commonfields"]["id"]
+    _create_platform_job_in_pack(pack, "MyJob", agent_id=agent_id)
+
+    graph_interface = graph_repo.create_graph()
+    BaseValidator.graph_interface = graph_interface
+    results = IsUsingUnknownContentValidatorAllFiles().obtain_invalid_content_items(
+        content_items=[]
+    )
+    # The default agent may have its own unrelated unknown actions; only the
+    # job must not be reported.
+    assert not any("MyJob" in result.message for result in results)
+
+
+@pytest.mark.parametrize(
+    "validator_class",
+    [
+        IsUsingInvalidFromVersionValidatorAllFiles,
+        IsUsingInvalidFromVersionValidatorListFiles,
+        IsUsingInvalidToVersionValidatorAllFiles,
+        IsUsingInvalidToVersionValidatorListFiles,
+        IsSupportedModulesCompatibilityAllFiles,
+        IsSupportedModulesCompatibilityListFiles,
+    ],
+)
+def test_GR101_GR102_GR109_support_platform_job(validator_class):
+    """
+    Given:
+        - A PlatformJob object, built without the graph.
+    When:
+        - Reading the supported content types of the GR101, GR102 and GR109 validators.
+    Then:
+        - PlatformJob is one of the validator's supported content types.
+        - The PlatformJob exposes the fields these validators read.
+    """
+    job = create_platform_job_object()
+
+    validator = validator_class()
+    assert PlatformJob in validator.get_content_types()
+    assert isinstance(job, validator.get_content_types())
+    assert job.fromversion == "8.15.0"
+    assert job.toversion
+    assert job.supportedModules is None or isinstance(job.supportedModules, list)
 
 
 @pytest.fixture

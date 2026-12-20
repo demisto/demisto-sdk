@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Union
 
 import pytest
 from pydantic import DirectoryPath
@@ -3927,3 +3927,412 @@ class TestAgentixBaseParser:
         # then
         assert parser.is_long_running is False
         assert parser.long_running_timeout_seconds is None
+
+
+HUNT_PLAN_BODY = (
+    Path(__file__).parent / "test_data" / "agentix_hunt_plan_huntplan.md"
+).read_text()
+
+
+class TestAgentixHuntPlan:
+    """Parser, strict model and graph object of AgentixHuntPlan."""
+
+    @staticmethod
+    def _create_agentix_hunt_plan(
+        pack: Pack, data: dict, with_related_file: bool = True
+    ) -> Path:
+        """Writes AgentixHuntPlan/<Name>/<Name>.yml (and <Name>_huntplan.md) under the pack."""
+        from demisto_sdk.commands.common.constants import (
+            AGENTIX_HUNT_PLAN_DIR,
+        )
+        from demisto_sdk.commands.common.tools import write_dict
+
+        item_dir = Path(pack.path) / AGENTIX_HUNT_PLAN_DIR / "RmmAbuseDiscovery"
+        item_dir.mkdir(parents=True)
+        item_path = item_dir / "RmmAbuseDiscovery.yml"
+        write_dict(item_path, data)
+        if with_related_file:
+            (item_dir / "RmmAbuseDiscovery_huntplan.md").write_text(HUNT_PLAN_BODY)
+        return item_path
+
+    def test_parser_and_model(self, pack: Pack):
+        """
+        Given:
+            - An AgentixHuntPlan item YAML with its _huntplan.md related file.
+        When:
+            - Parsing it and building the graph model.
+        Then:
+            - The parser and model carry the item fields, no structure errors are
+              found, and the model points at the related file.
+        """
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
+        )
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        item_path = self._create_agentix_hunt_plan(
+            pack, load_yaml("agentix_hunt_plan.yml")
+        )
+        parser = AgentixHuntPlanParser(
+            item_path, list(MarketplaceVersions), pack_supported_modules=[]
+        )
+
+        assert parser.content_type == ContentType.AGENTIX_HUNT_PLAN
+        assert parser.object_id == "rmm-abuse-discovery"
+        assert parser.name == "RMM Abuse Discovery"
+        assert parser.display_name == "RMM Abuse Discovery"
+        assert parser.fromversion == "8.15.0"
+        assert parser.supported_marketplaces == {MarketplaceVersions.PLATFORM}
+        assert parser.supportedModules == ["agentix", "xsiam"]
+        assert not parser.structure_errors
+
+        model = AgentixHuntPlan.from_orm(parser)
+        assert model.object_id == "rmm-abuse-discovery"
+        assert model.display_name == "RMM Abuse Discovery"
+        assert model.description.startswith("Find which remote monitoring")
+        assert parser.content == HUNT_PLAN_BODY.strip()
+        assert model.content == HUNT_PLAN_BODY.strip()
+        related_file = model.hunt_plan_content_file
+        assert related_file.exist
+        assert (
+            related_file.file_path == item_path.parent / "RmmAbuseDiscovery_huntplan.md"
+        )
+        assert "## Objective" in related_file.file_content
+
+    def test_parser_default_fromversion(self, pack: Pack):
+        """
+        Given:
+            - An AgentixHuntPlan item YAML without fromversion.
+        When:
+            - Parsing it.
+        Then:
+            - fromversion defaults to FILETYPE_TO_DEFAULT_FROMVERSION[AGENTIX_HUNT_PLAN]
+              (8.15.0), not the generic Agentix 8.12.0.
+        """
+        from demisto_sdk.commands.common.constants import (
+            FILETYPE_TO_DEFAULT_FROMVERSION,
+            FileType,
+        )
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        data = load_yaml("agentix_hunt_plan.yml")
+        data.pop("fromversion")
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
+            item_path, list(MarketplaceVersions), pack_supported_modules=[]
+        )
+        default = FILETYPE_TO_DEFAULT_FROMVERSION[FileType.AGENTIX_HUNT_PLAN]
+        assert default == "8.15.0"
+        assert parser.fromversion == default
+
+    def test_strict_model_ignores_unknown_fields(self, pack: Pack):
+        """
+        Given:
+            - An AgentixHuntPlan item YAML with a field the schema does not define.
+        When:
+            - Parsing it.
+        Then:
+            - No structure errors are reported (Extra.ignore, like AgentixSkill).
+        """
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        data = load_yaml("agentix_hunt_plan.yml")
+        data["some_future_field"] = "value"
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
+            item_path, list(MarketplaceVersions), pack_supported_modules=[]
+        )
+        assert not parser.structure_errors
+
+    def test_strict_model_requires_commonfields(self, pack: Pack):
+        """
+        Given:
+            - An AgentixHuntPlan item YAML without commonfields.
+        When:
+            - Parsing it.
+        Then:
+            - A structure error is reported for commonfields.
+        """
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        data = load_yaml("agentix_hunt_plan.yml")
+        data.pop("commonfields")
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        parser = AgentixHuntPlanParser(
+            item_path, list(MarketplaceVersions), pack_supported_modules=[]
+        )
+        assert any(
+            "commonfields" in str(error.field_name) for error in parser.structure_errors
+        )
+
+    def test_parser_content_with_git_sha(self, pack: Pack, mocker):
+        """
+        Given:
+            - An AgentixHuntPlan item parsed with a git_sha.
+        When:
+            - Reading the parser's content.
+        Then:
+            - The body is read from the old ``_huntplan.md`` at that sha, not from the local file.
+        """
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        data = load_yaml("agentix_hunt_plan.yml")
+        item_path = self._create_agentix_hunt_plan(pack, data)
+        mocker.patch(
+            "demisto_sdk.commands.content_graph.parsers.yaml_content_item.get_yaml",
+            return_value=data,
+        )
+        read_git = mocker.patch(
+            "demisto_sdk.commands.prepare_content.agentix_markdown_unifier.TextFile.read_from_git_path",
+            return_value="  Old body from git.  ",
+        )
+        parser = AgentixHuntPlanParser(
+            item_path,
+            list(MarketplaceVersions),
+            pack_supported_modules=[],
+            git_sha="abc123",
+        )
+
+        assert parser.content == "Old body from git."
+        assert read_git.call_args.kwargs["tag"] == "abc123"
+        assert read_git.call_args.args[0].endswith("RmmAbuseDiscovery_huntplan.md")
+
+    def test_strict_model_accepts_content(self):
+        """
+        Given:
+            - Item data with a Markdown ``content`` field (as after unify).
+        When:
+            - Validating it with StrictAgentixHuntPlan.
+        Then:
+            - The strict model accepts it, like StrictAgentixSkill.
+        """
+        from demisto_sdk.commands.content_graph.strict_objects.agentix_hunt_plan import (
+            StrictAgentixHuntPlan,
+        )
+
+        data = load_yaml("agentix_hunt_plan.yml")
+        data["content"] = HUNT_PLAN_BODY
+
+        assert StrictAgentixHuntPlan.parse_obj(data).content == HUNT_PLAN_BODY
+
+    def test_related_file_missing(self, pack: Pack):
+        """
+        Given:
+            - An AgentixHuntPlan item YAML without its _huntplan.md related file.
+        When:
+            - Building the model and reading the related file.
+        Then:
+            - The related file reports it does not exist.
+        """
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
+        )
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        item_path = self._create_agentix_hunt_plan(
+            pack, load_yaml("agentix_hunt_plan.yml"), with_related_file=False
+        )
+        model = AgentixHuntPlan.from_orm(
+            AgentixHuntPlanParser(
+                item_path, list(MarketplaceVersions), pack_supported_modules=[]
+            )
+        )
+        assert not model.hunt_plan_content_file.exist
+        assert model.content == ""
+
+    def test_pack_parses_one_item_and_skips_related_file(self, pack: Pack):
+        """
+        Given:
+            - A pack with one AgentixHuntPlan (item YAML plus _huntplan.md related file).
+        When:
+            - Parsing the pack and building the Pack model.
+        Then:
+            - Exactly one AgentixHuntPlan is parsed; the related file is not an item.
+        """
+        self._create_agentix_hunt_plan(pack, load_yaml("agentix_hunt_plan.yml"))
+        pack_parser = PackParser(Path(pack.path))
+
+        parsed = list(pack_parser.content_items.agentix_hunt_plan)
+        assert len(parsed) == 1
+        assert parsed[0].object_id == "rmm-abuse-discovery"
+        assert parsed[0].path.name == "RmmAbuseDiscovery.yml"
+
+        pack_model = PackModel.from_orm(pack_parser)
+        assert [
+            item.object_id for item in pack_model.content_items.agentix_hunt_plan
+        ] == ["rmm-abuse-discovery"]
+
+    @staticmethod
+    def _write_hunt_folder(
+        pack: Pack, folder: str, files: Dict[str, Union[dict, str]]
+    ) -> Path:
+        """Writes AgentixHuntPlan/<folder>/<file> for each given file name and content."""
+        from demisto_sdk.commands.common.constants import (
+            AGENTIX_HUNT_PLAN_DIR,
+        )
+        from demisto_sdk.commands.common.tools import write_dict
+
+        item_dir = Path(pack.path) / AGENTIX_HUNT_PLAN_DIR / folder
+        item_dir.mkdir(parents=True)
+        for file_name, data in files.items():
+            if isinstance(data, str):
+                (item_dir / file_name).write_text(data)
+            else:
+                write_dict(item_dir / file_name, data)
+        return item_dir
+
+    def test_orphan_related_file_is_skipped(self, pack: Pack):
+        """
+        Given:
+            - An Agentix hunt plan folder holding only its _huntplan.md related file (no item YAML).
+        When:
+            - Parsing the folder and the whole pack.
+        Then:
+            - The folder is not a content item, and the pack (and its model) parses
+              without error and without hunt plans.
+        """
+        from demisto_sdk.commands.content_graph.parsers import (
+            agentix_hunt_plan as parser_module,
+        )
+
+        item_dir = self._write_hunt_folder(
+            pack,
+            "Orphan",
+            {"Orphan_huntplan.md": HUNT_PLAN_BODY},
+        )
+        with pytest.raises(NotAContentItemException):
+            parser_module.AgentixHuntPlanParser(
+                item_dir, list(MarketplaceVersions), pack_supported_modules=[]
+            )
+
+        pack_parser = PackParser(Path(pack.path))
+        assert not list(pack_parser.content_items.agentix_hunt_plan)
+        assert not PackModel.from_orm(pack_parser).content_items.agentix_hunt_plan
+
+    def test_folder_with_yaml_extension_item(self, pack: Pack):
+        """
+        Given:
+            - An Agentix hunt plan folder holding <Name>.yaml and <Name>_huntplan.md.
+        When:
+            - Parsing the folder.
+        Then:
+            - The .yaml item file is parsed, not the related file.
+        """
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        item_dir = self._write_hunt_folder(
+            pack,
+            "Rmm",
+            {
+                "Rmm_huntplan.md": HUNT_PLAN_BODY,
+                "Rmm.yaml": load_yaml("agentix_hunt_plan.yml"),
+            },
+        )
+        parser = AgentixHuntPlanParser(
+            item_dir, list(MarketplaceVersions), pack_supported_modules=[]
+        )
+        assert parser.path == item_dir / "Rmm.yaml"
+        assert parser.object_id == "rmm-abuse-discovery"
+
+    def test_parsing_related_file_path_raises(self, pack: Pack):
+        """
+        Given:
+            - The path of an Agentix hunt plan _huntplan.md related file.
+        When:
+            - Constructing AgentixHuntPlanParser on that path directly.
+        Then:
+            - NotAContentItemException is raised; the related file is never the item.
+        """
+        from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+            AgentixHuntPlanParser,
+        )
+
+        item_path = self._create_agentix_hunt_plan(
+            pack, load_yaml("agentix_hunt_plan.yml")
+        )
+
+        with pytest.raises(NotAContentItemException):
+            AgentixHuntPlanParser(
+                item_path.parent / "RmmAbuseDiscovery_huntplan.md",
+                list(MarketplaceVersions),
+                pack_supported_modules=[],
+            )
+
+    @pytest.mark.parametrize(
+        "path, expected",
+        [
+            ("Packs/P/AgentixHuntPlan/Rmm/Rmm.yml", True),
+            ("Packs/P/AgentixHuntPlan/Rmm/Rmm.yaml", True),
+            (
+                "Packs/P/AgentixHuntPlan/Rmm/Rmm_huntplan.md",
+                False,
+            ),
+            ("Packs/P/AgentixHuntPlan/Rmm/Bar.yml", True),
+            ("Packs/P/AgentixHuntPlan/Rmm/Rmm_test.yml", False),
+            ("Packs/P/AgentixHuntPlan/Rmm/README.md", False),
+            ("Packs/P/AgentixSkills/Rmm/Rmm.yml", False),
+        ],
+    )
+    def test_match(self, path: str, expected: bool):
+        """
+        Given:
+            - Paths under AgentixHuntPlan and elsewhere.
+        When:
+            - Calling AgentixHuntPlan.match.
+        Then:
+            - Like AgentixSkill, any non-test YAML under AgentixHuntPlan matches; the _huntplan.md related file never does.
+        """
+        from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+            AgentixHuntPlan,
+        )
+
+        assert (
+            AgentixHuntPlan.match({"commonfields": {"id": "x"}}, Path(path)) is expected
+        )
+
+    def test_content_type_by_path_and_folder(self, tmp_path: Path):
+        """
+        Given:
+            - The AgentixHuntPlan content type and a path to its item YAML.
+        When:
+            - Converting folder, path (with and without a Packs/ part) and release-note header.
+        Then:
+            - The folder is the singular AGENTIX_HUNT_PLAN_DIR (no trailing 's', like
+              Knowledge), by_path resolves the type both ways, pack_folders finds the folder, and
+              the RN header round-trips.
+        """
+        from demisto_sdk.commands.common.constants import (
+            AGENTIX_HUNT_PLAN_DIR,
+        )
+
+        content_type = ContentType.AGENTIX_HUNT_PLAN
+        assert AGENTIX_HUNT_PLAN_DIR == "AgentixHuntPlan"
+        assert content_type.as_folder == AGENTIX_HUNT_PLAN_DIR
+        assert AGENTIX_HUNT_PLAN_DIR in ContentType.folders()
+        assert (
+            ContentType.by_path(Path("Packs/P/AgentixHuntPlan/Rmm/Rmm.yml"))
+            == content_type
+        )
+        assert (
+            ContentType.by_path(Path("P/AgentixHuntPlan/Rmm/Rmm.yml")) == content_type
+        )
+        (tmp_path / AGENTIX_HUNT_PLAN_DIR).mkdir()
+        assert tmp_path / AGENTIX_HUNT_PLAN_DIR in list(
+            ContentType.pack_folders(tmp_path)
+        )
+        assert content_type.as_rn_header == "Hunt Plans"
+        assert ContentType.convert_header_to_content_type("Hunt Plans") == content_type

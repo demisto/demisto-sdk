@@ -16,6 +16,7 @@ from demisto_sdk.commands.content_graph.commands.update import update_content_gr
 from demisto_sdk.commands.content_graph.interface import (
     ContentGraphInterface,
 )
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.base_content import BaseContent
 from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
 from demisto_sdk.commands.content_graph.objects.pack import Pack
@@ -81,6 +82,11 @@ class PrepareUploadManager:
                 f"Unsupported input for {input}. Please provide a path to a content item. Got: {content_item}"
             )
         content_item: ContentItem
+        if isinstance(content_item, AgentixFlow):
+            raise ValueError(
+                f"{input} is an AgentixFlow, which is prepared only as part of its pack "
+                "(the code zip is written by the pack dump). Run prepare-content on the pack folder."
+            )
         data = content_item.prepare_for_upload(marketplace, **kwargs)
         if output.exists() and not force:
             raise FileExistsError(

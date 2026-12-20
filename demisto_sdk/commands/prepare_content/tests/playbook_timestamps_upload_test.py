@@ -110,9 +110,9 @@ def playbook_with_timestamps_path(repo: Repo, mocker) -> Path:
 def _assert_server_side_timestamps(text: str):
     """Asserts on the text that is sent to the server, not on the loaded values."""
     for key in ("fromdate", "todate", "fromdatelicenseval"):
-        assert re.search(rf"^\s+{key}: 0001-01-01 00:00:00$", text, re.MULTILINE), (
-            f"expected '{key}: 0001-01-01 00:00:00' in:\n{text}"
-        )
+        assert re.search(
+            rf"^\s+{key}: 0001-01-01 00:00:00$", text, re.MULTILINE
+        ), f"expected '{key}: 0001-01-01 00:00:00' in:\n{text}"
     # 2024-05-01T10:00:00+03:00 -> naive UTC
     assert (
         len(re.findall(r"^\s+(?:fromdate|todate): 2024-05-01 07:00:00$", text, re.M))

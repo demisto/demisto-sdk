@@ -22,6 +22,7 @@ class _StrictModelingRule(BaseStrictModel):
     comment: Optional[str] = None
     deprecated: Optional[bool] = None
     supportedModules: Optional[List[str]] = Field(None, alias="supportedModules")
+    original_pack_id: Optional[str] = None
 
 
 StrictModelingRule = create_model(

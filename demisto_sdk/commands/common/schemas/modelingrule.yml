@@ -21,6 +21,8 @@ mapping:
     type: str
   deprecated:
     type: bool
+  original_pack_id:
+    type: str
   is_content_private:
     type: bool
   name:xsoar:

@@ -7,6 +7,8 @@ from git import InvalidGitRepositoryError
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     AUTHOR_IMAGE_FILE_NAME,
     COMMUNITY_SUPPORT,
@@ -1104,9 +1106,17 @@ class Initializer:
                 # pack_metadata.json to collect for them.
                 continue
             elif self.is_agentix_non_yml_file(path, path_str):
-                # Agentix md files (system instructions, skill) are not content
-                # items; collect the item yml of the same directory instead.
+                # Agentix md related files (system instructions, skill, hunt plan) are not
+                # content items; collect the item yml of the same directory instead.
                 path = path.parent / f"{path.parent.name}.yml"
+                if path not in statuses_dict:
+                    statuses_dict[path] = (
+                        None if git_status == GitStatuses.RENAMED else git_status
+                    )
+            elif flow_yml := self.obtain_agentix_flow_yml(path):
+                # AgentixFlow side files (e.g. src/**/*.py) are not content
+                # items; collect the flow yml instead.
+                path = flow_yml
                 if path not in statuses_dict:
                     statuses_dict[path] = (
                         None if git_status == GitStatuses.RENAMED else git_status
@@ -1316,9 +1326,21 @@ class Initializer:
                     AGENTIX_ACTIONS_DIR,
                     AGENTIX_AGENTS_DIR,
                     AGENTIX_SKILLS_DIR,
+                    AGENTIX_HUNT_PLAN_DIR,
                 )
             )
         )
+
+    def obtain_agentix_flow_yml(self, path: Path) -> Optional[Path]:
+        """The ``<Flow>/<Flow>.yml`` of a side file inside an AgentixFlow folder, else None."""
+        if AGENTIX_FLOWS_DIR not in path.parts:
+            return None
+        flow_dir_index = path.parts.index(AGENTIX_FLOWS_DIR) + 1
+        if len(path.parts) <= flow_dir_index + 1:
+            return None
+        flow_dir = Path(*path.parts[: flow_dir_index + 1])
+        flow_yml = flow_dir / f"{flow_dir.name}.yml"
+        return None if path == flow_yml else flow_yml
 
     def is_pack_item(self, path: str) -> bool:
         """whether the given item is related to the pack level or not.

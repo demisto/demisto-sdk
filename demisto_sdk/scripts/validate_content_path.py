@@ -11,6 +11,9 @@ from typing_extensions import Annotated
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOW_CODE_DIR,
+    AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     AUTHOR_IMAGE_FILE_NAME,
     CASE_FIELDS_DIR,
@@ -43,6 +46,7 @@ from demisto_sdk.commands.common.constants import (
     PACKS_VERSION_CONFIG_FILE_NAME,
     PACKS_WHITELIST_FILE_NAME,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     PRE_PROCESS_RULES_DIR,
     RELEASE_NOTES_DIR,
@@ -58,6 +62,9 @@ from demisto_sdk.commands.common.constants import (
 )
 from demisto_sdk.commands.common.logger import logger, logging_setup
 from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
+    AGENTIX_HUNT_PLAN_FILE_SUFFIX,
+)
 
 ZERO_DEPTH_FILES = frozenset(
     (
@@ -252,10 +259,33 @@ class InvalidAgentixSkillFileName(InvalidPathException):
     )
 
 
+class InvalidAgentixHuntPlanFileName(InvalidPathException):
+    message = (
+        "AgentixHuntPlan files must be placed in a subfolder under AgentixHuntPlan, "
+        "e.g. `AgentixHuntPlan/{HuntPlanName}/{HuntPlanName}.yml` or "
+        "`AgentixHuntPlan/{HuntPlanName}/{HuntPlanName}_huntplan.md`"
+    )
+
+
+class InvalidAgentixFlowFileName(InvalidPathException):
+    message = (
+        "AgentixFlow files must be placed in a subfolder under AgentixFlows, "
+        f"e.g. `AgentixFlows/{{FlowName}}/{{FlowName}}.yml`, "
+        f"or code under `AgentixFlows/{{FlowName}}/{AGENTIX_FLOW_CODE_DIR}/` (no YAML files there)"
+    )
+
+
 class InvalidKnowledgeFileName(InvalidPathException):
     message = (
         "Knowledge files must be placed in a subfolder under Knowledge, "
         "e.g. `Knowledge/{KnowledgeName}/{KnowledgeName}.yml`"
+    )
+
+
+class InvalidPlatformJobFileName(InvalidPathException):
+    message = (
+        "PlatformJob files must be placed in a subfolder under PlatformJobs, "
+        "e.g. `PlatformJobs/{PlatformJobName}/{PlatformJobName}.yml`"
     )
 
 
@@ -341,6 +371,9 @@ def _validate(path: Path) -> None:
     if depth == 2:
         _validate_depth_two(path, first_level_folder, parts_after_packs)
 
+    if depth >= 3 and first_level_folder == AGENTIX_FLOWS_DIR:
+        _validate_agentix_flow_code_file(path, parts_inside_pack)
+
 
 def _validate_depth_one(
     path: Path, pack_folder_name: str, first_level_folder: str
@@ -357,8 +390,16 @@ def _validate_depth_one(
     if first_level_folder == AGENTIX_SKILLS_DIR:
         raise InvalidAgentixSkillFileName
 
+    if first_level_folder == AGENTIX_HUNT_PLAN_DIR:
+        raise InvalidAgentixHuntPlanFileName
+    if first_level_folder == AGENTIX_FLOWS_DIR:
+        raise InvalidAgentixFlowFileName
+
     if first_level_folder == KNOWLEDGE_DIR:
         raise InvalidKnowledgeFileName
+
+    if first_level_folder == PLATFORM_JOBS_DIR:
+        raise InvalidPlatformJobFileName
 
     if first_level_folder not in DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES:
         # Packs/MyPack/SomeFolderThatShouldntHaveFilesDirectly/<file>
@@ -440,10 +481,33 @@ def _validate_depth_two(
     ):
         raise InvalidAgentixSkillFileName
 
+    elif first_level_folder == AGENTIX_HUNT_PLAN_DIR and not (
+        (path.stem == path.parent.name and path.suffix == ".yml")
+        or (path.name == f"{path.parent.name}{AGENTIX_HUNT_PLAN_FILE_SUFFIX}")
+    ):
+        raise InvalidAgentixHuntPlanFileName
+    elif first_level_folder == AGENTIX_FLOWS_DIR and not (
+        path.stem == path.parent.name and path.suffix == ".yml"
+    ):
+        raise InvalidAgentixFlowFileName
+
     elif first_level_folder == KNOWLEDGE_DIR and not (
         path.stem == path.parent.name and path.suffix == ".yml"
     ):
         raise InvalidKnowledgeFileName
+
+    elif first_level_folder == PLATFORM_JOBS_DIR and not (
+        path.stem == path.parent.name and path.suffix == ".yml"
+    ):
+        raise InvalidPlatformJobFileName
+
+
+def _validate_agentix_flow_code_file(
+    path: Path, parts_inside_pack: Sequence[str]
+) -> None:
+    """Validates AgentixFlows files below the flow folder: only code under `src/`, never a YAML (it would be read as a flow)."""
+    if parts_inside_pack[2] != AGENTIX_FLOW_CODE_DIR or path.suffix == ".yml":
+        raise InvalidAgentixFlowFileName
 
 
 def _validate_image_file_name(image_name: str):

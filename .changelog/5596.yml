@@ -1,0 +1,4 @@
+changes:
+- description: Removed AgentixSkill action dependency parsing, preparer, AG116, and GR115 now handled in agentix-content.
+  type: internal
+pr_number: 5596

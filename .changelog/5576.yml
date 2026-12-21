@@ -1,4 +1,0 @@
-changes:
-- description: 'Added support for the new `PlatformJob` content item type (Platform Jobs).'
-  type: feature
-pr_number: 5576

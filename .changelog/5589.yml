@@ -1,4 +1,0 @@
-changes:
-- description: Added support for the "identity_threat" supported module.
-  type: feature
-pr_number: '5589'

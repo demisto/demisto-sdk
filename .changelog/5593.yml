@@ -1,0 +1,4 @@
+changes:
+- description: Removed the derived packs mechanism.
+  type: internal
+pr_number: 5593

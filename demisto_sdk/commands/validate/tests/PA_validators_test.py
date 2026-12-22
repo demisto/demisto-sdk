@@ -116,6 +116,9 @@ from demisto_sdk.commands.validate.validators.PA_validators.PA134_supported_modu
 from demisto_sdk.commands.validate.validators.PA_validators.PA135_pack_level_ignore_added import (
     PackLevelIgnoreAddedValidator,
 )
+from demisto_sdk.commands.validate.validators.PA_validators.PA139_platform_pack_must_have_supported_modules import (
+    PlatformPackMustHaveSupportedModulesValidator,
+)
 from TestSuite.repo import Repo
 from TestSuite.test_tools import ChangeCWD
 
@@ -2782,3 +2785,41 @@ def test_PA135_pack_ignore_only_change_uses_old_object_prev_ver(mocker):
     pack.old_pack_level_ignored_errors.assert_called_once_with("origin/master")
     assert len(results) == 1
     assert "RM104" in results[0].message
+
+
+@pytest.mark.parametrize(
+    "pack_id, marketplaces, supported_modules, is_derived, expected_failures",
+    [
+        pytest.param("MyPack", ["platform"], None, False, 1, id="missing modules"),
+        pytest.param("MyPack", ["platform"], [], False, 1, id="empty modules"),
+        pytest.param("MyPack", ["platform"], ["xsiam"], False, 0, id="has modules"),
+        pytest.param("MyPack", ["xsoar"], None, False, 0, id="not platform"),
+        pytest.param("Base", ["platform"], None, False, 0, id="exempt Base"),
+        pytest.param(
+            "CommonDashboards", ["platform"], None, False, 0, id="exempt dashboards"
+        ),
+        pytest.param("MyPack", ["platform"], None, True, 0, id="derived pack"),
+    ],
+)
+def test_PA139_platform_pack_must_have_supported_modules(
+    pack_id, marketplaces, supported_modules, is_derived, expected_failures
+):
+    """
+    Given: a pack with the given marketplaces and supportedModules.
+    When: running PA139.
+    Then: only non-exempt, non-derived platform packs without supportedModules fail.
+    """
+    pack = create_pack_object(["marketplaces"], [marketplaces])
+    pack.object_id = pack_id
+    pack.supportedModules = supported_modules
+    pack.is_derived = is_derived
+
+    results = (
+        PlatformPackMustHaveSupportedModulesValidator().obtain_invalid_content_items(
+            [pack]
+        )
+    )
+
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert pack_id in results[0].message

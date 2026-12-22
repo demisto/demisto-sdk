@@ -1,4 +1,0 @@
-changes:
-- description: Updated the **CO118** validation to expect the new connection description wording ("Enter the secrets to securely authorize the connection").
-  type: fix
-pr_number: '5585'

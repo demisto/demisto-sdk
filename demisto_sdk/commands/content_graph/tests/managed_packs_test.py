@@ -1960,7 +1960,9 @@ class TestResolveOriginalPackIds:
         standard_connector = self._make_pack(repo, "StandardConnector", managed=True)
 
         # The managed variant comes first: if it were indexed it would shadow the vendor's (identical) rule objects.
-        mock_logger = self._resolve(mocker, [managed_variant, vendor, standard_connector])
+        mock_logger = self._resolve(
+            mocker, [managed_variant, vendor, standard_connector]
+        )
 
         assert [rule.original_pack_id for rule in self._rules(standard_connector)] == [
             "VendorPack",

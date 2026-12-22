@@ -452,7 +452,8 @@ class TestCheckerFindings:
 
         assert finding_pack_ids(report.original_findings) == [COPY]
         assert (
-            "points to a managed or managed-variant pack" in report.original_findings[0].message
+            "points to a managed or managed-variant pack"
+            in report.original_findings[0].message
         )
         assert not report.valid_pair_ids
 

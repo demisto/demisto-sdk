@@ -45,7 +45,9 @@ class OriginalPackFailure(str, Enum):
     )
     MANUAL_IS_OWN_PACK = "manual_is_own_pack"
     MANUAL_PACK_NOT_FOUND = "manual_pack_not_found"
-    MANUAL_PACK_NOT_ORIGINAL = "manual_pack_not_original"  # managed or managed-variant target
+    MANUAL_PACK_NOT_ORIGINAL = (
+        "manual_pack_not_original"  # managed or managed-variant target
+    )
     MANUAL_NO_MATCHING_ITEM = (
         "manual_no_matching_item"  # target holds no active-together item
     )

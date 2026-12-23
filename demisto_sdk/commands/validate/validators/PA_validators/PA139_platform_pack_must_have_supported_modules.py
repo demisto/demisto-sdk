@@ -43,9 +43,7 @@ class PlatformPackMustHaveSupportedModulesValidator(BaseValidator[ContentTypes])
                 content_object=pack,
             )
             for pack in content_items
-            # A derived pack has no pack_metadata.json of its own; the original pack is validated instead.
-            if not pack.is_derived
-            and pack.object_id not in EXEMPT_PACKS
+            if pack.object_id not in EXEMPT_PACKS
             and MarketplaceVersions.PLATFORM in pack.marketplaces
             and not pack.supportedModules
         ]

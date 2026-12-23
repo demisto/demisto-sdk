@@ -2788,31 +2788,27 @@ def test_PA135_pack_ignore_only_change_uses_old_object_prev_ver(mocker):
 
 
 @pytest.mark.parametrize(
-    "pack_id, marketplaces, supported_modules, is_derived, expected_failures",
+    "pack_id, marketplaces, supported_modules, expected_failures",
     [
-        pytest.param("MyPack", ["platform"], None, False, 1, id="missing modules"),
-        pytest.param("MyPack", ["platform"], [], False, 1, id="empty modules"),
-        pytest.param("MyPack", ["platform"], ["xsiam"], False, 0, id="has modules"),
-        pytest.param("MyPack", ["xsoar"], None, False, 0, id="not platform"),
-        pytest.param("Base", ["platform"], None, False, 0, id="exempt Base"),
-        pytest.param(
-            "CommonDashboards", ["platform"], None, False, 0, id="exempt dashboards"
-        ),
-        pytest.param("MyPack", ["platform"], None, True, 0, id="derived pack"),
+        pytest.param("MyPack", ["platform"], None, 1, id="missing modules"),
+        pytest.param("MyPack", ["platform"], [], 1, id="empty modules"),
+        pytest.param("MyPack", ["platform"], ["xsiam"], 0, id="has modules"),
+        pytest.param("MyPack", ["xsoar"], None, 0, id="not platform"),
+        pytest.param("Base", ["platform"], None, 0, id="exempt Base"),
+        pytest.param("CommonDashboards", ["platform"], None, 0, id="exempt dashboards"),
     ],
 )
 def test_PA139_platform_pack_must_have_supported_modules(
-    pack_id, marketplaces, supported_modules, is_derived, expected_failures
+    pack_id, marketplaces, supported_modules, expected_failures
 ):
     """
     Given: a pack with the given marketplaces and supportedModules.
     When: running PA139.
-    Then: only non-exempt, non-derived platform packs without supportedModules fail.
+    Then: only non-exempt platform packs without supportedModules fail.
     """
     pack = create_pack_object(["marketplaces"], [marketplaces])
     pack.object_id = pack_id
     pack.supportedModules = supported_modules
-    pack.is_derived = is_derived
 
     results = (
         PlatformPackMustHaveSupportedModulesValidator().obtain_invalid_content_items(

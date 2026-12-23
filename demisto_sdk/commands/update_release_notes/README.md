@@ -29,7 +29,7 @@ For a private repository and an unconfigured DEMISTO_SDK_GITHUB_TOKEN, remote fi
 
 * **-f, --force**
 
-    Update the release notes of a pack even if no changes that require update were made.
+    Update the release notes of a pack even if no changes that require update were made, or if `skipVersionBump` is set in its `pack_metadata.json`.
 
 * **--text**
 

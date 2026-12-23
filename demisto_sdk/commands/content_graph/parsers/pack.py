@@ -226,6 +226,7 @@ class PackMetadataParser:
         )
         # Per-pack override of the derived twin's source; see ``resolve_derived_pack_source()``.
         self.derived_source: Optional[str] = metadata.get("derivedSource")
+        self.skip_version_bump: Optional[bool] = metadata.get("skipVersionBump")
 
         # Marketplace-suffixed managed/source fields (not private-pack specific).
         # Kept as-is here; they are resolved into the plain managed/source
@@ -601,6 +602,7 @@ class PackParser(BaseContentParser, PackMetadataParser):
             "managed": "managed",
             "internal": "internal",
             "derived_source": "derivedSource",
+            "skip_version_bump": "skipVersionBump",
         }
 
     def raw_data(self) -> dict:

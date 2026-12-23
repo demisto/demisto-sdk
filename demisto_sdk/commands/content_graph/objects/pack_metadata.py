@@ -74,6 +74,8 @@ class PackMetadata(BaseModel):
     hybrid: bool = Field(False, alias="hybrid")
     # Per-pack override of the derived twin's source; see ``resolve_derived_pack_source()``.
     derived_source: Optional[str] = Field(None, alias="derivedSource")
+    # Changes to the pack may be merged without a version bump or release notes.
+    skip_version_bump: Optional[bool] = Field(None, alias="skipVersionBump")
 
     # For private packs
     premium: Optional[bool]

@@ -80,7 +80,7 @@ class IsMissingReleaseNoteEntries(BaseValidator[ContentTypes]):
                 p.release_note.file_content, remove_prefixes=True
             )
             for p in content_items
-            if isinstance(p, Pack) and was_rn_added(p)
+            if isinstance(p, Pack) and not p.skip_version_bump and was_rn_added(p)
         }
         return pack_to_rn_headers
 

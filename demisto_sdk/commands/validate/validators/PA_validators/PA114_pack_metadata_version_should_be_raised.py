@@ -203,6 +203,8 @@ class PackMetadataVersionShouldBeRaisedValidator(BaseValidator[ContentTypes]):
         for pack_id in content_packs_ids_to_bump:
             # Access them via the dict that was created earlier.
             pack = content_packs.get(pack_id)
+            if pack and pack.skip_version_bump:  # type: ignore[union-attr]
+                continue
             if pack is None or pack.old_base_content_object is None:
                 # A bump candidate should always come with its pack metadata. If
                 # it does not (e.g. the metadata failed to be collected), fail the

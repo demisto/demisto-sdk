@@ -1212,3 +1212,123 @@ def test_IsValidRnHeadersFormatValidator_obtain_invalid_content_items():
             for result, expected_msg in zip(results, expected_msgs)
         ]
     )
+
+
+@pytest.mark.parametrize(
+    "skip_version_bump, expected_failures", [(True, 0), (False, 1)]
+)
+@pytest.mark.parametrize(
+    "validator_class, release_note_content",
+    [
+        pytest.param(IsMissingReleaseNotes, "", id="RN106"),
+        pytest.param(
+            IsMissingReleaseNoteEntries,
+            "#### Scripts\n##### Another Script\n- Added x y z",
+            id="RN107",
+        ),
+    ],
+)
+@pytest.mark.parametrize("is_api_module_change", [False, True])
+def test_missing_release_notes_validators_skip_version_bump(
+    mocker,
+    mock_graph,
+    mock_is_missing_rn_validator,
+    is_api_module_change: bool,
+    validator_class,
+    release_note_content: str,
+    skip_version_bump: bool,
+    expected_failures: int,
+):
+    """
+    Given:
+    - A pack without the required release notes, with skipVersionBump on or off.
+        - Case 1: its script was changed.
+        - Case 2: an API module its script imports was changed.
+    When:
+    - Running RN106 and RN107.
+    Then:
+    - Ensure the validation fails only when skipVersionBump is off.
+    """
+    pack = create_pack_object(
+        paths=["currentVersion", "skipVersionBump"],
+        values=["1.0.1", skip_version_bump],
+        release_note_content=release_note_content,
+    )
+    script = create_script_object()
+    script.pack = pack
+    content_items = [pack, script]
+    if is_api_module_change:
+        api_module = create_script_object()
+        api_module.pack = create_pack_object(
+            name=API_MODULES_PACK, paths=["name"], values=[API_MODULES_PACK]
+        )
+        mocker.patch.object(
+            ContentGraphInterface, "get_api_module_imports", return_value=[script]
+        )
+        content_items = [pack, api_module]
+
+    results = validator_class().obtain_invalid_content_items(content_items)
+
+    assert len(results) == expected_failures
+
+
+def test_IsMissingReleaseNotes_skip_version_bump_dependent_not_collected(
+    mocker, mock_graph, mock_is_missing_rn_validator
+):
+    """
+    Given:
+    - A changed API module imported by a script of an unchanged pack with skipVersionBump on.
+    When:
+    - Running RN106, where the unchanged pack is reached only through the graph.
+    Then:
+    - Ensure no validation error is returned.
+    """
+    script = create_script_object()
+    script.pack = create_pack_object(paths=["skipVersionBump"], values=[True])
+    api_module = create_script_object()
+    api_module.pack = create_pack_object(
+        name=API_MODULES_PACK, paths=["name"], values=[API_MODULES_PACK]
+    )
+    mocker.patch.object(
+        ContentGraphInterface, "get_api_module_imports", return_value=[script]
+    )
+
+    assert not IsMissingReleaseNotes().obtain_invalid_content_items([api_module])
+
+
+@pytest.mark.parametrize(
+    "skip_version_bump, expected_failures", [(True, 0), (False, 1)]
+)
+def test_IsDockerEntryMatchYmlValidator_skip_version_bump(
+    mocker, skip_version_bump: bool, expected_failures: int
+):
+    """
+    Given:
+    - A script with an updated Docker image that the release notes don't mention,
+      in a pack with skipVersionBump on or off.
+    When:
+    - Running RN111.
+    Then:
+    - Ensure the validation fails only when skipVersionBump is off.
+    """
+    script = create_script_object(
+        paths=["dockerimage"], values=["demisto/python3:3.9.7.24076"]
+    )
+    old_script = create_script_object(
+        paths=["dockerimage"], values=["demisto/python3:3.9.7.24071"]
+    )
+    script.pack = create_pack_object(
+        paths=["currentVersion", "skipVersionBump"],
+        values=["2.0.5", skip_version_bump],
+        release_note_content=f"#### Scripts\n##### {script.name}\n- Fixed an issue.",
+    )
+    mocker.patch(
+        "demisto_sdk.commands.content_graph.parsers.related_files.RNRelatedFile.git_status",
+        new_callable=mocker.PropertyMock,
+        return_value=GitStatuses.ADDED,
+    )
+    create_old_file_pointers([script], [old_script])
+
+    results = IsDockerEntryMatchYmlValidator().obtain_invalid_content_items([script])
+
+    assert len(results) == expected_failures

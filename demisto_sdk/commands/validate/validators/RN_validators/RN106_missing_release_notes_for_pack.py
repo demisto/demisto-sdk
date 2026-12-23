@@ -51,7 +51,7 @@ class IsMissingReleaseNotes(BaseValidator[ContentTypes]):
                 content_object=c.pack,
             )
             for c in dependent_items
-            if c.pack_id not in self.valid_packs
+            if c.pack_id not in self.valid_packs and not c.pack.skip_version_bump
         }
         return result
 
@@ -60,7 +60,8 @@ class IsMissingReleaseNotes(BaseValidator[ContentTypes]):
         return [
             p.object_id
             for p in content_objects
-            if isinstance(p, Pack) and (was_rn_added(p) or is_new_pack(p))
+            if isinstance(p, Pack)
+            and (p.skip_version_bump or was_rn_added(p) or is_new_pack(p))
         ]
 
     def obtain_invalid_content_items(

@@ -116,6 +116,9 @@ from demisto_sdk.commands.validate.validators.PA_validators.PA134_supported_modu
 from demisto_sdk.commands.validate.validators.PA_validators.PA135_pack_level_ignore_added import (
     PackLevelIgnoreAddedValidator,
 )
+from demisto_sdk.commands.validate.validators.PA_validators.PA140_skip_version_bump_allowed import (
+    SkipVersionBumpAllowedValidator,
+)
 from TestSuite.repo import Repo
 from TestSuite.test_tools import ChangeCWD
 
@@ -2812,5 +2815,32 @@ def test_PackMetadataVersionShouldBeRaisedValidator_skip_version_bump(
                 [pack, integration]
             )
         )
+
+    assert len(results) == expected_failures
+
+
+@pytest.mark.parametrize(
+    "managed, source, skip_version_bump, expected_failures",
+    [
+        pytest.param(True, "some-source", True, 0, id="managed with source"),
+        pytest.param(False, "some-source", True, 1, id="not managed"),
+        pytest.param(True, "", True, 1, id="no source"),
+        pytest.param(False, "", False, 0, id="flag is off"),
+    ],
+)
+def test_SkipVersionBumpAllowedValidator(
+    managed: bool, source: str, skip_version_bump: bool, expected_failures: int
+):
+    """
+    Given: Packs with different managed, source and skipVersionBump values.
+    When: Running SkipVersionBumpAllowedValidator validator.
+    Then: Ensure only managed packs with a source may set skipVersionBump.
+    """
+    pack = create_pack_object(
+        paths=["managed", "source", "skipVersionBump"],
+        values=[managed, source, skip_version_bump],
+    )
+
+    results = SkipVersionBumpAllowedValidator().obtain_invalid_content_items([pack])
 
     assert len(results) == expected_failures

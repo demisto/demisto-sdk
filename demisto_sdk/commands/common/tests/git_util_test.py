@@ -166,3 +166,47 @@ def test_get_file_creation_date(git_repo: Repo):
     file_creation_date = git_repo.git_util.get_file_creation_date(file)
 
     datetime.strptime(file_creation_date, ISO_TIMESTAMP_FORMAT)  # raises if invalid
+
+
+def test_check_file_status_private_repo_mode(git_repo: Repo, monkeypatch):
+    """
+    Given:
+        - The private packs are committed separately to the local master and to the
+          feature branch, so their merge-base does not contain them.
+        - On the feature branch one file is modified, one is added and one is unchanged.
+    When:
+        - Calling _check_file_status with and without private repo mode.
+    Then:
+        - In private repo mode, the status reflects the actual difference between the branches.
+        - Otherwise, the status is still calculated against the merge-base.
+    """
+    from demisto_sdk.commands.common.git_util import GitUtil
+
+    git_util = GitUtil(git_repo.path)
+    git = git_util.repo.git
+    base_branch = git_util.get_current_working_branch()
+    unchanged, modified, added = "unchanged.md", "modified.yml", "added.md"
+
+    def commit_files(files: dict):
+        for name, content in files.items():
+            Path(git_repo.path, name).write_text(content)
+        git.add(*files)
+        git.commit("-m", "private packs", "--no-verify")
+
+    git.checkout("-b", "feature")
+    commit_files({unchanged: "same", modified: "new", added: "added"})
+    git.checkout(base_branch)
+    commit_files({unchanged: "same", modified: "old"})
+    git.checkout("feature")
+
+    def get_statuses() -> list:
+        return [
+            git_util._check_file_status(file, "", base_branch)
+            for file in (unchanged, modified, added)
+        ]
+
+    monkeypatch.delenv("DEMISTO_SDK_PRIVATE_REPO_MODE", raising=False)
+    assert get_statuses() == ["A", "A", "A"]
+
+    monkeypatch.setenv("DEMISTO_SDK_PRIVATE_REPO_MODE", "true")
+    assert get_statuses() == ["", "M", "A"]

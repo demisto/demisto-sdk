@@ -1074,8 +1074,17 @@ class GitUtil:
 
         # if remote does not exist we are checking against the commit sha1
         else:
+            # In private repo mode the private packs are committed separately to each branch,
+            # so the merge-base lacks them and a three-dot diff reports every file as added.
+            is_private_repo = string_to_bool(
+                os.getenv("DEMISTO_SDK_PRIVATE_REPO_MODE", ""), default_when_empty=False
+            )
+            diff_operator = ".." if is_private_repo else "..."
             diff_line = self.repo.git.diff(
-                "--name-status", f"{branch}...{feature_branch_or_hash}", "--", file_path
+                "--name-status",
+                f"{branch}{diff_operator}{feature_branch_or_hash}",
+                "--",
+                file_path,
             )
 
         if not diff_line:

@@ -1,0 +1,4 @@
+changes:
+- description: Added the `MC104` validation to `validate`, which verifies that new packs with `support` set to `xsoar` are managed.
+  type: feature
+pr_number: '5600'

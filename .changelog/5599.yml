@@ -1,0 +1,4 @@
+changes:
+- description: Fixed an issue where the *RN106* validation did not fail on missing release notes when running **validate** with the `--handling-private-repositories` flag.
+  type: fix
+pr_number: '5599'

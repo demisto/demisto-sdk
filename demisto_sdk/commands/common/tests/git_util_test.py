@@ -190,8 +190,7 @@ def test_check_file_status_private_repo_mode(git_repo: Repo, monkeypatch):
     def commit_files(files: dict):
         for name, content in files.items():
             Path(git_repo.path, name).write_text(content)
-        git.add(*files)
-        git.commit("-m", "private packs", "--no-verify")
+        git_util.commit_files("private packs", list(files))
 
     git.checkout("-b", "feature")
     commit_files({unchanged: "same", modified: "new", added: "added"})

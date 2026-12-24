@@ -2,6 +2,8 @@ import os
 import shutil
 from pathlib import Path
 
+import pytest
+
 from demisto_sdk.commands.common.handlers import DEFAULT_JSON_HANDLER as json
 from demisto_sdk.commands.common.legacy_git_tools import git_path
 from demisto_sdk.commands.secrets.secrets import SecretsValidator
@@ -243,6 +245,59 @@ my_email = "fooo@someorg.com"
         assert white_list not in self.validator.remove_whitelisted_items_from_file(
             file_contents, {white_list}
         )
+
+    def test_search_potential_secrets_ip_whitelist_requires_exact_match(self, tmp_path):
+        whitelist_path = tmp_path / "secrets_white_list.json"
+        create_whitelist_secrets_file(whitelist_path, ips=["10.0.0.0"])
+        file_path = tmp_path / "ips.txt"
+        file_path.write_text("10.0.0.0 110.0.0.0", encoding="utf-8")
+        validator = SecretsValidator(
+            is_circle=True, white_list_path=str(whitelist_path)
+        )
+
+        secrets_found = validator.search_potential_secrets([str(file_path)], True)
+
+        assert secrets_found[str(file_path)][1] == ["110.0.0.0"]
+
+    @pytest.mark.parametrize(
+        ("whitelist_ip", "allowed_ips", "blocked_ip"),
+        [
+            ("*20.30.40.50", "120.30.40.50 220.30.40.50", "12.30.40.50"),
+            ("12.*.40.50", "12.30.40.50 12.3.40.50", "13.30.40.50"),
+            ("12.30.40.5*", "12.30.40.50 12.30.40.59", "12.30.40.60"),
+            ("10.*.*.0", "10.12.34.0 10.56.78.0", "11.12.34.0"),
+            ("10.?.30.40", "10.2.30.40", "10.22.30.40"),
+        ],
+    )
+    def test_search_potential_secrets_ip_whitelist_supports_wildcard(
+        self, tmp_path, whitelist_ip, allowed_ips, blocked_ip
+    ):
+        whitelist_path = tmp_path / "secrets_white_list.json"
+        create_whitelist_secrets_file(whitelist_path, ips=[whitelist_ip])
+        file_path = tmp_path / "ips.txt"
+        file_path.write_text(f"{allowed_ips} {blocked_ip}", encoding="utf-8")
+        validator = SecretsValidator(
+            is_circle=True, white_list_path=str(whitelist_path)
+        )
+
+        secrets_found = validator.search_potential_secrets([str(file_path)], True)
+
+        assert secrets_found[str(file_path)][1] == [blocked_ip]
+
+    def test_search_potential_secrets_ip_whitelist_rejects_incomplete_ipv4_pattern(
+        self, tmp_path
+    ):
+        whitelist_path = tmp_path / "secrets_white_list.json"
+        create_whitelist_secrets_file(whitelist_path, ips=["10.*.0"])
+        file_path = tmp_path / "ips.txt"
+        file_path.write_text("10.2.0.0", encoding="utf-8")
+        validator = SecretsValidator(
+            is_circle=True, white_list_path=str(whitelist_path)
+        )
+
+        secrets_found = validator.search_potential_secrets([str(file_path)], True)
+
+        assert secrets_found[str(file_path)][1] == ["10.2.0.0"]
 
     def test_temp_white_list(self):
         file_contents = self.validator.get_file_contents(self.TEST_YML_FILE, ".yml")

@@ -1,7 +1,9 @@
+import ipaddress
 import math
 import os
 import string
 from collections import defaultdict
+from fnmatch import fnmatchcase
 from functools import lru_cache
 from pathlib import Path
 from typing import DefaultDict
@@ -285,9 +287,7 @@ class SecretsValidator:
                 # REGEX scanning for IOCs and false positive groups
                 regex_secrets, false_positives = self.regex_for_secrets(line)
                 for regex_secret in regex_secrets:
-                    if not any(
-                        ioc.lower() in regex_secret.lower() for ioc in ioc_white_list
-                    ):
+                    if not self._is_ioc_whitelisted(regex_secret, ioc_white_list):
                         secret_to_location_mapping[file_path][line_num + 1].append(
                             regex_secret
                         )
@@ -317,6 +317,20 @@ class SecretsValidator:
                                 ].append(string_)
 
         return secret_to_location_mapping
+
+    @staticmethod
+    def _is_ioc_whitelisted(ioc: str, ioc_white_list: set[str]) -> bool:
+        """Check IP IOC entries exactly (with optional wildcards) and other IOCs by substring."""
+        for whitelist_item in ioc_white_list:
+            try:
+                ipaddress.ip_address(whitelist_item.replace("*", "1").replace("?", "1"))
+            except ValueError:
+                if whitelist_item.lower() in ioc.lower():
+                    return True
+            else:
+                if fnmatchcase(ioc.lower(), whitelist_item.lower()):
+                    return True
+        return False
 
     @staticmethod
     def remove_whitelisted_items_from_file(

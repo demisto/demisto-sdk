@@ -116,6 +116,9 @@ from demisto_sdk.commands.validate.validators.PA_validators.PA134_supported_modu
 from demisto_sdk.commands.validate.validators.PA_validators.PA135_pack_level_ignore_added import (
     PackLevelIgnoreAddedValidator,
 )
+from demisto_sdk.commands.validate.validators.PA_validators.PA139_platform_pack_must_have_supported_modules import (
+    PlatformPackMustHaveSupportedModulesValidator,
+)
 from TestSuite.repo import Repo
 from TestSuite.test_tools import ChangeCWD
 
@@ -2602,26 +2605,6 @@ def test_PackSupportedModulesCoverageValidator_fix_creates_supported_modules_whe
     assert "asm" in fix_result.message
 
 
-def test_PackSupportedModulesCoverageValidator_skips_derived_pack():
-    """PA134: an uncovered ``supportedModule`` is reported for a normal pack, not for a derived one."""
-    pack = create_pack_object(
-        paths=["marketplaces", "supportedModules"],
-        values=[["platform"], ["edr", "xsiam"]],
-    )
-    integration = create_integration_object()
-    integration.marketplaces = [MarketplaceVersions.PLATFORM]
-    integration.supportedModules = ["edr"]
-    pack.content_items.integration.append(integration)
-
-    validator = PackSupportedModulesCoverageValidator()
-
-    assert pack.is_derived is False
-    assert len(validator.obtain_invalid_content_items([pack])) == 1
-
-    pack.is_derived = True
-    assert validator.obtain_invalid_content_items([pack]) == []
-
-
 # ---------------------------------------------------------------------------
 # PA135 – PackLevelIgnoreAddedValidator
 # ---------------------------------------------------------------------------
@@ -2782,3 +2765,37 @@ def test_PA135_pack_ignore_only_change_uses_old_object_prev_ver(mocker):
     pack.old_pack_level_ignored_errors.assert_called_once_with("origin/master")
     assert len(results) == 1
     assert "RM104" in results[0].message
+
+
+@pytest.mark.parametrize(
+    "pack_id, marketplaces, supported_modules, expected_failures",
+    [
+        pytest.param("MyPack", ["platform"], None, 1, id="missing modules"),
+        pytest.param("MyPack", ["platform"], [], 1, id="empty modules"),
+        pytest.param("MyPack", ["platform"], ["xsiam"], 0, id="has modules"),
+        pytest.param("MyPack", ["xsoar"], None, 0, id="not platform"),
+        pytest.param("Base", ["platform"], None, 0, id="exempt Base"),
+        pytest.param("CommonDashboards", ["platform"], None, 0, id="exempt dashboards"),
+    ],
+)
+def test_PA139_platform_pack_must_have_supported_modules(
+    pack_id, marketplaces, supported_modules, expected_failures
+):
+    """
+    Given: a pack with the given marketplaces and supportedModules.
+    When: running PA139.
+    Then: only non-exempt platform packs without supportedModules fail.
+    """
+    pack = create_pack_object(["marketplaces"], [marketplaces])
+    pack.object_id = pack_id
+    pack.supportedModules = supported_modules
+
+    results = (
+        PlatformPackMustHaveSupportedModulesValidator().obtain_invalid_content_items(
+            [pack]
+        )
+    )
+
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert pack_id in results[0].message

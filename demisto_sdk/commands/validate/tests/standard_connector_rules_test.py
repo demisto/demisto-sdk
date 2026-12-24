@@ -39,14 +39,14 @@ class FakePack:
     content_type = ContentType.PACK
 
     def __init__(
-        self, object_id: str, managed: bool = False, is_derived: bool = False
+        self, object_id: str, managed: bool = False, is_managed_variant: bool = False
     ) -> None:
         self.object_id = object_id
         self.managed = managed
         self.managed_platform: Optional[bool] = None
         self.source = "standard_connector" if managed else ""
         self.source_platform: Optional[str] = None
-        self.is_derived = is_derived
+        self.is_managed_variant = is_managed_variant
         self.supportedFeatures: Optional[List[str]] = None
         self.path = Path(f"Packs/{object_id}")
 
@@ -158,12 +158,12 @@ COPY = "CopyPack"
         ),
         pytest.param(
             FakePack(COPY, True),
-            [FakePack(VENDOR), FakePack("Twin", True, True)],
+            [FakePack(VENDOR), FakePack("Variant", True, True)],
             None,
             None,
             VENDOR,
             None,
-            id="derived-candidate-ignored",
+            id="variant-candidate-ignored",
         ),
         pytest.param(
             FakePack(COPY, True),
@@ -222,11 +222,11 @@ COPY = "CopyPack"
         pytest.param(
             FakePack(COPY, True),
             [FakePack(VENDOR)],
-            "Twin",
-            FakePack("Twin", True, True),
+            "Variant",
+            FakePack("Variant", True, True),
             None,
             OriginalPackFailure.MANUAL_PACK_NOT_ORIGINAL,
-            id="manual-derived-target",
+            id="manual-variant-target",
         ),
         pytest.param(
             FakePack(COPY, True),
@@ -452,7 +452,8 @@ class TestCheckerFindings:
 
         assert finding_pack_ids(report.original_findings) == [COPY]
         assert (
-            "points to a managed or derived pack" in report.original_findings[0].message
+            "points to a managed or managed-variant pack"
+            in report.original_findings[0].message
         )
         assert not report.valid_pair_ids
 

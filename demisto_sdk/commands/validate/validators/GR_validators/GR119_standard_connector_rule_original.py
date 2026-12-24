@@ -25,7 +25,7 @@ class StandardConnectorRuleOriginalValidator(BaseValidator[ContentTypes], ABC):
     description = (
         "Validates that a Modeling Rule or Parsing Rule held by a Standard Connector (managed) pack is shared by "
         "exactly one original pack and one Standard Connector pack, and that a manual original_pack_id points to "
-        "an existing non-managed, non-derived pack that holds a matching rule."
+        "an existing non-managed, non-variant pack that holds a matching rule."
     )
     rationale = (
         "A Standard Connector rule is an intended duplicate of exactly one original rule. Any other combination of "

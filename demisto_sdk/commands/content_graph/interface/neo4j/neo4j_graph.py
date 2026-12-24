@@ -537,7 +537,7 @@ class Neo4jContentGraphInterface(ContentGraphInterface):
         validate_all: bool,
     ) -> List[RuleDuplicatesWithPacks]:
         """Returns rules that share a content type and an id with another active rule, or that carry a manual
-        original_pack_id, each with its non-derived pack, its duplicates (with their non-derived packs)
+        original_pack_id, each with its non-variant pack, its duplicates (with their non-variant packs)
         and the pack its original_pack_id points to.
         """
         with self.driver.session() as session:

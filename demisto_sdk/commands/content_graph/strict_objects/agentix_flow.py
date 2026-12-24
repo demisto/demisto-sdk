@@ -35,9 +35,6 @@ class StrictAgentixFlow(BaseStrictModel):
     description: str
     disabled: bool = False
     internal: Optional[bool] = None
-    exclude_from_tightly_coupled: Optional[bool] = Field(
-        None, alias="excludefromtightlycoupled"
-    )
     from_version: Optional[str] = Field(None, alias="fromversion")
     to_version: Optional[str] = Field(None, alias="toversion")
     marketplaces: Optional[Union[MarketplaceVersions, List[MarketplaceVersions]]] = None

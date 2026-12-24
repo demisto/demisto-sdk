@@ -17,8 +17,8 @@ from demisto_sdk.commands.content_graph.common import (
     RelationshipType,
 )
 from demisto_sdk.commands.content_graph.interface.neo4j.queries.common import (
-    are_in_the_same_split_pack_family,
-    is_managed_or_derived,
+    is_managed,
+    is_same_node,
     is_target_available,
     run_query,
     to_neo4j_map,
@@ -41,14 +41,13 @@ def get_all_level_packs_relationships(
     params_str = to_neo4j_map(properties)
 
     if relationship_type == RelationshipType.DEPENDS_ON:
-        # Guard the all-level paths too: MAX_DEPTH hops could surface a twin or managed pack indirectly.
+        # Guard the all-level paths too: MAX_DEPTH hops could surface a managed pack (or managed variant) indirectly.
         query = f"""
             UNWIND $ids_list AS node_id
             MATCH path = shortestPath((p1:{ContentType.PACK}{params_str})-[r:{relationship_type}*..{MAX_DEPTH}]->(p2:{ContentType.PACK}))
             WHERE elementId(p1) = node_id AND elementId(p1) <> elementId(p2)
-            AND NOT {are_in_the_same_split_pack_family("p1", "p2")}
-            AND NOT {is_managed_or_derived("p1")}
-            AND NOT {is_managed_or_derived("p2")}
+            AND NOT {is_managed("p1")}
+            AND NOT {is_managed("p2")}
             AND all(n IN nodes(path) WHERE "{marketplace}" IN n.marketplaces)
             AND all(r IN relationships(path) WHERE NOT r.is_test{" AND r.mandatorily = true" if mandatorily else ""})
             RETURN node_id, collect(r) as relationships, collect(p2) AS nodes_to
@@ -80,26 +79,26 @@ def create_pack_dependencies(tx: Transaction) -> dict:
     delete_deprecatedcontent_relationship(tx)  # TODO decide what to do with this
     depends_on_data = create_depends_on_relationships(tx)
     # Final unconditional sweep: edges also enter through relationship preservation, which consults no guard.
-    severed_dependencies = remove_split_pack_dependencies(tx)
+    severed_dependencies = remove_managed_pack_dependencies(tx)
     depends_on_data = prune_severed_dependencies(depends_on_data, severed_dependencies)
     write_depends_on_artifact(depends_on_data)
     return depends_on_data
 
 
-def remove_split_pack_dependencies(tx: Transaction) -> Set[Tuple[str, str]]:
-    """Delete every pack-level dependency involving a managed, derived or twin pack; returns the deleted pairs."""
-    query = f"""// Severs pack dependencies involving managed, derived or twin packs
+def remove_managed_pack_dependencies(tx: Transaction) -> Set[Tuple[str, str]]:
+    """Delete every pack-level dependency involving a managed pack (or managed variant) and every self-loop; returns the deleted pairs."""
+    query = f"""// Severs pack dependencies involving managed packs (including managed variants) and self-loops
 MATCH (pack_a:{ContentType.PACK})-[r:{RelationshipType.DEPENDS_ON}]->(pack_b:{ContentType.PACK})
-WHERE {is_managed_or_derived("pack_a")}
-OR {is_managed_or_derived("pack_b")}
-OR {are_in_the_same_split_pack_family("pack_a", "pack_b")}
+WHERE {is_managed("pack_a")}
+OR {is_managed("pack_b")}
+OR {is_same_node("pack_a", "pack_b")}
 WITH r, pack_a.object_id AS source, pack_b.object_id AS target
 DELETE r
 RETURN source, target"""
     severed = {(row["source"], row["target"]) for row in run_query(tx, query)}
     if severed:
         logger.info(
-            f"Severed {len(severed)} pack dependencies involving managed or derived packs."
+            f"Severed {len(severed)} pack dependencies involving managed packs or self-loops."
         )
         for source, target in sorted(severed):
             logger.debug(f"Severed dependency {source} -> {target}.")
@@ -140,13 +139,14 @@ RETURN source.node_id AS source, target.node_id AS target"""
 
 
 def remove_existing_depends_on_relationships(tx: Transaction) -> None:
-    # Calculated edges are always cleared; metadata edges only when a managed/derived/twin pack is involved.
+    # Calculated edges are always cleared; metadata edges only when a managed pack (or managed variant) is involved,
+    # or when the edge is a self-loop.
     query = f"""// Removes all existing DEPENDS_ON relationships before recalculation
 MATCH (p1)-[r:{RelationshipType.DEPENDS_ON}]->(p2)
 WHERE r.from_metadata = false
-OR {are_in_the_same_split_pack_family("p1", "p2")}
-OR {is_managed_or_derived("p1")}
-OR {is_managed_or_derived("p2")}
+OR {is_same_node("p1", "p2")}
+OR {is_managed("p1")}
+OR {is_managed("p2")}
 DELETE r"""
     run_query(tx, query)
 
@@ -199,14 +199,11 @@ MATCH (pack_a:{ContentType.BASE_NODE})<-[:{RelationshipType.IN_PACK}]-(a)
     -[r:{RelationshipType.USES}]->(b)-[:{RelationshipType.IN_PACK}]->(pack_b:{ContentType.BASE_NODE})
 WHERE ANY(marketplace IN pack_a.marketplaces WHERE marketplace IN pack_b.marketplaces)
 AND elementId(pack_a) <> elementId(pack_b)
-// A pack and its derived twin are two representations of the same source
-// directory and must never depend on each other, in either direction.
-AND NOT {are_in_the_same_split_pack_family("pack_a", "pack_b")}
-// Managed and derived packs ship as self-contained units to the Managed
-// Content bucket: everything they need travels with them as content items,
-// so they carry no pack-level dependencies in either direction.
-AND NOT {is_managed_or_derived("pack_a")}
-AND NOT {is_managed_or_derived("pack_b")}
+// Managed packs (including managed variants) ship as self-contained units to
+// the Managed Content bucket: everything they need travels with them as content
+// items, so they carry no pack-level dependencies in either direction.
+AND NOT {is_managed("pack_a")}
+AND NOT {is_managed("pack_b")}
 AND NOT pack_b.object_id IN pack_a.excluded_dependencies
 AND NOT pack_a.name IN {IGNORED_PACKS_IN_DEPENDENCY_CALC}
 AND NOT pack_b.name IN {IGNORED_PACKS_IN_DEPENDENCY_CALC}

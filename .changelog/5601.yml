@@ -1,0 +1,8 @@
+changes:
+- description: Added support for the `skipVersionBump` field in **pack_metadata.json**. Packs that set it to true skip the `PA114`, `RN106`, `RN107` and `RN111` validations.
+  type: feature
+- description: The **update-release-notes** command now skips packs with `skipVersionBump` set to true, unless the `--force` flag is used.
+  type: feature
+- description: Added the `PA140` validation to **validate**, ensuring that only managed packs with a non-empty source set `skipVersionBump` to true.
+  type: feature
+pr_number: '5601'

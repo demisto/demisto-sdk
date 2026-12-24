@@ -39,6 +39,7 @@ from demisto_sdk.commands.validate.tests.test_tools import (
     create_playbook_object,
     create_script_object,
 )
+from TestSuite.test_tools import ChangeCWD
 
 
 class TestRNUpdate:
@@ -1232,7 +1233,7 @@ class TestRNUpdate:
     @mock.patch.object(UpdateRN, "bump_version_number")
     @mock.patch.object(UpdateRN, "is_bump_required")
     def test_execute_with_bump_version_raises_error(
-        self, mock_bump_version_number, mock_is_bump_required
+        self, mock_bump_version_number, mock_is_bump_required, mocker
     ):
         """
         Given
@@ -1253,6 +1254,7 @@ class TestRNUpdate:
                 modified_files_in_pack={"Packs/Test/Integrations/Test.yml"},
                 added_files=set("Packs/Test/some_added_file.py"),
             )
+            mocker.patch.object(UpdateRN, "get_pack_metadata", return_value={})
             client.execute_update()
         assert e.value.args[0] == "Test"
 
@@ -2997,3 +2999,48 @@ def test_git_add_release_notes(mocker):
     assert Path(filepath).exists()
     Path(filepath).unlink()
     assert not Path(filepath).exists()
+
+
+@pytest.mark.parametrize(
+    "skip_version_bump, is_force, expected_updated",
+    [(True, False, False), (True, True, True), (False, False, True)],
+)
+def test_execute_update_skip_version_bump(
+    mocker, git_repo, skip_version_bump: bool, is_force: bool, expected_updated: bool
+):
+    """
+    Given:
+        - A pack with a modified script, with skipVersionBump on or off, with and without --force.
+    When:
+        - Running execute_update.
+    Then:
+        - The version and release notes stay unchanged only when skipVersionBump is on without --force.
+    """
+    from demisto_sdk.commands.update_release_notes.update_rn import UpdateRN
+
+    pack = git_repo.create_pack("FlaggedPack")
+    pack.pack_metadata.update(
+        {"currentVersion": "1.1.0", "skipVersionBump": skip_version_bump}
+    )
+    script = pack.create_script("MyScript")
+    mocker.patch.object(UpdateRN, "get_master_version", return_value="1.1.0")
+    mocker.patch(
+        "demisto_sdk.commands.common.git_util.GitUtil.handle_prev_ver",
+        return_value=("", "master"),
+    )
+
+    with ChangeCWD(git_repo.path):
+        updated = UpdateRN(
+            pack_path=str(pack.path),
+            update_type="minor",
+            modified_files_in_pack={str(script.yml.path)},
+            added_files=set(),
+            is_force=is_force,
+        ).execute_update()
+
+    release_note = Path(pack.path) / "ReleaseNotes" / "1_2_0.md"
+    assert updated is expected_updated
+    assert release_note.exists() is expected_updated
+    assert pack.pack_metadata.read_json_as_dict()["currentVersion"] == (
+        "1.2.0" if expected_updated else "1.1.0"
+    )

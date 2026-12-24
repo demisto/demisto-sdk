@@ -4336,3 +4336,36 @@ class TestAgentixHuntPlan:
         )
         assert content_type.as_rn_header == "Hunt Plans"
         assert ContentType.convert_header_to_content_type("Hunt Plans") == content_type
+
+
+@pytest.mark.parametrize(
+    "pack_metadata, expected_flag",
+    [
+        ({"skipVersionBump": True}, True),
+        ({"skipVersionBump": False}, None),
+        ({}, None),
+    ],
+)
+def test_skip_version_bump_is_dumped_only_when_set(
+    repo: Repo, tmp_path: Path, pack_metadata: dict, expected_flag: Optional[bool]
+):
+    """
+    Given:
+        - A pack whose pack_metadata.json sets skipVersionBump to true, to false, or not at all.
+    When:
+        - Parsing the pack and dumping its metadata.json.
+    Then:
+        - skipVersionBump appears in metadata.json only when it is true.
+    """
+    pack = repo.create_pack("FlaggedPack")
+    pack.pack_metadata.update(pack_metadata)
+
+    with ChangeCWD(repo.path):
+        pack_object = PackModel.from_orm(PackParser(Path(pack.path)))
+        pack_object.dump_metadata(
+            tmp_path / "metadata.json", MarketplaceVersions.PLATFORM
+        )
+
+    dumped_metadata = tools.get_json(tmp_path / "metadata.json")
+    assert dumped_metadata.get("skipVersionBump") is expected_flag
+    assert ("skipVersionBump" in dumped_metadata) is bool(expected_flag)

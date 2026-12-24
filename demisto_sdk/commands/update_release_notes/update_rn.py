@@ -635,6 +635,12 @@ class UpdateRN:
                 f" is not versioned.</yellow>"
             )
             return False
+        if not self.is_force and self.get_pack_metadata().get("skipVersionBump"):
+            logger.info(
+                f"<yellow>Skipping the {self.pack} pack since skipVersionBump is set in its pack_metadata.json."
+                f" Use --force to update it anyway.</yellow>"
+            )
+            return False
         new_version, new_metadata = self.get_new_version_and_metadata()
         rn_path = self.get_release_notes_path(new_version)
         self.check_rn_dir(rn_path)

@@ -598,6 +598,23 @@ class TestStrictPackMetadata:
         metadata = StrictPackMetadata.parse_obj(data)
         assert metadata.derived_source == "my_feature"
 
+    def test_skip_version_bump_is_accepted_by_the_strict_schema(self):
+        """``StrictPackMetadata`` forbids extra fields, so ``skip_version_bump`` must be declared."""
+        from demisto_sdk.commands.content_graph.strict_objects.pack_meta_data import (
+            StrictPackMetadata,
+        )
+
+        data = {
+            "name": "TestPack",
+            "support": "xsoar",
+            "author": "Test",
+            "currentVersion": "1.0.0",
+            "serverMinVersion": "6.0.0",
+            "skipVersionBump": True,
+        }
+        metadata = StrictPackMetadata.parse_obj(data)
+        assert metadata.skip_version_bump is True
+
 
 # ContentDTO destination filtering tests
 

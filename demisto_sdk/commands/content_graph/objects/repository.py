@@ -34,6 +34,11 @@ json = JSON_Handler()
 
 USE_MULTIPROCESSING = False  # toggle this for better debugging
 
+# ``pack_destinations.json`` keys superseded by ``is_managed_variant`` / ``managed_variant_of``.
+# Dual-written for one release so older infra keeps working (F7); remove in N+1.
+LEGACY_IS_MANAGED_VARIANT_KEY = "is_derived"
+LEGACY_MANAGED_VARIANT_OF_KEY = "parent_pack_id"
+
 OriginalPackIdRule = Union[ModelingRule, ParsingRule]
 RuleIndex = Dict[Tuple[ContentType, str], List[Tuple[OriginalPackIdRule, Pack]]]
 
@@ -193,12 +198,12 @@ class ContentDTO(BaseModel):
         """Sets ``original_pack_id`` on modeling/parsing rules of managed packs that duplicate a rule of another pack.
 
         Only the in-memory model is set; ``prepare_for_upload`` writes it into the dumped YAML when the YAML lacks the key.
-        A manual value is never recomputed, derived twins are never a source or a target, and an item shared by more
-        than one pack (e.g. with a twin) is never mutated, so the value cannot leak into another pack's dump.
+        A manual value is never recomputed, managed variants are never a source or a target, and an item shared by more
+        than one pack (e.g. with a managed variant) is never mutated, so the value cannot leak into another pack's dump.
         Idempotent: a resolved item is skipped on the next call.
         """
         packs_by_item = self._packs_by_rule_identity()
-        index = self._non_derived_rule_index()
+        index = self._non_variant_rule_index()
         for pack in self.packs:
             if not is_copy_pack(pack):
                 continue
@@ -220,19 +225,19 @@ class ContentDTO(BaseModel):
         ]
 
     def _packs_by_rule_identity(self) -> Dict[int, Set[str]]:
-        """``{id(item): {pack_id}}`` over every pack, twins included, to detect rule objects shared between packs."""
+        """``{id(item): {pack_id}}`` over every pack, managed variants included, to detect rule objects shared between packs."""
         packs_by_item: Dict[int, Set[str]] = defaultdict(set)
         for pack in self.packs:
             for item in self._original_pack_id_rules(pack):
                 packs_by_item[id(item)].add(pack.object_id)
         return packs_by_item
 
-    def _non_derived_rule_index(self) -> RuleIndex:
-        """``{(content_type, object_id): [(item, pack)]}`` over non-derived packs, deduplicated by item identity."""
+    def _non_variant_rule_index(self) -> RuleIndex:
+        """``{(content_type, object_id): [(item, pack)]}`` over non-variant packs, deduplicated by item identity."""
         index: RuleIndex = defaultdict(list)
         seen_items: Set[int] = set()
         for pack in self.packs:
-            if getattr(pack, "is_derived", False):
+            if pack.is_managed_variant:
                 continue
             for item in self._original_pack_id_rules(pack):
                 if id(item) in seen_items:
@@ -275,22 +280,14 @@ class ContentDTO(BaseModel):
 
     @staticmethod
     def _artifact_path(output_dir: Path, pack: Pack) -> Path:
-        """Artifact directory name for a pack: the derived id for a twin, else ``pack.path.name``."""
-        if getattr(pack, "is_derived", False):
+        """Artifact directory name for a pack: the variant id for a managed variant, else ``pack.path.name``."""
+        if pack.is_managed_variant:
             return output_dir / pack.object_id
         return output_dir / pack.path.name
 
     def get_pack_destination_mapping(self) -> Dict[str, PackDestination]:
         """Returns ``{pack_id: destination}`` for all packs."""
         return {pack.object_id: pack.destination for pack in self.packs}
-
-    def get_derived_pack_mapping(self) -> Dict[str, str]:
-        """Returns ``{derived_pack_id: original_pack_id}`` for derived packs."""
-        return {
-            pack.object_id: pack.derived_from
-            for pack in self.packs
-            if getattr(pack, "is_derived", False) and pack.derived_from
-        }
 
     def write_pack_destinations(
         self,
@@ -317,10 +314,12 @@ class ContentDTO(BaseModel):
                 "current_version": current_version,
                 "destination": pack.destination.value.upper(),
                 "source_path": str(pack.path),
-                "is_derived": getattr(pack, "is_derived", False),
-                "parent_pack_id": getattr(pack, "derived_from", None),
+                LEGACY_IS_MANAGED_VARIANT_KEY: pack.is_managed_variant,
+                LEGACY_MANAGED_VARIANT_OF_KEY: pack.managed_variant_of,
                 "managed": pack.managed or False,
                 "source": pack.source or "",
+                "is_managed_variant": pack.is_managed_variant,
+                "managed_variant_of": pack.managed_variant_of,
             }
             # Managed packs go to ``managed_artifacts_dir``, regular ones to ``artifacts_dir``; legacy calls fall back to the JSON's dir.
             base_dir: Optional[Path]
@@ -338,12 +337,6 @@ class ContentDTO(BaseModel):
             entry["artifact_path"] = (
                 "" if base_dir is None else str(self._artifact_path(base_dir, pack))
             )
-            if getattr(pack, "is_derived", False):
-                entry["content_items"] = [
-                    f"{ci.content_type.value}-{ci.object_id}"
-                    for ci in pack.content_items
-                    if pack._is_item_tightly_coupled(ci)
-                ]
             entries.append(entry)
 
         if no_managed_artifacts:

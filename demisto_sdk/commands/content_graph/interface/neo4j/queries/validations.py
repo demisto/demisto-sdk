@@ -424,7 +424,7 @@ def get_rule_duplicates_with_packs(
     Tuple[graph.Node, graph.Node, List[Dict[str, graph.Node]], Optional[graph.Node]]
 ]:
     """Returns rules of the given content types that share an id with another active rule, or carry a manual
-    original_pack_id, together with their non-derived packs.
+    original_pack_id, together with their non-variant packs.
 
     Args:
         tx: The Transaction to contact the graph with.
@@ -434,21 +434,21 @@ def get_rule_duplicates_with_packs(
         validate_all: When True, every rule of the given content types is checked and the paths are ignored.
     Return:
         One tuple per item: (item, item_pack, duplicates, manual_pack), where duplicates is a list of
-        {"node": duplicate item, "pack": its non-derived pack} and manual_pack is the pack that the item's
+        {"node": duplicate item, "pack": its non-variant pack} and manual_pack is the pack that the item's
         original_pack_id points to (None when unset or not found).
     """
     query = f"""// Returns rules that share a content type and an id with another active rule, or that carry a manual
-// original_pack_id, each with its non-derived pack. Derived twins share their origin's node, so their packs are skipped.
+// original_pack_id, each with its non-variant pack. Managed variants share their origin's node, so their packs are skipped.
 MATCH (item:{ContentType.BASE_NODE})-[:{RelationshipType.IN_PACK}]->(item_pack:{ContentType.PACK})
 WHERE item.content_type IN $content_types
-  AND NOT coalesce(item_pack.is_derived, false)
+  AND NOT coalesce(item_pack.is_managed_variant, false)
   AND ($validate_all
        OR item.path IN $file_paths
        OR any(pack_path IN $pack_paths WHERE item.path STARTS WITH pack_path))
 OPTIONAL MATCH (duplicate:{ContentType.BASE_NODE} {{object_id: item.object_id, content_type: item.content_type}})
       -[:{RelationshipType.IN_PACK}]->(duplicate_pack:{ContentType.PACK})
 WHERE elementId(duplicate) <> elementId(item)
-  AND NOT coalesce(duplicate_pack.is_derived, false)
+  AND NOT coalesce(duplicate_pack.is_managed_variant, false)
   AND {is_target_available("item", "duplicate")}
 OPTIONAL MATCH (manual_pack:{ContentType.PACK} {{object_id: item.original_pack_id}})
 WITH item, item_pack, manual_pack,

@@ -21,8 +21,6 @@ mapping:
     type: str
   deprecated:
     type: bool
-  excludefromtightlycoupled:
-    type: bool
   original_pack_id:
     type: str
   is_content_private:

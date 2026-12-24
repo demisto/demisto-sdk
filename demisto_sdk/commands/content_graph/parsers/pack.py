@@ -28,19 +28,14 @@ from demisto_sdk.commands.common.tools import (
     remove_ci_injected_keys,
 )
 from demisto_sdk.commands.content_graph.common import (
-    DEFAULT_DERIVED_PACK_SOURCE,
-    DERIVED_PACK_ALLOWED_SUPPORT_LEVELS,
-    DERIVED_PACK_SUFFIX,
-    ENABLE_SPLIT_PACKS,
+    MANAGED_VARIANT_SUFFIX,
     PACK_CONTRIBUTORS_FILENAME,
     PACK_METADATA_FILENAME,
     ContentType,
     Relationships,
     RelationshipType,
-    derived_pack_exclusions,
     is_deprecated_content_item,
-    is_deprecated_pack,
-    resolve_derived_pack_source,
+    should_generate_managed_variant,
 )
 from demisto_sdk.commands.content_graph.parsers.base_content import BaseContentParser
 from demisto_sdk.commands.content_graph.parsers.content_item import (
@@ -224,7 +219,7 @@ class PackMetadataParser:
         self.is_content_private_only: bool = (
             metadata.get(IS_CONTENT_PRIVATE_ONLY_KEY) is True
         )
-        # Per-pack override of the derived twin's source; see ``resolve_derived_pack_source()``.
+        # Triggers the managed variant (see ``should_generate_managed_variant()``) and becomes its ``source``.
         self.derived_source: Optional[str] = metadata.get("derivedSource")
 
         # Marketplace-suffixed managed/source fields (not private-pack specific).
@@ -291,6 +286,14 @@ class PackMetadataParser:
         return ""
 
 
+def is_item_in_managed_variant(item: ContentItemParser) -> bool:
+    """True when the item is part of the pack's managed variant: not excluded from upload and not deprecated."""
+    return (
+        item.content_type not in CONTENT_TYPES_EXCLUDED_FROM_UPLOAD
+        and not is_deprecated_content_item(item)
+    )
+
+
 class PackParser(BaseContentParser, PackMetadataParser):
     """A parsed representation of a pack.
 
@@ -352,10 +355,9 @@ class PackParser(BaseContentParser, PackMetadataParser):
             self.parse_pack_folders()
         self.get_rn_info(git_sha)
 
-        # Generate derived pack for split-pack candidates (feature-flagged)
-        self.derived_pack: Optional["DerivedPackParser"] = None
-        if ENABLE_SPLIT_PACKS and not metadata_only:
-            self.derived_pack = self._generate_derived_pack()
+        self.managed_variant: Optional["ManagedVariantParser"] = (
+            None if metadata_only else self._generate_managed_variant()
+        )
 
         logger.debug(f"Successfully parsed {self.node_id}")
 
@@ -363,109 +365,36 @@ class PackParser(BaseContentParser, PackMetadataParser):
     def object_id(self) -> Optional[str]:
         return self.path.name
 
-    def _is_item_tightly_coupled(self, content_item: "ContentItemParser") -> bool:
-        """True when the item is tightly coupled: not deprecated and not opted out. Mirrors ``Pack._is_item_tightly_coupled``."""
-        if content_item.exclude_from_tightly_coupled:
-            return False
-        if is_deprecated_content_item(content_item):
-            return False
-        return content_item.content_type.is_tightly_coupled
+    def _generate_managed_variant(self) -> Optional["ManagedVariantParser"]:
+        """Return a ``ManagedVariantParser`` when ``should_generate_managed_variant`` holds, else None."""
+        if not should_generate_managed_variant(self):
+            return None
 
-    def _is_derived_pack_eligible(self) -> bool:
-        """True when the pack may be split: not managed, xsoar-supported, not deprecated, not hidden, not in DERIVED_PACKS_EXCLUDE."""
-        pack_id = self.object_id or ""
-        if self.managed:
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: it is already managed"
-            )
-            return False
-        if (self.support or "").casefold() not in DERIVED_PACK_ALLOWED_SUPPORT_LEVELS:
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: support level "
-                f"'{self.support}' is not one of {sorted(DERIVED_PACK_ALLOWED_SUPPORT_LEVELS)}"
-            )
-            return False
-        if is_deprecated_pack(self):
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: the pack is deprecated"
-            )
-            return False
-        if self.hidden:
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: the pack is hidden"
-            )
-            return False
-        if pack_id.casefold() in derived_pack_exclusions():
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: it is listed in the exclusion list"
-            )
-            return False
-        return True
-
-    def _has_eligible_integration(self) -> bool:
-        """True when at least one integration passes ``_is_item_tightly_coupled``."""
-        return any(
-            item.content_type == ContentType.INTEGRATION
-            and self._is_item_tightly_coupled(item)
-            for item_list in self.content_items.iter_lists()
-            for item in item_list
-        )
-
-    @cached_property
-    def exclusively_managed_paired(self) -> bool:
-        """``all`` sibling of the managed-pair rule; mirrors ``Pack.is_exclusively_managed_paired`` and is copied verbatim by the twin."""
-        if not self._is_derived_pack_eligible():
-            return False
-        considered = [
+        variant_items = [
             item
             for item_list in self.content_items.iter_lists()
             for item in item_list
-            if item.content_type not in CONTENT_TYPES_EXCLUDED_FROM_UPLOAD
-        ]
-        if not considered:
-            return False
-        return all(self._is_item_tightly_coupled(item) for item in considered)
-
-    def _generate_derived_pack(self) -> Optional["DerivedPackParser"]:
-        """Return a ``DerivedPackParser`` when the pack is eligible and owns a qualifying integration plus a tightly coupled item, else None."""
-        if not self._is_derived_pack_eligible():
-            return None
-
-        if not self._has_eligible_integration():
-            logger.debug(
-                f"Pack '{self.object_id}' yields no derived pack: "
-                "it has no eligible integration"
-            )
-            return None
-
-        tightly_coupled_items = [
-            item
-            for item_list in self.content_items.iter_lists()
-            for item in item_list
-            if self._is_item_tightly_coupled(item)
+            if is_item_in_managed_variant(item)
         ]
 
-        if not tightly_coupled_items:
-            return None
-
-        derived_id = f"{self.object_id}{DERIVED_PACK_SUFFIX}"
+        variant_id = f"{self.object_id}{MANAGED_VARIANT_SUFFIX}"
         logger.debug(
-            f"Generating derived pack '{derived_id}' from '{self.object_id}' "
-            f"with {len(tightly_coupled_items)} tightly coupled items"
+            f"Generating managed variant '{variant_id}' from '{self.object_id}' "
+            f"with {len(variant_items)} content items"
         )
 
-        derived = DerivedPackParser(
+        variant = ManagedVariantParser(
             original_parser=self,
-            derived_id=derived_id,
+            variant_id=variant_id,
         )
 
-        # The twin holds the same item objects, so ``Pack.to_nodes`` must not emit them again.
-        for item in tightly_coupled_items:
-            item.add_to_pack(derived_id)
-            derived.content_items.append(item)
-            derived.relationships.update(item.relationships)
+        # The variant holds the same item objects, so ``Pack.to_nodes`` must not emit them again.
+        for item in variant_items:
+            item.add_to_pack(variant_id)
+            variant.content_items.append(item)
+            variant.relationships.update(item.relationships)
 
-        return derived
+        return variant
 
     def connect_pack_dependencies(self, metadata: Dict[str, Any]) -> None:
         dependency: Dict[str, Dict[str, Any]]
@@ -649,22 +578,22 @@ def validate_structure(file: Path, pydantic_error_list: list) -> None:
         ]
 
 
-class DerivedPackParser:
-    """Virtual parser for a derived (managed) pack: inherits the source parser and overrides only its identity fields."""
+class ManagedVariantParser:
+    """Virtual parser for a pack's managed variant: copies the original parser and overrides only its identity fields."""
 
     content_type = ContentType.PACK
 
     def __init__(
         self,
         original_parser: PackParser,
-        derived_id: str,
+        variant_id: str,
     ) -> None:
         self._original = original_parser
-        self._derived_id = derived_id
+        self._variant_id = variant_id
 
         # Copy essential attributes from the original parser
         self.path = original_parser.path
-        self.name = f"{original_parser.name} {DERIVED_PACK_SUFFIX}"
+        self.name = f"{original_parser.name} {MANAGED_VARIANT_SUFFIX}"
         self.display_name = self.name
         self.description = original_parser.description
         self.support = original_parser.support
@@ -700,23 +629,15 @@ class DerivedPackParser:
         self.pack_metadata_dict = original_parser.pack_metadata_dict.copy()
         self.supportedModules = original_parser.supportedModules
 
-        # Override fields for derived identity
+        # Override fields for the managed-variant identity
         self.managed = True
-        # Published under the feature name, not the origin pack's name; ``derived_from`` keeps the link back.
-        self.source = resolve_derived_pack_source(
-            getattr(original_parser, "derived_source", None)
-        )
-        # An already-internal pack stays internal; additionally, twins published under the
-        # default (connectus) feature are internal by definition.
-        self.internal = (
-            original_parser.internal or self.source == DEFAULT_DERIVED_PACK_SOURCE
-        )
-        self.is_derived = True
-        self.derived_from = original_parser.object_id
-        # Copied, never recomputed: the twin holds only the tightly coupled subset.
-        self.exclusively_managed_paired = original_parser.exclusively_managed_paired
+        # Published under the feature name (``derivedSource``); ``managed_variant_of`` keeps the link back.
+        self.source = original_parser.derived_source
+        self.internal = original_parser.internal
+        self.is_managed_variant = True
+        self.managed_variant_of = original_parser.object_id
 
-        # Items are shared with the original; only the second IN_PACK edges belong to the twin.
+        # Items are shared with the original; only the second IN_PACK edges belong to the variant.
         self.content_items = PackContentItems()
         self.relationships = Relationships()
         self.structure_errors: List[StructureError] = []
@@ -731,7 +652,7 @@ class DerivedPackParser:
         self.deprecated = original_parser.deprecated
         self.private_pack_path = original_parser.private_pack_path
 
-        # Inherit the original's relationships except pack-level DEPENDS_ON: a twin ships self-contained.
+        # Inherit the original's relationships except pack-level DEPENDS_ON: a variant ships self-contained.
         self.relationships.update(
             Relationships(
                 {
@@ -744,11 +665,11 @@ class DerivedPackParser:
 
     @property
     def object_id(self) -> Optional[str]:
-        return self._derived_id
+        return self._variant_id
 
     @property
     def node_id(self) -> str:
-        return self._derived_id
+        return self._variant_id
 
     @property
     def marketplaces(self) -> List:

@@ -3,7 +3,7 @@ from typing import List
 
 import pytest
 
-from demisto_sdk.commands.common.constants import MarketplaceVersions
+from demisto_sdk.commands.common.constants import GitStatuses, MarketplaceVersions
 from demisto_sdk.commands.content_graph.common import (
     TIGHTLY_COUPLED_TYPES,
     ContentType,
@@ -29,6 +29,9 @@ from demisto_sdk.commands.validate.validators.MC_validators.MC102_no_loose_item_
 )
 from demisto_sdk.commands.validate.validators.MC_validators.MC103_manual_original_pack_id import (
     ManualOriginalPackIdValidator,
+)
+from demisto_sdk.commands.validate.validators.MC_validators.MC104_new_xsoar_supported_pack_must_be_managed import (
+    NewXsoarSupportedPackMustBeManagedValidator,
 )
 
 
@@ -336,3 +339,71 @@ def test_ManualOriginalPackIdValidator(
     assert len(results) == 1
     assert results[0].message.startswith("The original_pack_id key in ")
     assert expected_reason in results[0].message
+
+
+@pytest.mark.parametrize(
+    "support, managed, managed_platform, expected_failures",
+    [
+        pytest.param("xsoar", False, None, 1, id="xsoar not managed"),
+        pytest.param("xsoar", True, None, 0, id="xsoar managed"),
+        pytest.param("xsoar", False, True, 0, id="xsoar managed for platform"),
+        pytest.param("partner", False, None, 0, id="partner not managed"),
+        pytest.param("community", False, None, 0, id="community not managed"),
+    ],
+)
+def test_MC104_new_xsoar_supported_pack_must_be_managed(
+    support: str,
+    managed: bool,
+    managed_platform: bool | None,
+    expected_failures: int,
+):
+    """
+    Given: a pack with the given support level and managed fields.
+    When: running MC104.
+    Then: only xsoar-supported packs that are not managed fail.
+    """
+    pack = create_pack_object(
+        paths=["support", "managed", "managed:platform"],
+        values=[support, managed, managed_platform],
+    )
+
+    results = (
+        NewXsoarSupportedPackMustBeManagedValidator().obtain_invalid_content_items(
+            [pack]
+        )
+    )
+
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert pack.object_id in results[0].message
+
+
+@pytest.mark.parametrize(
+    "git_status, expected_should_run",
+    [
+        pytest.param(GitStatuses.ADDED, True, id="new pack"),
+        pytest.param(GitStatuses.MODIFIED, False, id="modified pack"),
+        pytest.param(GitStatuses.RENAMED, False, id="renamed pack"),
+        pytest.param(None, False, id="pack metadata unchanged"),
+    ],
+)
+def test_MC104_runs_only_on_new_packs(
+    git_status: GitStatuses | None, expected_should_run: bool
+):
+    """
+    Given: a pack whose pack_metadata.json has the given git status.
+    When: checking whether MC104 should run.
+    Then: it runs only on newly added packs, so existing packs are not affected.
+    """
+    pack = create_pack_object()
+    pack.git_status = git_status
+
+    assert (
+        NewXsoarSupportedPackMustBeManagedValidator().should_run(
+            pack,
+            ignorable_errors=[],
+            support_level_dict={},
+            running_execution_mode=None,
+        )
+        is expected_should_run
+    )

@@ -9,6 +9,7 @@ from requests import Response, Session
 
 from demisto_sdk.commands.common.docker.dockerhub_client import (
     DockerHubClient,
+    get_gcloud_access_token,
     get_registry_api_url,
     iso8601_to_datetime_str,
 )
@@ -677,6 +678,32 @@ def test_get_token_uses_gcloud_for_gar_registry_locally(mocker, monkeypatch):
 
     assert token == "gcloud-token-123"
     mock_gcloud.assert_called_once()
+
+
+def test_get_gcloud_access_token_requests_cloud_platform_scope(mocker):
+    """
+    Given:
+        - Google Cloud credentials that need explicit scopes to get a token
+          (e.g. Workload Identity Federation with service account impersonation).
+
+    When:
+        - get_gcloud_access_token is called.
+
+    Then:
+        - The credentials are requested with the cloud-platform scope.
+        - The token of the refreshed credentials is returned.
+    """
+    credentials = mocker.Mock(token="gcloud-token-123")
+    mock_default = mocker.patch(
+        f"{_DOCKERHUB_CLIENT_MODULE}.google.auth.default",
+        return_value=(credentials, "test-project"),
+    )
+
+    assert get_gcloud_access_token() == "gcloud-token-123"
+    mock_default.assert_called_once_with(
+        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+    )
+    credentials.refresh.assert_called_once()
 
 
 def test_is_custom_registry_flag_customer_registry_not_in_ci_is_true(monkeypatch):

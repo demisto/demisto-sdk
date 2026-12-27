@@ -1,7 +1,7 @@
 """Shared "effective original pack" resolution for Standard Connector Modeling and Parsing Rules.
 
-A Standard Connector (copy) pack is a managed, non-derived pack that duplicates rules of an original (non-managed,
-non-derived) pack. Both the dump-time resolver (``ContentDTO.resolve_original_pack_ids``) and the Standard Connector
+A Standard Connector (copy) pack is a managed, non-variant pack that duplicates rules of an original (non-managed,
+non-variant) pack. Both the dump-time resolver (``ContentDTO.resolve_original_pack_ids``) and the Standard Connector
 validations use this module, so they apply the same rules.
 """
 
@@ -25,18 +25,18 @@ def is_platform_managed(pack: Pack) -> bool:
 
 
 def is_original_pack(pack: Pack) -> bool:
-    """A pack that may hold the original of a Standard Connector rule: not managed and not derived."""
-    return not pack.is_derived and not is_platform_managed(pack)
+    """A pack that may hold the original of a Standard Connector rule: not managed and not a managed variant."""
+    return not pack.is_managed_variant and not is_platform_managed(pack)
 
 
 def is_copy_pack(pack: Pack) -> bool:
-    """A Standard Connector pack: managed and not derived."""
-    return not pack.is_derived and is_platform_managed(pack)
+    """A Standard Connector pack: managed and not a managed variant."""
+    return not pack.is_managed_variant and is_platform_managed(pack)
 
 
 class OriginalPackFailure(str, Enum):
     NOT_A_COPY = "not_a_copy"  # the item's pack is not a copy pack
-    NO_CANDIDATE = "no_candidate"  # no other non-derived pack holds the rule
+    NO_CANDIDATE = "no_candidate"  # no other non-variant pack holds the rule
     ONLY_COPY_CANDIDATES = (
         "only_copy_candidates"  # candidates exist, all are copy packs
     )
@@ -45,7 +45,9 @@ class OriginalPackFailure(str, Enum):
     )
     MANUAL_IS_OWN_PACK = "manual_is_own_pack"
     MANUAL_PACK_NOT_FOUND = "manual_pack_not_found"
-    MANUAL_PACK_NOT_ORIGINAL = "manual_pack_not_original"  # managed or derived target
+    MANUAL_PACK_NOT_ORIGINAL = (
+        "manual_pack_not_original"  # managed or managed-variant target
+    )
     MANUAL_NO_MATCHING_ITEM = (
         "manual_no_matching_item"  # target holds no active-together item
     )
@@ -56,18 +58,18 @@ class OriginalPackResolution(NamedTuple):
     failure: Optional[OriginalPackFailure]
     candidate_pack_ids: Tuple[
         str, ...
-    ]  # sorted, non-derived, other than the item's own pack
+    ]  # sorted, non-variant, other than the item's own pack
     original_candidate_ids: Tuple[str, ...]  # sorted subset that are original packs
 
 
-def _non_derived_candidates(
+def _non_variant_candidates(
     item_pack: Pack, candidate_packs: Iterable[Pack]
 ) -> Dict[str, Pack]:
-    """``{pack_id: pack}`` for the candidates, deduplicated by ``object_id``, without derived packs and the item's own pack."""
+    """``{pack_id: pack}`` for the candidates, deduplicated by ``object_id``, without managed-variant packs and the item's own pack."""
     return {
         pack.object_id: pack
         for pack in candidate_packs
-        if not pack.is_derived and pack.object_id != item_pack.object_id
+        if not pack.is_managed_variant and pack.object_id != item_pack.object_id
     }
 
 
@@ -122,7 +124,7 @@ def resolve_effective_original_pack(
     if not is_copy_pack(item_pack):
         return OriginalPackResolution(None, OriginalPackFailure.NOT_A_COPY, (), ())
 
-    candidates = _non_derived_candidates(item_pack, candidate_packs)
+    candidates = _non_variant_candidates(item_pack, candidate_packs)
     candidate_pack_ids = tuple(sorted(candidates))
     original_candidate_ids = tuple(
         pack_id

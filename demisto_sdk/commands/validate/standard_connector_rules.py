@@ -48,7 +48,7 @@ from demisto_sdk.commands.content_graph.standard_connector import (
 )
 from demisto_sdk.commands.validate.tools import get_colliding_regions
 
-# A rule item together with its (non-derived) pack.
+# A rule item together with its (non-variant) pack.
 RuleWithPack = Tuple[ContentItem, Pack]
 
 # Manual original_pack_id failures reported by GR119. NOT_A_COPY and MANUAL_IS_OWN_PACK are file-only checks (MC103),
@@ -174,8 +174,8 @@ def _get_manual_failure_reason(
         return f"original_pack_id '{manual_value}' does not match any pack in the repository."
     if failure == OriginalPackFailure.MANUAL_PACK_NOT_ORIGINAL:
         return (
-            f"original_pack_id '{manual_value}' points to a managed or derived pack. "
-            "It must point to a non-managed, non-derived pack."
+            f"original_pack_id '{manual_value}' points to a managed or managed-variant pack. "
+            "It must point to a non-managed, non-variant pack."
         )
     return (
         f"original_pack_id '{manual_value}' points to a pack that has no {item.content_type.value} with ID "

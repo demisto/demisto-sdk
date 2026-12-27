@@ -1,0 +1,4 @@
+changes:
+- description: Added the `PA139` validation to `validate`, which verifies that packs supporting the `platform` marketplace declare a non-empty `supportedModules` field in `pack_metadata.json`. The `Base` and `CommonDashboards` packs are exempt.
+  type: feature
+pr_number: '5598'

@@ -14,7 +14,6 @@ from demisto_sdk.commands.common.constants import (
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import get_value
 from demisto_sdk.commands.content_graph.common import (
-    EXCLUDE_FROM_TIGHTLY_COUPLED_KEY,
     UNIFIED_FILES_SUFFIXES,
     ContentType,
     Relationships,
@@ -253,11 +252,6 @@ class ContentItemParser(BaseContentParser, metaclass=ParserMetaclass):
     @abstractmethod
     def is_silent(self) -> bool:
         pass
-
-    @property
-    def exclude_from_tightly_coupled(self) -> bool:
-        """True when the item opts out of tight coupling; read generically from the raw data."""
-        return bool(get_value(self.raw_data, EXCLUDE_FROM_TIGHTLY_COUPLED_KEY, False))
 
     @property
     def is_content_private(self) -> bool:

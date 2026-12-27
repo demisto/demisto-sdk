@@ -16,23 +16,23 @@ from demisto_sdk.commands.validate.validators.base_validator import (
 
 ContentTypes = Pack
 
-CONNECTUS_SOURCE = "connectus"
+REQUIRED_SOURCE = "connectus"
 
 
 class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
     error_code = "MC104"
     description = (
-        "Validate that new packs with 'support: xsoar' and 'source: connectus' that contain "
-        "an integration and support only the platform marketplace are managed."
+        "Validate that new packs with 'support: xsoar' that contain an integration and "
+        "support only the platform marketplace are managed, with 'source: connectus'."
     )
     rationale = (
-        "New XSOAR-supported integrations from the connectus source that are available only "
-        "on the platform marketplace must be delivered as managed content."
+        "New XSOAR-supported integrations that are available only on the platform "
+        "marketplace must be delivered as managed content from the connectus source."
     )
     error_message = (
-        "Pack '{0}' is a new XSOAR-supported pack with 'source: connectus' and an integration "
-        "that supports only the 'platform' marketplace, so it must be managed. "
-        "Please set 'managed: true' in pack_metadata.json."
+        "Pack '{0}' is a new XSOAR-supported pack with an integration that supports only "
+        "the 'platform' marketplace, so it must be managed with the connectus "
+        "source. Please set 'managed: true' and 'source: connectus' in pack_metadata.json."
     )
     related_field = "managed"
     expected_git_statuses = [GitStatuses.ADDED]
@@ -51,6 +51,8 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
             if (pack.support or "").casefold() == XSOAR_SUPPORT
             and set(pack.marketplaces) == {MarketplaceVersions.PLATFORM}
             and pack.content_items.integration
-            and pack.source == CONNECTUS_SOURCE
-            and not get_platform_managed_and_source(pack)[0]
+            and (
+                not get_platform_managed_and_source(pack)[0]
+                or pack.source != REQUIRED_SOURCE
+            )
         ]

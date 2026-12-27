@@ -342,30 +342,41 @@ def test_ManualOriginalPackIdValidator(
 
 
 @pytest.mark.parametrize(
-    "support, managed, managed_platform, expected_failures",
+    "support, marketplaces, has_integration, managed, managed_platform, expected_failures",
     [
-        pytest.param("xsoar", False, None, 1, id="xsoar not managed"),
-        pytest.param("xsoar", True, None, 0, id="xsoar managed"),
-        pytest.param("xsoar", False, True, 0, id="xsoar managed for platform"),
-        pytest.param("partner", False, None, 0, id="partner not managed"),
-        pytest.param("community", False, None, 0, id="community not managed"),
+        pytest.param("xsoar", ["platform"], True, False, None, 1, id="not managed"),
+        pytest.param(
+            "xsoar", ["xsoar", "platform"], True, False, None, 1, id="also on xsoar"
+        ),
+        pytest.param("xsoar", ["platform"], True, True, None, 0, id="managed"),
+        pytest.param(
+            "xsoar", ["platform"], True, False, True, 0, id="managed for platform"
+        ),
+        pytest.param("xsoar", ["platform"], False, False, None, 0, id="no integration"),
+        pytest.param("xsoar", ["xsoar"], True, False, None, 0, id="not on platform"),
+        pytest.param("partner", ["platform"], True, False, None, 0, id="partner"),
+        pytest.param("community", ["platform"], True, False, None, 0, id="community"),
     ],
 )
 def test_MC104_new_xsoar_supported_pack_must_be_managed(
     support: str,
+    marketplaces: List[str],
+    has_integration: bool,
     managed: bool,
     managed_platform: bool | None,
     expected_failures: int,
 ):
     """
-    Given: a pack with the given support level and managed fields.
+    Given: a pack with the given support level, marketplaces, content and managed fields.
     When: running MC104.
-    Then: only xsoar-supported packs that are not managed fail.
+    Then: only unmanaged, xsoar-supported platform packs with an integration fail.
     """
     pack = create_pack_object(
-        paths=["support", "managed", "managed:platform"],
-        values=[support, managed, managed_platform],
+        paths=["support", "marketplaces", "managed", "managed:platform"],
+        values=[support, marketplaces, managed, managed_platform],
     )
+    if has_integration:
+        pack.content_items.integration.append(_make_integration("MyIntegration"))
 
     results = (
         NewXsoarSupportedPackMustBeManagedValidator().obtain_invalid_content_items(

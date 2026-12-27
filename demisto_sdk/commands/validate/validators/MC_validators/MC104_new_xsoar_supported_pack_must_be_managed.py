@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from typing import Iterable, List
 
-from demisto_sdk.commands.common.constants import XSOAR_SUPPORT, GitStatuses
+from demisto_sdk.commands.common.constants import (
+    XSOAR_SUPPORT,
+    GitStatuses,
+    MarketplaceVersions,
+)
 from demisto_sdk.commands.content_graph.objects.pack import Pack
 from demisto_sdk.commands.validate.tools import get_platform_managed_and_source
 from demisto_sdk.commands.validate.validators.base_validator import (
@@ -15,11 +19,18 @@ ContentTypes = Pack
 
 class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
     error_code = "MC104"
-    description = "Validate that new packs with 'support: xsoar' are managed."
-    rationale = "New XSOAR-supported content must be delivered as managed content."
+    description = (
+        "Validate that new packs with 'support: xsoar' that contain an integration and "
+        "support the platform marketplace are managed."
+    )
+    rationale = (
+        "New XSOAR-supported integrations must be delivered to the platform "
+        "marketplace as managed content."
+    )
     error_message = (
-        "Pack '{0}' is a new XSOAR-supported pack and must be managed. "
-        "Please add 'managed: true' and a non-empty 'source' to pack_metadata.json."
+        "Pack '{0}' is a new XSOAR-supported pack with an integration that supports the "
+        "'platform' marketplace, so it must be managed. Please add 'managed: true' and a "
+        "non-empty 'source' to pack_metadata.json."
     )
     related_field = "managed"
     expected_git_statuses = [GitStatuses.ADDED]
@@ -36,5 +47,7 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
             )
             for pack in content_items
             if (pack.support or "").casefold() == XSOAR_SUPPORT
+            and MarketplaceVersions.PLATFORM in pack.marketplaces
+            and pack.content_items.integration
             and not get_platform_managed_and_source(pack)[0]
         ]

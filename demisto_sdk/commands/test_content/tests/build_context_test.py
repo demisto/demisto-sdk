@@ -254,6 +254,8 @@ def create_xsiam_build(
     tmp_file,
     content_conf_json: dict = None,
     machine_assignment_content: dict = None,
+    server_type: str = "XSIAM",
+    cloud_machine_ids: str = "qa2-test-111111",
 ):
     mocked_demisto_client = DemistoClientMock()
     mocker.patch(
@@ -309,9 +311,9 @@ def create_xsiam_build(
         "branch_name": "branch",
         "server_version": "XSIAM Master",
         "mem_check": False,
-        "server_type": "XSIAM",
+        "server_type": server_type,
         "cloud_servers_path": cloud_servers_path,
-        "cloud_machine_ids": "qa2-test-111111",
+        "cloud_machine_ids": cloud_machine_ids,
         "cloud_servers_api_keys": xsiam_api_keys_path,
         "artifacts_path": tmp_file,
         "product_type": "xsoar",

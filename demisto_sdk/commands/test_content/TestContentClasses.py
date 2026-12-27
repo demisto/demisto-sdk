@@ -29,6 +29,7 @@ from urllib3.exceptions import ReadTimeoutError
 from demisto_sdk.commands.common.constants import (
     DEFAULT_CONTENT_ITEM_FROM_VERSION,
     DEFAULT_CONTENT_ITEM_TO_VERSION,
+    PLATFORM_SERVER_TYPE,
     TEST_PLAYBOOKS,
     XPANSE_SERVER_TYPE,
     XSIAM_SERVER_TYPE,
@@ -67,6 +68,7 @@ MARKETPLACE_VERSIONS_TO_SERVER_TYPE = {
     MarketplaceVersions.XPANSE: {XPANSE_SERVER_TYPE},
     MarketplaceVersions.XSOAR_SAAS: {XSOAR_SAAS_SERVER_TYPE},
     MarketplaceVersions.XSOAR_ON_PREM: {XSOAR_SERVER_TYPE},
+    MarketplaceVersions.PLATFORM: {PLATFORM_SERVER_TYPE},
 }
 
 __all__ = [
@@ -747,6 +749,12 @@ class BuildContext:
         self.is_saas_server_type = self.server_type in [
             XSIAM_SERVER_TYPE,
             XSOAR_SAAS_SERVER_TYPE,
+            PLATFORM_SERVER_TYPE,
+        ]
+        # Platform tenants are driven like XSIAM ones (alerts, cases and cleanup).
+        self.is_xsiam_based_server_type = self.server_type in [
+            XSIAM_SERVER_TYPE,
+            PLATFORM_SERVER_TYPE,
         ]
         self.is_nightly = kwargs["nightly"]
         self.slack_client = SlackClient(kwargs["slack"])
@@ -1179,7 +1187,7 @@ class CloudServerContext(ServerContext):
             "DEMISTO_USERNAME", None
         )  # we use client without demisto username
         self.configure_new_client()
-        if self.build_context.server_type == XSIAM_SERVER_TYPE:
+        if self.build_context.is_xsiam_based_server_type:
             self.check_if_can_create_manual_alerts()
         self.cloud_ui_path = self.build_context.env_json.get(cloud_machine, {}).get(
             "ui_url"
@@ -2466,7 +2474,7 @@ class TestContext:
                 investigation_url = (
                     f"{self.server_context.cloud_ui_path}WorkPlan/{investigation_id}"
                 )
-            elif self.build_context.server_type == XSIAM_SERVER_TYPE:
+            elif self.build_context.is_xsiam_based_server_type:
                 investigation_url = (
                     f"{self.server_context.cloud_ui_path}incident-view/alerts_and_insights?caseId="
                     f"{investigation_id}&action:openAlertDetails={investigation_id}-work_plan"
@@ -2509,9 +2517,9 @@ class TestContext:
             PB_Status.COMPLETED,
             PB_Status.NOT_SUPPORTED_VERSION,
         )
-        # batchDelete is not supported in XSIAM, only close.
-        # in XSIAM we are closing both successful and failed incidents
-        if self.build_context.server_type == XSIAM_SERVER_TYPE and self.incident_id:
+        # batchDelete is not supported in XSIAM and Platform, only close.
+        # in XSIAM and Platform we are closing both successful and failed incidents
+        if self.build_context.is_xsiam_based_server_type and self.incident_id:
             self.playbook.close_incident(self.client, self.incident_id)
             self.playbook.delete_integration_instances(self.client)
         elif self.incident_id and test_passed:

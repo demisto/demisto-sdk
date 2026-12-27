@@ -32,7 +32,9 @@ def normalize_preview_text(text: str) -> str:
         The text without leading ``>`` marks, with every whitespace run collapsed to one space.
     """
     without_quote_marks = re.sub(r"(?m)^[ \t]*>[ \t]?", "", text or "")
-    return " ".join(without_quote_marks.split())
+    collapsed = " ".join(without_quote_marks.split())
+    # Packs say either "This connector" or "This integration", both are accepted.
+    return re.sub(r"\bThis (?:connector|integration)\b", "This integration", collapsed)
 
 
 def is_preview_support_level(support: str) -> bool:

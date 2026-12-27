@@ -61,7 +61,13 @@ def test_PA138_is_preview_pack_author_valid(support, author, expected_failures):
             0,
         ),
         ("preview", "Own description.", 1),
-        ("preview", f"Own description. {PREVIEW_YAML_DESCRIPTION}", 1),
+        ("preview", f"Own description. {PREVIEW_YAML_DESCRIPTION}", 0),
+        (
+            "preview",
+            "Own description. "
+            + PREVIEW_YAML_DESCRIPTION.replace("This connector", "This integration"),
+            0,
+        ),
         ("preview", f"{PREVIEW_YAML_DESCRIPTION[:-10]} Own description.", 1),
         ("xsoar", "Own description.", 0),
     ],
@@ -72,7 +78,7 @@ def test_IN173_is_preview_integration_description_valid(
     """
     Given: an integration of a pack with a support level and a YAML description.
     When: running IN173.
-    Then: only a preview integration whose description does not start with the Preview text fails.
+    Then: only a preview integration whose description does not contain the Preview text fails.
     """
     with ChangeCWD(REPO.path):
         integration = create_integration_object(
@@ -121,6 +127,11 @@ def test_integration_validators_use_the_pack_support_level():
         ("preview", "## Overview", 1),
         ("preview", "", 1),
         ("preview", "This connector is currently in Preview.", 1),
+        (
+            "preview",
+            PREVIEW_README_NOTICE.replace("This connector", "This integration"),
+            0,
+        ),
         ("xsoar", "## Overview", 0),
     ],
 )

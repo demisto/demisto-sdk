@@ -86,6 +86,32 @@ def test_IN173_is_preview_integration_description_valid(
     assert len(results) == expected_failures
 
 
+def test_integration_validators_use_the_pack_support_level():
+    """
+    Given: an integration whose YAML has the 'community' supportlevelheader, in a 'preview' pack.
+    When: running IN173 and RM118.
+    Then: both fail, since the pack support level decides and not the integration's own header.
+    """
+    with ChangeCWD(REPO.path):
+        integration = create_integration_object(
+            paths=["description", "supportlevelheader"],
+            values=["Own description.", "community"],
+            pack_info={"support": "preview"},
+            readme_content="## Overview",
+        )
+        assert integration.support == "community"
+        description_results = IsPreviewIntegrationDescriptionValidValidator().obtain_invalid_content_items(
+            [integration]
+        )
+        readme_results = (
+            IsPreviewReadmeNoticeValidValidator().obtain_invalid_content_items(
+                [integration]
+            )
+        )
+    assert len(description_results) == 1
+    assert len(readme_results) == 1
+
+
 @pytest.mark.parametrize(
     "support, readme, expected_failures",
     [

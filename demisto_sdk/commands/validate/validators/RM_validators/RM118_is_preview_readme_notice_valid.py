@@ -4,7 +4,7 @@ from typing import Iterable, List, Union
 
 from demisto_sdk.commands.common.preview_support import (
     PREVIEW_README_NOTICE,
-    is_preview_support_level,
+    is_preview_content_item,
     normalize_preview_text,
 )
 from demisto_sdk.commands.content_graph.objects.integration import Integration
@@ -44,7 +44,7 @@ class IsPreviewReadmeNoticeValidValidator(BaseValidator[ContentTypes]):
         expected_notice = normalize_preview_text(PREVIEW_README_NOTICE)
         results: List[ValidationResult] = []
         for content_item in content_items:
-            if not is_preview_support_level(content_item.support):
+            if not is_preview_content_item(content_item):
                 continue
             readme = content_item.readme
             if expected_notice in normalize_preview_text(readme.file_content or ""):

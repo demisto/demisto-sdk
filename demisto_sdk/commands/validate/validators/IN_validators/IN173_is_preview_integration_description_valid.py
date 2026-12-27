@@ -4,7 +4,7 @@ from typing import Iterable, List
 
 from demisto_sdk.commands.common.preview_support import (
     PREVIEW_YAML_DESCRIPTION,
-    is_preview_support_level,
+    is_preview_content_item,
     normalize_preview_text,
 )
 from demisto_sdk.commands.content_graph.objects.integration import Integration
@@ -45,7 +45,7 @@ class IsPreviewIntegrationDescriptionValidValidator(BaseValidator[ContentTypes])
                 content_object=content_item,
             )
             for content_item in content_items
-            if is_preview_support_level(content_item.support)
+            if is_preview_content_item(content_item)
             and not normalize_preview_text(content_item.description or "").startswith(
                 expected_start
             )

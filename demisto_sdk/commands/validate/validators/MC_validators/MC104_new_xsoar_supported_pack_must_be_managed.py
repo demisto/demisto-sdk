@@ -21,15 +21,15 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
     error_code = "MC104"
     description = (
         "Validate that new packs with 'support: xsoar' that contain an integration and "
-        "support the platform marketplace are managed."
+        "support only the platform marketplace are managed."
     )
     rationale = (
-        "New XSOAR-supported integrations must be delivered to the platform "
-        "marketplace as managed content."
+        "New XSOAR-supported integrations that are available only on the platform "
+        "marketplace must be delivered as managed content."
     )
     error_message = (
-        "Pack '{0}' is a new XSOAR-supported pack with an integration that supports the "
-        "'platform' marketplace, so it must be managed. Please add 'managed: true' and "
+        "Pack '{0}' is a new XSOAR-supported pack with an integration that supports only "
+        "the 'platform' marketplace, so it must be managed. Please add 'managed: true' and "
         "'source: connectus' to pack_metadata.json."
     )
     related_field = "managed"
@@ -47,7 +47,7 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
             )
             for pack in content_items
             if (pack.support or "").casefold() == XSOAR_SUPPORT
-            and MarketplaceVersions.PLATFORM in pack.marketplaces
+            and set(pack.marketplaces) == {MarketplaceVersions.PLATFORM}
             and pack.content_items.integration
             and not get_platform_managed_and_source(pack)[0]
         ]

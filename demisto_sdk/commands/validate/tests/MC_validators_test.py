@@ -346,7 +346,16 @@ def test_ManualOriginalPackIdValidator(
     [
         pytest.param("xsoar", ["platform"], True, False, None, 1, id="not managed"),
         pytest.param(
-            "xsoar", ["xsoar", "platform"], True, False, None, 1, id="also on xsoar"
+            "xsoar", ["xsoar", "platform"], True, False, None, 0, id="also on xsoar"
+        ),
+        pytest.param(
+            "xsoar",
+            ["marketplacev2", "platform"],
+            True,
+            False,
+            None,
+            0,
+            id="also on marketplacev2",
         ),
         pytest.param("xsoar", ["platform"], True, True, None, 0, id="managed"),
         pytest.param(
@@ -369,7 +378,7 @@ def test_MC104_new_xsoar_supported_pack_must_be_managed(
     """
     Given: a pack with the given support level, marketplaces, content and managed fields.
     When: running MC104.
-    Then: only unmanaged, xsoar-supported platform packs with an integration fail.
+    Then: only unmanaged, xsoar-supported, platform-only packs with an integration fail.
     """
     pack = create_pack_object(
         paths=["support", "marketplaces", "managed", "managed:platform"],

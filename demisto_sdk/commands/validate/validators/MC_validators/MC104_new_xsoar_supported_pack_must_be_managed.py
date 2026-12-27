@@ -29,8 +29,8 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
     )
     error_message = (
         "Pack '{0}' is a new XSOAR-supported pack with an integration that supports the "
-        "'platform' marketplace, so it must be managed. Please add 'managed: true' and a "
-        "non-empty 'source' to pack_metadata.json."
+        "'platform' marketplace, so it must be managed. Please add 'managed: true' and "
+        "'source: connectus' to pack_metadata.json."
     )
     related_field = "managed"
     expected_git_statuses = [GitStatuses.ADDED]

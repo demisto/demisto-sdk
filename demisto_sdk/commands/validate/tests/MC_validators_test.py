@@ -387,6 +387,7 @@ def test_MC104_new_xsoar_supported_pack_must_be_managed(
     assert len(results) == expected_failures
     if expected_failures:
         assert pack.object_id in results[0].message
+        assert "source: connectus" in results[0].message
 
 
 @pytest.mark.parametrize(

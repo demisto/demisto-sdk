@@ -1,4 +1,4 @@
 changes:
 - description: Add support for the `PLATFORM` server type in the `test-content` command, which previously ran no test playbooks and reported success for it.
   type: fix
-pr_number: 'xxxx'
+pr_number: '5605'

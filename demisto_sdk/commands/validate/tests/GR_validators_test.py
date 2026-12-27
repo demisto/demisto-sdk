@@ -4335,7 +4335,7 @@ def _assert_standard_connector_results(graph_interface, vendor, copy, other) -> 
     )
     assert [result.content_object.object_id for result in gr119_results] == ["OtherMR"]
     assert (
-        "original_pack_id 'VendorAStandardConnector' points to a managed or derived pack"
+        "original_pack_id 'VendorAStandardConnector' points to a managed or managed-variant pack"
         in gr119_results[0].message
     )
 

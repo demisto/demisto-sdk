@@ -80,8 +80,6 @@ mapping:
     type: seq
     sequence:
     - type: str
-  excludefromtightlycoupled:
-    type: bool
   is_content_private:
     type: bool
   supportedFeatures:

@@ -1,4 +1,4 @@
-"""Managed/derived packs end up isolated - no cross-pack edge either way, IN_PACK/HAS_COMMAND/IMPORTS kept; seeded-graph plus e2e tests."""
+"""Managed packs (managed variants included) end up isolated - no cross-pack edge either way, IN_PACK/HAS_COMMAND/IMPORTS kept; seeded-graph plus e2e tests."""
 
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
@@ -34,7 +34,7 @@ CROSS_PACK_RELATIONSHIP_TYPES: Tuple[RelationshipType, ...] = (
 # Ids used by the seeded graphs.
 MANAGED_PACK = "ManagedPack"
 ORIGIN_PACK = "OriginPack"
-TWIN_PACK = "OriginPackManaged"
+MANAGED_VARIANT_PACK = "OriginPackManaged"
 REGULAR_PACK = "RegularPack"
 OTHER_REGULAR_PACK = "OtherRegularPack"
 
@@ -61,19 +61,19 @@ def create_pack(
     interface: ContentGraphInterface,
     object_id: str,
     managed: Optional[bool] = None,
-    is_derived: Optional[bool] = None,
-    derived_from: Optional[str] = None,
+    is_managed_variant: Optional[bool] = None,
+    managed_variant_of: Optional[str] = None,
 ) -> None:
     """Create a Pack node; ``None`` is written as an absent property, as an older build would."""
     interface.run_single_query(
         f"CREATE (pack:{labels_of(ContentType.PACK)} {{"
         "object_id: $object_id, content_type: $content_type, managed: $managed, "
-        "is_derived: $is_derived, derived_from: $derived_from})",
+        "is_managed_variant: $is_managed_variant, managed_variant_of: $managed_variant_of})",
         object_id=object_id,
         content_type=ContentType.PACK.value,
         managed=managed,
-        is_derived=is_derived,
-        derived_from=derived_from,
+        is_managed_variant=is_managed_variant,
+        managed_variant_of=managed_variant_of,
     )
 
 
@@ -84,7 +84,7 @@ def create_item(
     in_packs: Tuple[str, ...] = (),
     not_in_repository: bool = False,
 ) -> None:
-    """Create a content item node and its IN_PACK edges; a tightly coupled item has two."""
+    """Create a content item node and its IN_PACK edges; an item shared with a managed variant has two."""
     interface.run_single_query(
         f"CREATE (item:{labels_of(content_type)} {{"
         "object_id: $object_id, content_type: $content_type, "
@@ -288,80 +288,50 @@ class TestNothingDependsOnAManagedPack:
         ), f"{relationship_type.value} must be severed when it enters a managed pack"
 
 
-# 3. Derived packs are isolated too
+# 3. Managed variant packs are isolated too
 
 
-class TestDerivedPacksAreIsolated:
-    """``is_derived`` alone is enough to isolate, even without ``managed``."""
+class TestManagedVariantPacksAreIsolated:
+    """A managed variant always carries ``managed: true``, which alone drives its isolation."""
 
-    def test_derived_pack_carrying_both_flags_is_isolated(
+    def test_managed_variant_pack_is_isolated(
         self, graph: ContentGraphInterface
     ) -> None:
         create_pack(
-            graph, TWIN_PACK, managed=True, is_derived=True, derived_from=ORIGIN_PACK
+            graph,
+            MANAGED_VARIANT_PACK,
+            managed=True,
+            is_managed_variant=True,
+            managed_variant_of=ORIGIN_PACK,
         )
         create_pack(graph, REGULAR_PACK)
-        create_relationship(graph, TWIN_PACK, RelationshipType.DEPENDS_ON, REGULAR_PACK)
-
-        graph.isolate_managed_packs()
-
-        assert pack_dependencies_of(graph, TWIN_PACK) == set()
-
-    def test_derived_pack_without_the_managed_flag_is_isolated(
-        self, graph: ContentGraphInterface
-    ) -> None:
-        """``managed`` may be absent on older graphs, so ``is_derived`` must isolate on its own."""
-        create_pack(graph, TWIN_PACK, is_derived=True, derived_from=ORIGIN_PACK)
-        create_pack(graph, REGULAR_PACK)
-        create_relationship(graph, REGULAR_PACK, RelationshipType.DEPENDS_ON, TWIN_PACK)
-
-        graph.isolate_managed_packs()
-
-        assert pack_dependencies_of(graph, TWIN_PACK) == set()
-
-    def test_derived_pack_with_managed_false_is_isolated(
-        self, graph: ContentGraphInterface
-    ) -> None:
-        create_pack(
-            graph, TWIN_PACK, managed=False, is_derived=True, derived_from=ORIGIN_PACK
+        create_relationship(
+            graph, MANAGED_VARIANT_PACK, RelationshipType.DEPENDS_ON, REGULAR_PACK
         )
-        create_pack(graph, REGULAR_PACK)
-        create_item(graph, "TwinItem", in_packs=(TWIN_PACK,))
-        create_item(graph, "RegularItem", in_packs=(REGULAR_PACK,))
-        create_relationship(graph, "TwinItem", RelationshipType.USES, "RegularItem")
 
         graph.isolate_managed_packs()
 
-        assert ("TwinItem", RelationshipType.USES.value, "RegularItem") not in (
-            edges_of(graph)
-        ), "an explicit `managed: false` must not defeat `is_derived: true`"
+        assert pack_dependencies_of(graph, MANAGED_VARIANT_PACK) == set()
 
-    def test_dependency_between_a_pack_and_its_own_twin_is_severed(
+    def test_dependency_between_a_pack_and_its_own_managed_variant_is_severed(
         self, graph: ContentGraphInterface
     ) -> None:
-        """A pack and its twin are two representations of one source directory."""
+        """A pack and its managed variant are two representations of one source directory."""
         create_pack(graph, ORIGIN_PACK)
         create_pack(
-            graph, TWIN_PACK, managed=True, is_derived=True, derived_from=ORIGIN_PACK
+            graph,
+            MANAGED_VARIANT_PACK,
+            managed=True,
+            is_managed_variant=True,
+            managed_variant_of=ORIGIN_PACK,
         )
-        create_relationship(graph, ORIGIN_PACK, RelationshipType.DEPENDS_ON, TWIN_PACK)
+        create_relationship(
+            graph, ORIGIN_PACK, RelationshipType.DEPENDS_ON, MANAGED_VARIANT_PACK
+        )
 
         graph.isolate_managed_packs()
 
-        assert pack_dependencies_of(graph, TWIN_PACK) == set()
-
-    def test_twin_dependency_is_severed_by_family_key_alone(
-        self, graph: ContentGraphInterface
-    ) -> None:
-        """``derived_from`` alone identifies a twin pair when both flags are missing."""
-        create_pack(graph, ORIGIN_PACK)
-        create_pack(graph, TWIN_PACK, derived_from=ORIGIN_PACK)
-        create_relationship(graph, ORIGIN_PACK, RelationshipType.DEPENDS_ON, TWIN_PACK)
-
-        severed = graph.isolate_managed_packs()
-
-        assert severed == [(ORIGIN_PACK, TWIN_PACK)]
-        assert pack_dependencies_of(graph, TWIN_PACK) == set()
+        assert pack_dependencies_of(graph, MANAGED_VARIANT_PACK) == set()
 
 
 # 4. Structural relationships survive
@@ -462,46 +432,62 @@ class TestIntraPackEdgesAreNotSevered:
             "AnotherManagedScript",
         ) in edges_of(graph), "a managed pack's internal wiring must stay intact"
 
-    def test_edge_between_items_sharing_the_origin_pack_of_a_twin_survives(
+    def test_edge_between_items_sharing_the_origin_pack_of_a_managed_variant_survives(
         self, graph: ContentGraphInterface
     ) -> None:
-        """The shared-pack trap: a tightly coupled item has two IN_PACK edges, so a per-binding comparison over-deletes."""
+        """The shared-pack trap: a variant item has two IN_PACK edges, so a per-binding comparison over-deletes."""
         create_pack(graph, ORIGIN_PACK)
         create_pack(
-            graph, TWIN_PACK, managed=True, is_derived=True, derived_from=ORIGIN_PACK
+            graph,
+            MANAGED_VARIANT_PACK,
+            managed=True,
+            is_managed_variant=True,
+            managed_variant_of=ORIGIN_PACK,
         )
-        # Tightly coupled: lives in the origin pack and in the twin.
-        create_item(graph, "CoupledIntegration", in_packs=(ORIGIN_PACK, TWIN_PACK))
-        # Loosely coupled: stays in the origin pack only.
-        create_item(graph, "LooseScript", in_packs=(ORIGIN_PACK,))
+        # Variant item: lives in the origin pack and in the managed variant.
+        create_item(
+            graph, "VariantIntegration", in_packs=(ORIGIN_PACK, MANAGED_VARIANT_PACK)
+        )
+        # Origin-only item: stays in the origin pack only.
+        create_item(graph, "OriginOnlyScript", in_packs=(ORIGIN_PACK,))
         create_relationship(
-            graph, "CoupledIntegration", RelationshipType.USES, "LooseScript"
+            graph, "VariantIntegration", RelationshipType.USES, "OriginOnlyScript"
         )
 
         graph.isolate_managed_packs()
 
         assert (
-            "CoupledIntegration",
+            "VariantIntegration",
             RelationshipType.USES.value,
-            "LooseScript",
+            "OriginOnlyScript",
         ) in edges_of(
             graph
         ), "both endpoints share the origin pack, so the edge is not cross-pack"
 
-    def test_both_in_pack_edges_of_a_tightly_coupled_item_survive(
+    def test_both_in_pack_edges_of_a_variant_item_survive(
         self, graph: ContentGraphInterface
     ) -> None:
         create_pack(graph, ORIGIN_PACK)
         create_pack(
-            graph, TWIN_PACK, managed=True, is_derived=True, derived_from=ORIGIN_PACK
+            graph,
+            MANAGED_VARIANT_PACK,
+            managed=True,
+            is_managed_variant=True,
+            managed_variant_of=ORIGIN_PACK,
         )
-        create_item(graph, "CoupledIntegration", in_packs=(ORIGIN_PACK, TWIN_PACK))
+        create_item(
+            graph, "VariantIntegration", in_packs=(ORIGIN_PACK, MANAGED_VARIANT_PACK)
+        )
 
         graph.isolate_managed_packs()
 
         assert {
-            ("CoupledIntegration", RelationshipType.IN_PACK.value, ORIGIN_PACK),
-            ("CoupledIntegration", RelationshipType.IN_PACK.value, TWIN_PACK),
+            ("VariantIntegration", RelationshipType.IN_PACK.value, ORIGIN_PACK),
+            (
+                "VariantIntegration",
+                RelationshipType.IN_PACK.value,
+                MANAGED_VARIANT_PACK,
+            ),
         } <= edges_of(graph)
 
 
@@ -737,6 +723,26 @@ class TestDependsOnArtifactConsistency:
         graph.isolate_managed_packs()
 
         assert graph._depends_on == {}
+
+
+# 10. Pack self-loops are severed
+
+
+class TestPackSelfLoopIsSevered:
+    """A pack never depends on itself; the ``is_same_node`` guard drops the self-loop."""
+
+    def test_dependency_of_a_pack_on_itself_is_severed(
+        self, graph: ContentGraphInterface
+    ) -> None:
+        create_pack(graph, REGULAR_PACK)
+        create_relationship(
+            graph, REGULAR_PACK, RelationshipType.DEPENDS_ON, REGULAR_PACK
+        )
+
+        severed = graph.isolate_managed_packs()
+
+        assert severed == [(REGULAR_PACK, REGULAR_PACK)]
+        assert pack_dependencies_of(graph, REGULAR_PACK) == set()
 
 
 # End-to-end: a real repository, parsed and built

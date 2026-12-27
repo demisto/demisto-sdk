@@ -381,8 +381,8 @@ def test_MC104_new_xsoar_supported_pack_must_be_managed(
     Then: only unmanaged, xsoar-supported, platform-only packs with an integration fail.
     """
     pack = create_pack_object(
-        paths=["support", "marketplaces", "managed", "managed:platform"],
-        values=[support, marketplaces, managed, managed_platform],
+        paths=["support", "marketplaces", "managed", "managed:platform", "source"],
+        values=[support, marketplaces, managed, managed_platform, "connectus"],
     )
     if has_integration:
         pack.content_items.integration.append(_make_integration("MyIntegration"))
@@ -397,6 +397,53 @@ def test_MC104_new_xsoar_supported_pack_must_be_managed(
     if expected_failures:
         assert pack.object_id in results[0].message
         assert "source: connectus" in results[0].message
+
+
+@pytest.mark.parametrize(
+    "metadata, expected_failures",
+    [
+        pytest.param({"managed": True, "source": "connectus"}, 0, id="connectus"),
+        pytest.param({"managed": True, "source": "agentix"}, 1, id="other source"),
+        pytest.param({"managed": True, "source": ""}, 1, id="empty source"),
+        pytest.param(
+            {
+                "managed": False,
+                "managed:platform": True,
+                "source:platform": "connectus",
+            },
+            0,
+            id="connectus for platform",
+        ),
+        pytest.param(
+            {
+                "managed": False,
+                "managed:platform": True,
+                "source:platform": "agentix",
+            },
+            1,
+            id="other source for platform",
+        ),
+    ],
+)
+def test_MC104_managed_pack_source_must_be_connectus(
+    metadata: dict, expected_failures: int
+):
+    """
+    Given: a managed, xsoar-supported, platform-only pack with an integration.
+    When: running MC104.
+    Then: it passes only when the source resolved for platform is connectus.
+    """
+    metadata = {"support": "xsoar", "marketplaces": ["platform"], **metadata}
+    pack = create_pack_object(paths=list(metadata), values=list(metadata.values()))
+    pack.content_items.integration.append(_make_integration("MyIntegration"))
+
+    results = (
+        NewXsoarSupportedPackMustBeManagedValidator().obtain_invalid_content_items(
+            [pack]
+        )
+    )
+
+    assert len(results) == expected_failures
 
 
 @pytest.mark.parametrize(

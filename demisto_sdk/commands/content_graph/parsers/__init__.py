@@ -14,6 +14,7 @@ __all__ = [
     "IndicatorTypeParser",
     "IntegrationParser",
     "JobParser",
+    "PlatformJobParser",
     "LayoutParser",
     "ListParser",
     "MapperParser",
@@ -42,6 +43,8 @@ __all__ = [
     "AgentixAgentParser",
     "AgentixActionTestParser",
     "AgentixSkillParser",
+    "AgentixHuntPlanParser",
+    "AgentixFlowParser",
 ]
 
 from demisto_sdk.commands.content_graph.parsers.agentix_action import (
@@ -51,6 +54,10 @@ from demisto_sdk.commands.content_graph.parsers.agentix_action_test import (
     AgentixActionTestParser,
 )
 from demisto_sdk.commands.content_graph.parsers.agentix_agent import AgentixAgentParser
+from demisto_sdk.commands.content_graph.parsers.agentix_flow import AgentixFlowParser
+from demisto_sdk.commands.content_graph.parsers.agentix_hunt_plan import (
+    AgentixHuntPlanParser,
+)
 from demisto_sdk.commands.content_graph.parsers.agentix_skill import AgentixSkillParser
 from demisto_sdk.commands.content_graph.parsers.assets_modeling_rule import (
     AssetsModelingRuleParser,
@@ -94,6 +101,7 @@ from demisto_sdk.commands.content_graph.parsers.list import ListParser
 from demisto_sdk.commands.content_graph.parsers.mapper import MapperParser
 from demisto_sdk.commands.content_graph.parsers.modeling_rule import ModelingRuleParser
 from demisto_sdk.commands.content_graph.parsers.parsing_rule import ParsingRuleParser
+from demisto_sdk.commands.content_graph.parsers.platform_job import PlatformJobParser
 from demisto_sdk.commands.content_graph.parsers.playbook import PlaybookParser
 from demisto_sdk.commands.content_graph.parsers.pre_process_rule import (
     PreProcessRuleParser,

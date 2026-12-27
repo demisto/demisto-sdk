@@ -2,15 +2,19 @@ from pathlib import Path
 
 import pytest
 
+from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.objects.agentix_action import (
     AgentixAction,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
 from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.validate.tests.test_tools import (
     create_agentix_action_object,
     create_agentix_agent_object,
+    create_agentix_hunt_plan_object,
     create_agentix_skill_object,
+    create_platform_job_object,
 )
 from demisto_sdk.commands.validate.validators.AG_validators.AG100_is_forbidden_content_item import (
     IsForbiddenContentItemValidator,
@@ -61,13 +65,13 @@ from demisto_sdk.commands.validate.validators.AG_validators.AG118_is_action_eval
 def test_is_forbidden_content_item():
     """
     Given
-    - One valid AgentixAgent item.
+    - One valid AgentixAgent item and one AgentixFlow item.
 
     When
     - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
 
     Then
-    - Make sure one failure is returned and the error message contains the informative message.
+    - Make sure both items fail and the error message contains the informative message.
     """
 
     content_items = [
@@ -89,15 +93,82 @@ def test_is_forbidden_content_item():
             deprecated=False,
             id="",
             node_id="",
-        )
+        ),
+        AgentixFlow(
+            id="flow",
+            node_id="",
+            path=Path("test.yml"),
+            marketplaces=["platform"],
+            name="flow",
+            display_name="flow",
+            description="",
+            fromversion="",
+            toversion="",
+            deprecated=False,
+        ),
     ]
     expected_msg = "The following Agentix related content item 'display Name' should not be uploaded through content repo, please move it to content-test-conf repo."
     results = IsForbiddenContentItemValidator().obtain_invalid_content_items(
         content_items
     )
 
-    assert len(results) == 1
+    assert len(results) == 2
     assert results[0].message == expected_msg
+    assert results[1].content_object.display_name == "flow"
+
+
+def test_is_forbidden_content_item_platform_job():
+    """
+    Given
+    - One PlatformJob item.
+
+    When
+    - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure one failure is returned and the error message contains the informative message.
+    """
+    job = create_platform_job_object(platform_job_name="ForbiddenJob")
+
+    results = IsForbiddenContentItemValidator().obtain_invalid_content_items([job])
+
+    assert len(results) == 1
+    assert results[0].content_object.path == job.path
+    assert results[0].message == (
+        f"The following Agentix related content item '{job.display_name}' should not be "
+        "uploaded through content repo, please move it to content-test-conf repo."
+    )
+
+
+def test_is_forbidden_content_item_platform_job_not_flagged_for_other_types():
+    """
+    Given
+    - One non-LLM Script item (a type that is allowed in the content repository).
+
+    When
+    - Calling the IsForbiddenContentItemValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure no failure is returned.
+    """
+    script = Script(
+        is_llm=False,
+        marketplaces=["xsoar"],
+        id="",
+        script='print("hello world")',
+        node_id="",
+        path=Path("test.yml"),
+        name="test1",
+        fromversion="6.0.0",
+        toversion="8.0.0",
+        display_name="test",
+        deprecated=False,
+        type="python",
+        tags=["test"],
+        skip_prepare=[],
+    )
+
+    assert not IsForbiddenContentItemValidator().obtain_invalid_content_items([script])
 
 
 def test_is_correct_marketplace():
@@ -277,6 +348,72 @@ def test_is_correct_marketplace():
     assert results[0].message == (
         "The following Agentix related content item 'test' should have only marketplace 'platform'."
     )
+
+
+def test_is_correct_marketplace_platform_job():
+    """
+    Given
+    - A PlatformJob item whose marketplaces are empty.
+    - A PlatformJob item whose marketplaces are [platform].
+
+    When
+    - Calling the IsCorrectMPValidator obtain_invalid_content_items function.
+
+    Then
+    - Make sure only the job with empty marketplaces fails.
+    """
+    invalid_job = create_platform_job_object(platform_job_name="InvalidJob")
+    invalid_job.marketplaces = []
+    valid_job = create_platform_job_object(platform_job_name="ValidJob")
+    valid_job.marketplaces = [MarketplaceVersions.PLATFORM]
+
+    results = IsCorrectMPValidator().obtain_invalid_content_items(
+        [invalid_job, valid_job]
+    )
+
+    assert len(results) == 1
+    assert results[0].content_object.path == invalid_job.path
+    assert results[0].message == (
+        f"The following Agentix related content item '{invalid_job.display_name}' "
+        "should have only marketplace 'platform'."
+    )
+
+
+@pytest.mark.parametrize(
+    "marketplaces, is_invalid",
+    [
+        pytest.param(["platform"], False, id="platform-only"),
+        pytest.param(["xsoar"], True, id="other-marketplace"),
+        pytest.param(["platform", "xsoar"], True, id="extra-marketplace"),
+    ],
+)
+def test_is_correct_marketplace_agentix_flow(marketplaces, is_invalid):
+    """
+    Given
+    - An AgentixFlow with the given marketplaces.
+
+    When
+    - Calling the IsCorrectMPValidator obtain_invalid_content_items function.
+
+    Then
+    - Only a flow that is not platform-only fails.
+    """
+    flow = AgentixFlow(
+        id="flow",
+        node_id="",
+        path=Path("test.yml"),
+        marketplaces=marketplaces,
+        name="flow",
+        display_name="flow",
+        description="",
+        fromversion="",
+        toversion="",
+        deprecated=False,
+    )
+
+    results = IsCorrectMPValidator().obtain_invalid_content_items([flow])
+
+    assert len(results) == int(is_invalid)
 
 
 def test_is_valid_color():
@@ -762,6 +899,104 @@ def test_AG111_skill_content_file_exists():
     assert len(results) == 1
     assert "missing its content file" in results[0].message
     assert "missing_body_skill_skill.md" in results[0].message
+
+
+def test_AG111_hunt_plan_content_file_exists():
+    """
+    Given
+    - One hunt plan whose body file (<Name>_huntplan.md) exists.
+    - One hunt plan whose body file is missing.
+
+    When
+    - Calling IsSkillContentFileExistsValidator.obtain_invalid_content_items.
+
+    Then
+    - Only the hunt plan with the missing body file is reported.
+    """
+    valid_item = create_agentix_hunt_plan_object(
+        hunt_plan_name="valid_plan", hunt_plan_content="## Objective\nHunt."
+    )
+    missing_item = create_agentix_hunt_plan_object(hunt_plan_name="missing_plan")
+    item_dir = missing_item.path.parent
+    (item_dir / f"{item_dir.name}_huntplan.md").unlink()
+
+    results = IsSkillContentFileExistsValidator().obtain_invalid_content_items(
+        [valid_item, missing_item]
+    )
+
+    assert len(results) == 1
+    assert "AgentixHuntPlan" in results[0].message
+    assert "missing its content file" in results[0].message
+    assert "missing_plan_huntplan.md" in results[0].message
+
+
+def test_AG111_hunt_plan_empty_content_file():
+    """
+    Given
+    - A hunt plan whose body file exists but is empty.
+
+    When
+    - Calling IsSkillContentFileExistsValidator.obtain_invalid_content_items.
+
+    Then
+    - It is not reported: like skills, AG111 checks existence only.
+    """
+    item = create_agentix_hunt_plan_object(
+        hunt_plan_name="empty_plan", hunt_plan_content=""
+    )
+
+    assert not IsSkillContentFileExistsValidator().obtain_invalid_content_items([item])
+
+
+def test_AG100_agentix_hunt_plan_is_forbidden():
+    """
+    Given
+    - An AgentixHuntPlan item.
+
+    When
+    - Calling IsForbiddenContentItemValidator.obtain_invalid_content_items.
+
+    Then
+    - It is reported, like the other Agentix content types.
+    """
+    item = create_agentix_hunt_plan_object()
+
+    results = IsForbiddenContentItemValidator().obtain_invalid_content_items([item])
+
+    assert len(results) == 1
+
+
+@pytest.mark.parametrize(
+    "category, expected_failures",
+    [
+        pytest.param("Data Enrichment & Threat Intelligence", 0, id="valid"),
+        pytest.param("Not A Category", 1, id="invalid"),
+    ],
+)
+def test_AG102_agentix_hunt_plan_category(mocker, category, expected_failures):
+    """
+    Given
+    - An AgentixHuntPlan item with a valid or an invalid category.
+
+    When
+    - Calling IsValidCategoryValidator.obtain_invalid_content_items.
+
+    Then
+    - Only the invalid category is reported.
+    """
+    from demisto_sdk.commands.validate.validators.AG_validators.AG102_is_valid_category import (
+        IsValidCategoryValidator,
+    )
+
+    mocker.patch(
+        "demisto_sdk.commands.validate.validators.AG_validators.AG102_is_valid_category.get_current_categories",
+        return_value=["Data Enrichment & Threat Intelligence"],
+    )
+    item = create_agentix_hunt_plan_object(paths=["category"], values=[category])
+
+    results = IsValidCategoryValidator().obtain_invalid_content_items([item])
+
+    assert len(results) == expected_failures
 
 
 def test_AG118_action_evaluator_test_file_exists():
@@ -1253,3 +1488,37 @@ def test_AG112_skill_description_counts_toward_budget():
 
     assert len(results) == 1
     assert "is too large" in results[0].message
+
+
+@pytest.mark.parametrize(
+    "marketplaces, expected_failures",
+    [
+        pytest.param(["platform"], 0, id="platform only"),
+        pytest.param(["xsoar"], 1, id="xsoar"),
+        pytest.param(["platform", "xsoar_saas"], 1, id="platform and xsoar_saas"),
+    ],
+)
+def test_is_correct_marketplace_agentix_hunt_plan(marketplaces, expected_failures):
+    """
+    Given
+    - An AgentixHuntPlan item with a given marketplaces list.
+
+    When
+    - Calling the IsCorrectMPValidator (AG101) obtain_invalid_content_items function.
+
+    Then
+    - Only an item whose marketplaces are not exactly ['platform'] fails.
+    """
+    from demisto_sdk.commands.common.constants import MarketplaceVersions
+
+    item = create_agentix_hunt_plan_object()
+    # Set on the model: the parser keeps only 'platform' (the supported marketplace).
+    item.marketplaces = [MarketplaceVersions(mp) for mp in marketplaces]
+    results = IsCorrectMPValidator().obtain_invalid_content_items([item])
+
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert results[0].message == (
+            "The following Agentix related content item 'RMM Abuse Discovery'"
+            " should have only marketplace 'platform'."
+        )

@@ -9,11 +9,15 @@ without standing up a Neo4j graph per case.
 
 import pytest
 
+from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.common.regional_rules import RegionalRules
 from demisto_sdk.commands.common.tools import get_relative_path_from_packs_dir
+from demisto_sdk.commands.content_graph.interface.graph import RuleDuplicatesWithPacks
 from demisto_sdk.commands.validate.tests.test_tools import (
     REPO,
     create_integration_object,
+    create_modeling_rule_object,
+    create_pack_object,
 )
 from demisto_sdk.commands.validate.validators.GR_validators.GR105_duplicate_content_id_all_files import (
     DuplicateContentIdValidatorAllFiles,
@@ -509,3 +513,114 @@ class TestReportedContentObject:
         for result in results:
             reported = get_relative_path_from_packs_dir(str(result.content_object.path))
             assert reported not in result.message
+
+
+class TestStandardConnectorExemption:
+    """GR105 skips only a valid original / Standard Connector copy rule pair, from both sides."""
+
+    @staticmethod
+    def _rule_pair(copy_manual_value=None):
+        """A vendor modeling rule and its Standard Connector copy, each with its (graph) pack model."""
+        with ChangeCWD(REPO.path):
+            vendor_pack = create_pack_object(paths=["managed"], values=[False])
+            copy_pack = create_pack_object(
+                paths=["managed", "source"], values=[True, "standard_connector"]
+            )
+            vendor = create_modeling_rule_object()
+            copy = create_modeling_rule_object()
+        vendor.database_id, copy.database_id = "vendor-node", "copy-node"
+        vendor.marketplaces = [
+            MarketplaceVersions.MarketplaceV2,
+            MarketplaceVersions.PLATFORM,
+        ]
+        copy.marketplaces = [MarketplaceVersions.PLATFORM]
+        copy.original_pack_id = copy_manual_value
+        return vendor, vendor_pack, copy, copy_pack
+
+    @staticmethod
+    def _run(mocker, duplicate_pairs, rule_rows):
+        validator = DuplicateContentIdValidatorAllFiles()
+        mocker.patch.object(RegionalRules, "from_path", return_value=None)
+        graph = mocker.Mock(
+            validate_duplicate_ids=mocker.Mock(return_value=duplicate_pairs),
+            get_rule_duplicates_with_packs=mocker.Mock(return_value=rule_rows),
+        )
+        mocker.patch.object(
+            type(validator),
+            "graph",
+            new_callable=mocker.PropertyMock,
+            return_value=graph,
+        )
+        results = validator.obtain_invalid_content_items_using_graph(
+            [], validate_all_files=True
+        )
+        return results, graph
+
+    def test_valid_pair_is_skipped(self, mocker):
+        """
+        Given:
+        - A vendor modeling rule and a Standard Connector copy with the same name, and copy marketplaces that are a
+          subset of the vendor's and include platform.
+        When:
+        - Running GR105 in all-files mode.
+        Then:
+        - Ensure neither side of the pair is reported.
+        """
+        vendor, vendor_pack, copy, copy_pack = self._rule_pair()
+        rows = [
+            RuleDuplicatesWithPacks(vendor, vendor_pack, [(copy, copy_pack)], None),
+            RuleDuplicatesWithPacks(copy, copy_pack, [(vendor, vendor_pack)], None),
+        ]
+
+        results, _ = self._run(mocker, [(vendor, [copy]), (copy, [vendor])], rows)
+
+        assert results == []
+
+    def test_invalid_pair_is_reported(self, mocker):
+        """
+        Given:
+        - A vendor modeling rule and a Standard Connector copy whose manual original_pack_id points to another
+          managed pack.
+        When:
+        - Running GR105 in all-files mode.
+        Then:
+        - Ensure the duplicate is still reported on both sides (fail closed).
+        """
+        with ChangeCWD(REPO.path):
+            other_copy_pack = create_pack_object(
+                paths=["managed", "source"], values=[True, "standard_connector"]
+            )
+        vendor, vendor_pack, copy, copy_pack = self._rule_pair(
+            copy_manual_value=other_copy_pack.object_id
+        )
+        rows = [
+            RuleDuplicatesWithPacks(vendor, vendor_pack, [(copy, copy_pack)], None),
+            RuleDuplicatesWithPacks(
+                copy, copy_pack, [(vendor, vendor_pack)], other_copy_pack
+            ),
+        ]
+
+        results, _ = self._run(mocker, [(vendor, [copy]), (copy, [vendor])], rows)
+
+        assert {result.content_object.database_id for result in results} == {
+            "vendor-node",
+            "copy-node",
+        }
+
+    def test_non_rule_pair_does_not_run_the_checker(self, mocker):
+        """
+        Given:
+        - Two integrations sharing an ID.
+        When:
+        - Running GR105.
+        Then:
+        - Ensure the pair is reported and the Standard Connector graph query is never run.
+        """
+        with ChangeCWD(REPO.path):
+            item_a = create_integration_object()
+            item_b = create_integration_object()
+
+        results, graph = self._run(mocker, [(item_a, [item_b])], [])
+
+        assert len(results) == 1
+        graph.get_rule_duplicates_with_packs.assert_not_called()

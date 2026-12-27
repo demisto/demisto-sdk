@@ -1,0 +1,11 @@
+commonfields:
+  id: rmm-abuse-discovery
+  version: -1
+name: RMM Abuse Discovery
+description: Find which remote monitoring and management (RMM) and remote access tools run in the tenant, then decide whether any use of them is adversary activity rather than sanctioned IT administration.
+fromversion: 8.15.0
+supportedModules:
+  - agentix
+  - xsiam
+marketplaces:
+  - platform

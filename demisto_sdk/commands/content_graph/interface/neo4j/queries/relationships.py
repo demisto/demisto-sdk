@@ -11,8 +11,8 @@ from demisto_sdk.commands.content_graph.common import (
     RelationshipType,
 )
 from demisto_sdk.commands.content_graph.interface.neo4j.queries.common import (
-    are_in_the_same_split_pack_family,
-    is_managed_or_derived,
+    is_managed,
+    is_same_node,
     labels_of,
     node_map,
     run_query,
@@ -158,9 +158,19 @@ def build_in_pack_relationships_query() -> str:
     return f"""// Creates IN_PACK relationships between content items and their packs.
 UNWIND $data AS rel_data
 
-// Get the pack and the content item with the specified properties
-MATCH (content_item:{ContentType.BASE_NODE}{build_source_properties()})
+// Get the pack and all the content items with the specified properties
 MATCH (pack:{ContentType.PACK}{build_target_properties()})
+MATCH (content_item:{ContentType.BASE_NODE}{build_source_properties()})
+WITH rel_data, pack, collect(DISTINCT content_item) AS candidates
+
+// A single candidate is linked as is.
+// Several candidates (same id in different packs) are linked only if they are located under the pack's directory.
+// The trailing "/" prevents prefix collisions between packs (e.g. Packs/Foo vs Packs/FooBar).
+WITH pack, CASE
+    WHEN size(candidates) = 1 THEN candidates
+    ELSE [candidate IN candidates WHERE candidate.path STARTS WITH pack.path + "/"]
+END AS content_items
+UNWIND content_items AS content_item
 
 // Get/create the relationship
 MERGE (content_item)-[r:{RelationshipType.IN_PACK}]->(pack)
@@ -195,14 +205,14 @@ UNWIND $data AS rel_data
 MATCH (p1:{ContentType.PACK}{{object_id: rel_data.source}}),
     (p2:{ContentType.PACK}{{object_id: rel_data.target}})
 
-// A pack and its derived twin are two representations of the same source
-// directory, and managed/derived packs ship as self-contained units, so
-// neither may carry a pack-level dependency. Metadata-declared edges are
-// guarded here because remove_existing_depends_on_relationships only clears
-// edges with from_metadata = false, so these are never recalculated.
-WHERE NOT {are_in_the_same_split_pack_family("p1", "p2")}
-AND NOT {is_managed_or_derived("p1")}
-AND NOT {is_managed_or_derived("p2")}
+// Managed packs (including managed variants) ship as self-contained units, so
+// they may not carry a pack-level dependency, and a pack may not depend on
+// itself. Metadata-declared edges are guarded here because
+// remove_existing_depends_on_relationships only clears edges with
+// from_metadata = false, so these are never recalculated.
+WHERE NOT {is_same_node("p1", "p2")}
+AND NOT {is_managed("p1")}
+AND NOT {is_managed("p2")}
 
 // Create the relationship, and mark as "from_metadata".
 // CREATE rather than MERGE: target_min_version is null whenever the dependency

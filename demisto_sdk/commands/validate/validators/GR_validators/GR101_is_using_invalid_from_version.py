@@ -7,6 +7,8 @@ from demisto_sdk.commands.common.tools import get_relative_path_from_packs_dir
 from demisto_sdk.commands.content_graph.objects import (
     AgentixAction,
     AgentixAgent,
+    AgentixFlow,
+    AgentixHuntPlan,
     AgentixSkill,
     CaseField,
     CaseLayout,
@@ -29,6 +31,7 @@ from demisto_sdk.commands.content_graph.objects import (
     ModelingRule,
     Pack,
     ParsingRule,
+    PlatformJob,
     Playbook,
     Report,
     Script,
@@ -81,6 +84,9 @@ ContentTypes = Union[
     AgentixAction,
     AgentixAgent,
     AgentixSkill,
+    AgentixHuntPlan,
+    PlatformJob,
+    AgentixFlow,
 ]
 
 

@@ -10,7 +10,10 @@ from demisto_sdk.commands.common.tools import (
     get_value,
     remove_ci_injected_keys,
 )
-from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.content_graph.common import (
+    ORIGINAL_PACK_ID_KEY,
+    ContentType,
+)
 from demisto_sdk.commands.content_graph.parsers.yaml_content_item import (
     YAMLContentItemParser,
 )
@@ -51,6 +54,11 @@ class ModelingRuleParser(YAMLContentItemParser, content_type=ContentType.MODELIN
     @property
     def rules_key(self) -> Optional[str]:
         return get_value(self.yml_data, self.field_mapping.get("rules_key", ""))
+
+    @property
+    def original_pack_id(self) -> Optional[str]:
+        """The manually set original pack ID; a missing key or an empty value returns None."""
+        return self.yml_data.get(ORIGINAL_PACK_ID_KEY) or None
 
     @property
     def supported_marketplaces(self) -> Set[MarketplaceVersions]:

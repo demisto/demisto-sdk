@@ -1,30 +1,15 @@
-from pathlib import Path
-from typing import List
-
 import pytest
 
-from demisto_sdk.commands.common.constants import MarketplaceVersions
-from demisto_sdk.commands.content_graph.common import (
-    TIGHTLY_COUPLED_TYPES,
-    ContentType,
-)
-from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
-from demisto_sdk.commands.content_graph.objects.integration import Integration
-from demisto_sdk.commands.content_graph.objects.pack import Pack
-from demisto_sdk.commands.content_graph.objects.pack_content_items import (
-    PackContentItems,
-)
-from demisto_sdk.commands.content_graph.objects.playbook import Playbook
-from demisto_sdk.commands.content_graph.objects.test_playbook import TestPlaybook
 from demisto_sdk.commands.validate.tests.test_tools import (
+    create_modeling_rule_object,
     create_pack_object,
 )
 from demisto_sdk.commands.validate.validators.MC_validators.MC101_managed_pack_has_deployment_json import (
     DEPLOYMENT_JSON_FILENAME,
     ManagedPackHasDeploymentJsonValidator,
 )
-from demisto_sdk.commands.validate.validators.MC_validators.MC102_no_loose_item_added_to_tightly_coupled_pack import (
-    NoLooseItemAddedToTightlyCoupledPackValidator,
+from demisto_sdk.commands.validate.validators.MC_validators.MC103_manual_original_pack_id import (
+    ManualOriginalPackIdValidator,
 )
 
 
@@ -94,183 +79,59 @@ def test_ManagedPackHasDeploymentJsonValidator_error_message():
     assert "managed" in invalid_content_items[0].message
 
 
-# MC102 - NoLooseItemAddedToTightlyCoupledPackValidator
+OWN_PACK = (
+    "<own pack>"  # Placeholder for the rule's own pack ID, resolved inside the test.
+)
 
-PACK_ID = "TestPack"
 
+@pytest.mark.parametrize(
+    "original_pack_id, managed, expected_reason",
+    [
+        pytest.param("VendorPack", True, None, id="valid-manual-value"),
+        pytest.param(None, False, None, id="no-original-pack-id"),
+        pytest.param("", True, "the value is empty", id="empty-value"),
+        pytest.param(
+            "VendorPack",
+            False,
+            "it is allowed only in a managed (Standard Connector) pack",
+            id="not-managed",
+        ),
+        pytest.param(
+            OWN_PACK, True, "it must not point to the item's own pack", id="own-pack-id"
+        ),
+    ],
+)
+def test_ManualOriginalPackIdValidator(
+    original_pack_id: str | None, managed: bool, expected_reason: str | None
+):
+    """
+    Given:
+        - A Modeling Rule with or without an original_pack_id key, in a managed or non-managed pack.
 
-def _make_integration(object_id: str, deprecated: bool = False) -> Integration:
-    return Integration(
-        id=object_id,
-        content_type=ContentType.INTEGRATION,
-        node_id=f"{ContentType.INTEGRATION}:{object_id}",
-        path=Path(f"{object_id}.yml"),
-        fromversion="6.0.0",
-        toversion="99.99.99",
-        display_name=object_id,
-        name=object_id,
-        marketplaces=[MarketplaceVersions.XSOAR],
-        deprecated=deprecated,
-        type="python3",
-        docker_image="demisto/python3:3.10.11.54799",
-        category="Utilities",
-        commands=[],
+    When:
+        - Running ManualOriginalPackIdValidator.obtain_invalid_content_items.
+
+    Then:
+        - No result for a valid manual value in a managed pack, or when the key is absent.
+        - One result with the matching reason otherwise.
+    """
+    pack = create_pack_object(paths=["managed"], values=[managed])
+    value = pack.object_id if original_pack_id == OWN_PACK else original_pack_id
+    paths, values = (
+        (["original_pack_id"], [value])
+        if original_pack_id is not None
+        else (None, None)
+    )
+    modeling_rule = create_modeling_rule_object(paths=paths, values=values)
+    modeling_rule.pack = pack
+
+    results = ManualOriginalPackIdValidator().obtain_invalid_content_items(
+        [modeling_rule]
     )
 
-
-def _make_playbook(object_id: str) -> Playbook:
-    return Playbook(
-        id=object_id,
-        content_type=ContentType.PLAYBOOK,
-        node_id=f"{ContentType.PLAYBOOK}:{object_id}",
-        path=Path(f"{object_id}.yml"),
-        fromversion="6.0.0",
-        toversion="99.99.99",
-        display_name=object_id,
-        name=object_id,
-        marketplaces=[MarketplaceVersions.XSOAR],
-        deprecated=False,
-        is_test=False,
-    )
-
-
-def _make_test_playbook(object_id: str) -> TestPlaybook:
-    return TestPlaybook(
-        id=object_id,
-        content_type=ContentType.TEST_PLAYBOOK,
-        node_id=f"{ContentType.TEST_PLAYBOOK}:{object_id}",
-        path=Path(f"{object_id}.yml"),
-        fromversion="6.0.0",
-        toversion="99.99.99",
-        display_name=object_id,
-        name=object_id,
-        marketplaces=[MarketplaceVersions.XSOAR],
-        deprecated=False,
-        is_test=True,
-    )
-
-
-# Maps the content types used here to their `PackContentItems` field.
-CONTENT_TYPE_TO_PACK_FIELD = {
-    ContentType.INTEGRATION: "integration",
-    ContentType.PLAYBOOK: "playbook",
-    ContentType.TEST_PLAYBOOK: "test_playbook",
-}
-
-
-def _make_pack(
-    content_items: List[ContentItem],
-    support: str = "xsoar",
-) -> Pack:
-    """Build a real ``Pack`` with the given items; ``support`` matters, since only xsoar packs are split."""
-    pack_content_items = PackContentItems()
-    for item in content_items:
-        getattr(
-            pack_content_items, CONTENT_TYPE_TO_PACK_FIELD[item.content_type]
-        ).append(item)
-
-    pack = Pack(
-        object_id=PACK_ID,
-        content_type=ContentType.PACK,
-        node_id=f"Pack:{PACK_ID}",
-        path=Path(PACK_ID),
-        name=PACK_ID,
-        display_name=PACK_ID,
-        marketplaces=[MarketplaceVersions.XSOAR],
-        current_version="1.0.0",
-        description="A pack used to exercise MC102.",
-        created="2024-01-01T00:00:00Z",
-        support=support,
-        author="Cortex XSOAR",
-        certification="certified",
-        hidden=False,
-        deprecated=False,
-        tags=[],
-        categories=[],
-        useCases=[],
-        keywords=[],
-        contentItems=pack_content_items,
-    )
-    for item in content_items:
-        item.pack = pack
-    return pack
-
-
-def test_MC102_loosely_coupled_item_added_to_fully_tightly_coupled_pack_fails():
-    """A loose playbook added to a fully tightly coupled pack is reported."""
-    assert (
-        ContentType.INTEGRATION in TIGHTLY_COUPLED_TYPES
-        and ContentType.PLAYBOOK not in TIGHTLY_COUPLED_TYPES
-    ), "test premise: an integration is tightly coupled and a playbook is loosely coupled"
-    added_playbook = _make_playbook("MyPlaybook")
-    _make_pack([_make_integration("MyIntegration"), added_playbook])
-
-    results = (
-        NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
-            [added_playbook]
-        )
-    )
-
+    if expected_reason is None:
+        assert not results
+        return
     assert len(results) == 1
-    assert "MyPlaybook" in results[0].message
-    assert PACK_ID in results[0].message
-
-
-def test_MC102_tightly_coupled_item_added_to_fully_tightly_coupled_pack_passes():
-    """A tightly coupled integration added to a tightly coupled pack is not reported."""
-    added_integration = _make_integration("NewIntegration")
-    _make_pack([_make_integration("MyIntegration"), added_integration])
-
-    assert not NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
-        [added_integration]
-    )
-
-
-def test_MC102_pack_already_holding_a_loosely_coupled_item_passes():
-    """A pack that already mixed couplings is not reported."""
-    added_playbook = _make_playbook("NewPlaybook")
-    _make_pack(
-        [
-            _make_integration("MyIntegration"),
-            _make_playbook("ExistingPlaybook"),
-            added_playbook,
-        ]
-    )
-
-    assert not NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
-        [added_playbook]
-    )
-
-
-def test_MC102_brand_new_pack_passes():
-    """A brand-new pack, whose every item is part of this change, is not reported."""
-    added_integration = _make_integration("MyIntegration")
-    added_playbook = _make_playbook("MyPlaybook")
-    _make_pack([added_integration, added_playbook])
-
-    assert not NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
-        [added_integration, added_playbook]
-    )
-
-
-def test_MC102_non_xsoar_supported_pack_passes():
-    """A partner-supported pack never splits, so it is not reported."""
-    added_playbook = _make_playbook("MyPlaybook")
-    _make_pack(
-        [_make_integration("MyIntegration"), added_playbook],
-        support="partner",
-    )
-
-    assert not NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
-        [added_playbook]
-    )
-
-
-def test_MC102_added_test_playbook_is_ignored():
-    """An added test playbook is not reported: test items never reach Managed Content."""
-    added_test_playbook = _make_test_playbook("MyTestPlaybook")
-    _make_pack([_make_integration("MyIntegration"), added_test_playbook])
-
-    assert not NoLooseItemAddedToTightlyCoupledPackValidator().obtain_invalid_content_items(
-        [added_test_playbook]
-    )
+    assert results[0].message.startswith("The original_pack_id key in ")
+    assert expected_reason in results[0].message

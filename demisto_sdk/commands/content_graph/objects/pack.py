@@ -39,8 +39,6 @@ from demisto_sdk.commands.common.tools import (
     write_dict,
 )
 from demisto_sdk.commands.content_graph.common import (
-    DERIVED_PACK_ALLOWED_SUPPORT_LEVELS,
-    ENABLE_SPLIT_PACKS,
     PACK_METADATA_FILENAME,
     VERSION_CONFIG_FILENAME,
     ContentType,
@@ -48,9 +46,6 @@ from demisto_sdk.commands.content_graph.common import (
     PackDestination,
     Relationships,
     RelationshipType,
-    derived_pack_exclusions,
-    is_deprecated_content_item,
-    is_deprecated_pack,
     replace_marketplace_references,
 )
 from demisto_sdk.commands.content_graph.objects.base_content import (
@@ -160,11 +155,10 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
 
     is_content_private_only: bool = False
 
-    # Split-pack / derived-pack fields
-    is_derived: bool = False
-    derived_from: Optional[str] = None
-    # All source-pack items tightly coupled; propagated to the twin and dumped only as ``exclusivelyManagedPaired``.
-    exclusively_managed_paired: bool = Field(False, exclude=True)
+    # Managed-variant fields (set by ``ManagedVariantParser``). Kept in ``to_dict()`` for the graph node,
+    # but excluded from ``metadata.json`` in ``dump_metadata``.
+    is_managed_variant: bool = False
+    managed_variant_of: Optional[str] = None
 
     @classmethod
     def from_orm(cls, obj) -> "Pack":
@@ -195,70 +189,6 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
         if self.managed:
             return PackDestination.MANAGED_CONTENT
         return PackDestination.MARKETPLACE
-
-    def _is_item_tightly_coupled(self, content_item: ContentItem) -> bool:
-        """True when the item is tightly coupled: not deprecated and not opted out. Mirrors ``PackParser._is_item_tightly_coupled``."""
-        if content_item.exclude_from_tightly_coupled:
-            return False
-        if is_deprecated_content_item(content_item):
-            return False
-        return content_item.content_type.is_tightly_coupled
-
-    def _is_derived_pack_eligible(self) -> bool:
-        """True when the pack may yield a derived pack. Mirrors ``PackParser._is_derived_pack_eligible`` - keep in sync."""
-        pack_id = self.object_id or ""
-        if self.managed:
-            return False
-        if (self.support or "").casefold() not in DERIVED_PACK_ALLOWED_SUPPORT_LEVELS:
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: support level "
-                f"'{self.support}' is not one of {sorted(DERIVED_PACK_ALLOWED_SUPPORT_LEVELS)}"
-            )
-            return False
-        if is_deprecated_pack(self):
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: the pack is deprecated"
-            )
-            return False
-        if self.hidden:
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: the pack is hidden"
-            )
-            return False
-        if pack_id.casefold() in derived_pack_exclusions():
-            logger.debug(
-                f"Pack '{pack_id}' is not derived-pack eligible: it is listed in the exclusion list"
-            )
-            return False
-        return True
-
-    def is_managed_paired(self) -> bool:
-        """True when the pack is one half of a marketplace/managed pair. Mirrors ``PackParser._generate_derived_pack``."""
-        if self.is_derived:
-            return True
-        if not self._is_derived_pack_eligible():
-            return False
-        return any(
-            self._is_item_tightly_coupled(content_item)
-            for content_item in self.content_items
-        )
-
-    def is_exclusively_managed_paired(self) -> bool:
-        """``all`` sibling of ``is_managed_paired``; a derived twin returns the value propagated from its source pack."""
-        if self.is_derived:
-            return self.exclusively_managed_paired
-        if not self.is_managed_paired():
-            return False
-        considered = [
-            content_item
-            for content_item in self.content_items
-            if content_item.content_type not in CONTENT_TYPES_EXCLUDED_FROM_UPLOAD
-        ]
-        if not considered:
-            return False
-        return all(
-            self._is_item_tightly_coupled(content_item) for content_item in considered
-        )
 
     @property
     def ignored_errors(self) -> List[str]:
@@ -545,6 +475,9 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
             "email",
             "database_id",
             IS_CONTENT_PRIVATE_ONLY_KEY,
+            # Managed-variant markers are graph / pack_destinations data only, never metadata.json.
+            "is_managed_variant",
+            "managed_variant_of",
         }
         if strip_internal:
             # Strip `internal` so the uploaded pack will be visible to the user.
@@ -577,11 +510,6 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
                 strip_internal=strip_internal,
             )
         )
-        # CIAC-16414: emit ``managedPaired``; omitted entirely while ENABLE_SPLIT_PACKS is off.
-        if ENABLE_SPLIT_PACKS:
-            metadata["managedPaired"] = self.is_managed_paired()
-            # Pack level only: True when every non-test item is tightly coupled.
-            metadata["exclusivelyManagedPaired"] = self.is_exclusively_managed_paired()
         self._clean_empty_supportedModuels_from_commands(
             metadata.get("contentItems", {})
         )
@@ -692,14 +620,6 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
                         f"SKIPPING dump {content_item.content_type} {content_item.normalize_name}"
                         f"to destination {marketplace=}"
                         f" - content item has marketplaces {content_item.marketplaces}"
-                    )
-                    continue
-
-                # Derived packs only include tightly coupled items
-                if self.is_derived and not self._is_item_tightly_coupled(content_item):
-                    logger.debug(
-                        f"SKIPPING dump {content_item.content_type} {content_item.normalize_name}"
-                        f" — derived pack only includes tightly coupled items"
                     )
                     continue
 
@@ -959,8 +879,9 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
             )
 
     def to_nodes(self) -> Nodes:
-        # The twin shares the source pack's item objects, so only the source emits item nodes (CREATE, no constraint).
-        if self.is_derived:
+        # The managed variant shares the original pack's item objects, so only the original emits item nodes
+        # (CREATE, no constraint).
+        if self.is_managed_variant:
             return Nodes(self.to_dict())
         return Nodes(
             self.to_dict(),
@@ -968,9 +889,9 @@ class Pack(BaseContent, PackMetadata, content_type=ContentType.PACK):
         )
 
     def save(self):
-        # A derived pack is virtual: ``self.path`` is the source pack's dir, so saving would overwrite its metadata.
-        if self.is_derived:
-            logger.debug(f"Skipping save for derived pack {self.object_id}")
+        # A managed variant is virtual: ``self.path`` is the original pack's dir, so saving would overwrite its metadata.
+        if self.is_managed_variant:
+            logger.debug(f"Skipping save for managed variant {self.object_id}")
             return
         file_path = self.path / PACK_METADATA_FILENAME
         data = get_file(file_path)

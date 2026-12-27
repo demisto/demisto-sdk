@@ -1,9 +1,40 @@
+import datetime
 from io import StringIO
+from typing import Any
 
 from ruamel.yaml import YAML  # noqa:TID251 - this is the handler
+from ruamel.yaml.constructor import SafeConstructor  # noqa:TID251 - this is the handler
 
 from demisto_sdk.commands.common.handlers.handlers_utils import order_dict
 from demisto_sdk.commands.common.handlers.xsoar_handler import XSOAR_Handler
+
+TIMESTAMP_TAG = "tag:yaml.org,2002:timestamp"
+
+
+class _NaiveUTCTimestampSafeConstructor(SafeConstructor):
+    """
+    SafeConstructor that returns timestamps as naive UTC datetimes.
+
+    ruamel.yaml<0.18 converted timestamps with a timezone ('Z', '+hh:mm') to naive UTC datetimes,
+    while ruamel.yaml>=0.18 returns timezone-aware ones. When dumped, an aware datetime becomes
+    '0001-01-01 00:00:00+00:00', which the server rejects (it expects RFC3339).
+    Keeps the behavior identical across versions (see demisto-sdk PR #5591).
+    Registered on this subclass only, so ruamel's own SafeConstructor is not modified.
+    """
+
+    def construct_yaml_timestamp_naive(
+        self, node: Any, values: Any = None
+    ) -> datetime.date:
+        value = self.construct_yaml_timestamp(node, values)
+        if isinstance(value, datetime.datetime) and value.tzinfo is not None:
+            offset = value.utcoffset() or datetime.timedelta(0)
+            return value.replace(tzinfo=None) - offset
+        return value
+
+
+_NaiveUTCTimestampSafeConstructor.add_constructor(
+    TIMESTAMP_TAG, _NaiveUTCTimestampSafeConstructor.construct_yaml_timestamp_naive
+)
 
 
 class RUAMEL_Handler(XSOAR_Handler):
@@ -39,6 +70,8 @@ class RUAMEL_Handler(XSOAR_Handler):
     def yaml(self) -> YAML:
         """Creating an instance of ruamel for each command. Best practice by ruamel"""
         yaml = YAML(typ=self._typ)
+        if self._typ == "safe":
+            yaml.Constructor = _NaiveUTCTimestampSafeConstructor
         yaml.allow_duplicate_keys = self._allow_duplicate_keys
         yaml.preserve_quotes = self._preserve_quotes
         yaml.width = self._width

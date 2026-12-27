@@ -1,0 +1,16 @@
+type: map
+mapping:
+  id:
+    type: str
+    required: true
+  version:
+    type: int
+    required: true
+  name:
+    type: str
+    required: true
+  jobType:
+    type: str
+    required: true
+  is_content_private:
+    type: bool

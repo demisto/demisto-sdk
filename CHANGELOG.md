@@ -1,4 +1,20 @@
 # Changelog
+## 1.39.18 (2026-12-21)
+### Breaking
+* Values from the `.demisto-sdk-conf` configuration file no longer override options that were explicitly passed on the command line or set through an environment variable. The precedence is now command line, then environment variable, then configuration file, then the option's default. [#5569](https://github.com/demisto/demisto-sdk/pull/5569)
+
+### Feature
+* Added support for Standard Connector packs. [#5590](https://github.com/demisto/demisto-sdk/pull/5590)
+* Added support for the new `PlatformJob` content item type (Platform Jobs). [#5576](https://github.com/demisto/demisto-sdk/pull/5576)
+* Added support for the new `AgentixHuntPlan` content item type (Hunt Plans). [#5579](https://github.com/demisto/demisto-sdk/pull/5579)
+* Added the AgentixFlow content type, with graph parsing and preparation for upload. A flow is a `<Flow>.yml` content item with LangGraph code under `src/`. On dump, the SDK ships `agentixflow-<Flow>.yml`, with an `artifact` field set to the name of the shipped `agentixflow-<Flow>.zip`, a deterministic zip of the `src/` code. [#5559](https://github.com/demisto/demisto-sdk/pull/5559)
+* Added support for the "identity_threat" supported module. [#5589](https://github.com/demisto/demisto-sdk/pull/5589)
+
+### Fix
+* Updated the **CO118** validation to expect the new connection description wording ("Enter the secrets to securely authorize the connection"). [#5585](https://github.com/demisto/demisto-sdk/pull/5585)
+* Fixed an issue where the `.demisto-sdk-conf` configuration file was ignored by the **pre-commit** command, and had no effect on the **format**, **zip-packs**, **update-release-notes** and **error-code** commands. The configuration file is now applied to every command. [#5569](https://github.com/demisto/demisto-sdk/pull/5569)
+
+
 ## 1.39.17 (2026-12-13)
 ### Feature
 * Added support for the "data_pipeline_gb" supported module and connector license. [#5583](https://github.com/demisto/demisto-sdk/pull/5583)

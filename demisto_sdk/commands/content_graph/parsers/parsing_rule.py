@@ -3,7 +3,10 @@ from pathlib import Path
 from typing import List, Optional, Set
 
 from demisto_sdk.commands.common.constants import MarketplaceVersions
-from demisto_sdk.commands.content_graph.common import ContentType
+from demisto_sdk.commands.content_graph.common import (
+    ORIGINAL_PACK_ID_KEY,
+    ContentType,
+)
 from demisto_sdk.commands.content_graph.parsers.yaml_content_item import (
     YAMLContentItemParser,
 )
@@ -28,6 +31,11 @@ class ParsingRuleParser(YAMLContentItemParser, content_type=ContentType.PARSING_
     def field_mapping(self):
         super().field_mapping.update({"object_id": "id"})
         return super().field_mapping
+
+    @property
+    def original_pack_id(self) -> Optional[str]:
+        """The manually set original pack ID; a missing key or an empty value returns None."""
+        return self.yml_data.get(ORIGINAL_PACK_ID_KEY) or None
 
     @property
     def supported_marketplaces(self) -> Set[MarketplaceVersions]:

@@ -2341,6 +2341,28 @@ def test_check_file_relevance_and_format_path_non_formatted_relevant_file(mocker
     ) == (input_file_path, "", True)
 
 
+def test_run_validations_on_file_skips_agentix_flow(pack):
+    """
+    Given
+    - An AgentixFlow yml (``AgentixFlows/<Flow>/<Flow>.yml``).
+
+    When
+    - Running the old validate flow on it.
+
+    Then
+    - The file is skipped, like the other Agentix types, instead of failing
+      with BA102 (file type not supported).
+    """
+    flow = pack.create_agentix_flow(
+        "MyFlow",
+        {"id": "my-flow", "version": -1, "name": "my-flow", "description": "d"},
+    )
+    validate_manager = OldValidateManager(check_is_unskipped=False)
+
+    assert validate_manager.run_validations_on_file(str(flow.path), {})
+    assert str(flow.path) in validate_manager.ignored_files
+
+
 @pytest.mark.parametrize(
     "input_file_path",
     [

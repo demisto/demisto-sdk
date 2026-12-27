@@ -11,6 +11,7 @@ from ruamel.yaml.scalarstring import (  # noqa: TID251 - only importing FoldedSc
 )
 
 from demisto_sdk.commands.common.constants import (
+    AGENTIX_HUNT_PLAN_DIR,
     DEMISTO_SDK_NEO4J_DATABASE_HTTP,
     DEMISTO_SDK_NEO4J_DATABASE_URL,
     DEMISTO_SDK_NEO4J_PASSWORD,
@@ -20,7 +21,6 @@ from demisto_sdk.commands.common.constants import (
     KNOWLEDGE_DIR,
     PACK_NAME_DEPRECATED_REGEX,
     PACKS_FOLDER,
-    XSOAR_SUPPORT,
     MarketplaceVersions,
 )
 from demisto_sdk.commands.common.git_content_config import GitContentConfig
@@ -119,7 +119,10 @@ class ContentType(StrEnum):
     AGENTIX_ACTION = "AgentixAction"
     AGENTIX_ACTION_TEST = "AgentixActionTest"
     AGENTIX_SKILL = "AgentixSkill"
+    AGENTIX_HUNT_PLAN = "AgentixHuntPlan"
+    AGENTIX_FLOW = "AgentixFlow"
     KNOWLEDGE = "Knowledge"
+    PLATFORM_JOB = "PlatformJob"
     CONNECTOR = "Connector"
 
     @property
@@ -278,15 +281,22 @@ class ContentType(StrEnum):
             # is not to the content item directory or file
             if path.parts[-2] == KNOWLEDGE_DIR or path.parts[-3] == KNOWLEDGE_DIR:
                 return cls.KNOWLEDGE
+            elif (
+                path.parts[-2] == AGENTIX_HUNT_PLAN_DIR
+                or path.parts[-3] == AGENTIX_HUNT_PLAN_DIR
+            ):
+                return cls.AGENTIX_HUNT_PLAN
             elif path.parts[-2][:-1] in ContentType.values():
                 content_type_dir = path.parts[-2]
             elif path.parts[-3][:-1] in ContentType.values():
                 content_type_dir = path.parts[-3]
             else:
                 raise ValueError(f"Could not find content type in path {path}")
-        # Knowledge uses a singular folder name (no trailing 's')
+        # Knowledge and AgentixHuntPlan use a singular folder name (no trailing 's')
         if content_type_dir == KNOWLEDGE_DIR:
             return cls.KNOWLEDGE
+        if content_type_dir == AGENTIX_HUNT_PLAN_DIR:
+            return cls.AGENTIX_HUNT_PLAN
         return cls(content_type_dir[:-1])  # remove the `s`
 
     @staticmethod
@@ -299,6 +309,8 @@ class ContentType(StrEnum):
             return f"{ContentType.CLASSIFIER}s"
         if self == ContentType.KNOWLEDGE:
             return KNOWLEDGE_DIR
+        if self == ContentType.AGENTIX_HUNT_PLAN:
+            return AGENTIX_HUNT_PLAN_DIR
         return f"{self.value}s"
 
     @staticmethod
@@ -330,21 +342,6 @@ class ContentType(StrEnum):
     @staticmethod
     def content_items() -> Iterator["ContentType"]:
         return ContentType.non_abstracts(include_non_content_items=False)
-
-    @property
-    def is_tightly_coupled(self) -> bool:
-        """Whether this content type travels with the pack to Managed Content."""
-        return self in TIGHTLY_COUPLED_TYPES
-
-    @classmethod
-    def tightly_coupled_types(cls) -> "frozenset[ContentType]":
-        """The frozenset of tightly coupled content types."""
-        return TIGHTLY_COUPLED_TYPES
-
-    @classmethod
-    def loosely_coupled_types(cls) -> "frozenset[ContentType]":
-        """The loosely coupled content types - Marketplace only."""
-        return frozenset(cls.content_items()) - TIGHTLY_COUPLED_TYPES
 
     @staticmethod
     def threat_intel_report_types() -> List["ContentType"]:
@@ -415,6 +412,10 @@ class ContentType(StrEnum):
             return "Actions"
         elif self == ContentType.AGENTIX_SKILL:
             return "Skills"
+        elif self == ContentType.AGENTIX_HUNT_PLAN:
+            return "Hunt Plans"
+        elif self == ContentType.AGENTIX_FLOW:
+            return "Flows"
         elif self == ContentType.KNOWLEDGE:
             return "Knowledge"
         separated_str = pascalToSpace(self)
@@ -445,32 +446,18 @@ class ContentType(StrEnum):
             return ContentType.AGENTIX_ACTION
         elif header == "Skills":
             return ContentType.AGENTIX_SKILL
+        elif header == "Hunt Plans":
+            return ContentType.AGENTIX_HUNT_PLAN
+        elif header == "Flows":
+            return ContentType.AGENTIX_FLOW
         elif header == "Knowledge":
             return ContentType.KNOWLEDGE
         normalized_header = header.rstrip("s").replace(" ", "_").upper()
         return ContentType[normalized_header]
 
 
-# Coupling classification: which content types travel with the pack to Managed Content.
-
-TIGHTLY_COUPLED_TYPES: frozenset[ContentType] = frozenset(
-    {
-        ContentType.INTEGRATION,
-        ContentType.MODELING_RULE,
-        ContentType.PARSING_RULE,
-        ContentType.ASSETS_MODELING_RULE,
-        ContentType.MAPPER,
-        ContentType.CLASSIFIER,
-        ContentType.INCIDENT_FIELD,
-        ContentType.INCIDENT_TYPE,
-        ContentType.INDICATOR_FIELD,
-        ContentType.INDICATOR_TYPE,
-        ContentType.CASE_FIELD,
-    }
-)
-
-# Item-level opt-out key from tight coupling; same spelling in yml and json.
-EXCLUDE_FROM_TIGHTLY_COUPLED_KEY: str = "excludefromtightlycoupled"
+# Modeling/parsing rule key holding the ID of the pack that owns the original (same-ID) rule.
+ORIGINAL_PACK_ID_KEY: str = "original_pack_id"
 
 
 class PackDestination(str, enum.Enum):
@@ -480,42 +467,11 @@ class PackDestination(str, enum.Enum):
     MANAGED_CONTENT = "managed_content"
 
 
-DERIVED_PACK_SUFFIX = "Managed"
-
-# Feature flag: when False, derived pack generation is skipped entirely.
-ENABLE_SPLIT_PACKS = os.getenv("ENABLE_SPLIT_PACKS", "false").lower() == "true"
-
-# Default feature name a derived pack is published under: <bucket>/<bucket_path>/<source>/<pack_id>/.
-DEFAULT_DERIVED_PACK_SOURCE = "connectus"
+# Suffix of the managed variant generated for a pack with ``derivedSource``: <pack_id>Managed.
+MANAGED_VARIANT_SUFFIX = "Managed"
 
 
-def resolve_derived_pack_source(pack_derived_source: Optional[str] = None) -> str:
-    """Resolve a derived pack's source: pack metadata > DERIVED_PACK_SOURCE env > default; env read per call."""
-    if pack_derived_source:
-        return pack_derived_source
-    return os.getenv("DERIVED_PACK_SOURCE") or DEFAULT_DERIVED_PACK_SOURCE
-
-
-# Env var: comma-separated pack ids that must never yield a derived pack.
-DERIVED_PACKS_EXCLUDE_ENV = "DERIVED_PACKS_EXCLUDE"
-
-# Only xsoar-supported packs are split-eligible.
-DERIVED_PACK_ALLOWED_SUPPORT_LEVELS: frozenset[str] = frozenset({XSOAR_SUPPORT})
-
-DERIVED_PACKS_EXCLUDE_SEPARATOR = ","
-
-
-def derived_pack_exclusions() -> frozenset[str]:
-    """Pack ids excluded from splitting, read per call from DERIVED_PACKS_EXCLUDE (casefolded, blanks dropped)."""
-    raw = os.getenv(DERIVED_PACKS_EXCLUDE_ENV) or ""
-    return frozenset(
-        entry.strip().casefold()
-        for entry in raw.split(DERIVED_PACKS_EXCLUDE_SEPARATOR)
-        if entry.strip()
-    )
-
-
-# Canonical deprecation rule, used by the split-pack logic only; legacy per-entity properties are untouched.
+# Canonical deprecation rule, used by the managed-variant rules; legacy per-entity properties are untouched.
 
 # Explicit deprecation field; same key in pack_metadata.json and item yml/json.
 DEPRECATED_FIELD = "deprecated"
@@ -557,6 +513,15 @@ def is_deprecated_pack(pack: Any) -> bool:
         description=getattr(pack, "description", None),
         deprecated_field=metadata.get(DEPRECATED_FIELD)
         or getattr(pack, DEPRECATED_FIELD, None),
+    )
+
+
+def should_generate_managed_variant(pack: Any) -> bool:
+    """The three F4 conditions; nothing else (no support, managed, env or flag check)."""
+    return (
+        bool(getattr(pack, "derived_source", None))
+        and not getattr(pack, "hidden", False)
+        and not is_deprecated_pack(pack)
     )
 
 

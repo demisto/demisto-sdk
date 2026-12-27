@@ -16,7 +16,6 @@ from demisto_sdk.commands.common.handlers import JSON_Handler
 from demisto_sdk.commands.common.logger import logger
 from demisto_sdk.commands.common.tools import get_json, is_external_repository
 from demisto_sdk.commands.content_graph.common import (
-    ENABLE_SPLIT_PACKS,
     ContentType,
     PackTags,
 )
@@ -72,7 +71,8 @@ class PackMetadata(BaseModel):
     modules: List[str] = Field([])
     integrations: List[str] = Field([])
     hybrid: bool = Field(False, alias="hybrid")
-    # Per-pack override of the derived twin's source; see ``resolve_derived_pack_source()``.
+    # When set, the pack also yields a managed variant whose ``source`` is this value
+    # (see ``should_generate_managed_variant()``).
     derived_source: Optional[str] = Field(None, alias="derivedSource")
 
     # For private packs
@@ -176,21 +176,11 @@ class PackMetadata(BaseModel):
         """
         collected_content_items: dict = {}
         content_displays: dict = {}
-        # Computed once per dump: ``is_managed_paired()`` scans every item, so evaluating it per item would be O(n^2).
-        pack_is_managed_paired: bool = (
-            bool(self.is_managed_paired())  # type: ignore[attr-defined]
-            if ENABLE_SPLIT_PACKS
-            else False
-        )
         for content_item in content_items:
             if should_ignore_item_in_metadata(
                 content_item, marketplace, strip_internal=strip_internal
             ):
                 continue
-            # Must be evaluated before the re-parse below: ``prepare_for_upload`` strips the opt-out key.
-            item_is_tightly_coupled: bool = ENABLE_SPLIT_PACKS and bool(
-                self._is_item_tightly_coupled(content_item)  # type: ignore[attr-defined]
-            )
             new_content_item = None
             try:
                 new_content_item = BaseContent.from_path(content_item.upload_path)  # type: ignore[assignment]
@@ -204,8 +194,6 @@ class PackMetadata(BaseModel):
                 collected_content_items=collected_content_items,
                 content_item=content_item,
                 marketplace=marketplace,
-                pack_is_managed_paired=pack_is_managed_paired,
-                item_is_tightly_coupled=item_is_tightly_coupled,
             )
 
             content_displays[content_item.content_type.metadata_name] = (
@@ -468,19 +456,12 @@ class PackMetadata(BaseModel):
         content_item: ContentItem,
         marketplace: MarketplaceVersions,
         incident_to_alert: bool = False,
-        pack_is_managed_paired: bool = False,
-        item_is_tightly_coupled: bool = False,
     ):
         """Add a content item to the metadata list, replacing a lower-``toversion`` duplicate and recursing for incident-to-alert."""
         collected_content_items.setdefault(content_item.content_type.metadata_name, [])
         content_item_summary = content_item.summary(
             marketplace, incident_to_alert=incident_to_alert
         )
-        # CIAC-16414: ``managedPaired == (pack splits) AND (item is tightly coupled)``; both operands come from the caller.
-        if ENABLE_SPLIT_PACKS:
-            content_item_summary["managedPaired"] = bool(
-                pack_is_managed_paired and item_is_tightly_coupled
-            )
 
         if content_item_metadata := self._search_content_item_metadata_object(
             collected_content_items=collected_content_items,
@@ -516,8 +497,6 @@ class PackMetadata(BaseModel):
                 content_item,
                 marketplace,
                 incident_to_alert=True,
-                pack_is_managed_paired=pack_is_managed_paired,
-                item_is_tightly_coupled=item_is_tightly_coupled,
             )
 
     def _replace_item_if_has_higher_toversion(

@@ -5,6 +5,8 @@ import pytest
 from demisto_sdk.commands.common.constants import (
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOWS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     AGENTIX_SKILLS_DIR,
     CLASSIFIERS_DIR,
     CONTENT_ENTITIES_DIRS,
@@ -16,6 +18,7 @@ from demisto_sdk.commands.common.constants import (
     LAYOUTS_DIR,
     PACKS_FOLDER,
     PARSING_RULES_DIR,
+    PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     SCRIPTS_DIR,
     TESTS_DIRECTORIES,
@@ -31,6 +34,8 @@ from demisto_sdk.scripts.validate_content_path import (
     ZERO_DEPTH_FILES,
     InvalidAgentixActionFileName,
     InvalidAgentixAgentFileName,
+    InvalidAgentixFlowFileName,
+    InvalidAgentixHuntPlanFileName,
     InvalidAgentixSkillFileName,
     InvalidClassifier,
     InvalidCorrelationRuleFileName,
@@ -43,6 +48,7 @@ from demisto_sdk.scripts.validate_content_path import (
     InvalidKnowledgeFileName,
     InvalidLayoutFileName,
     InvalidModelingRuleFileName,
+    InvalidPlatformJobFileName,
     InvalidSuffix,
     InvalidXDRCTemplatesFileName,
     InvalidXSIAMDashboardFileName,
@@ -247,8 +253,11 @@ folders_not_allowed_to_contain_files = (
 ).difference(DEPTH_ONE_FOLDERS_ALLOWED_TO_CONTAIN_FILES) - {
     AGENTIX_ACTIONS_DIR,
     AGENTIX_AGENTS_DIR,
+    AGENTIX_FLOWS_DIR,
     AGENTIX_SKILLS_DIR,
+    AGENTIX_HUNT_PLAN_DIR,
     KNOWLEDGE_DIR,
+    PLATFORM_JOBS_DIR,
 }
 
 DUMMY_PACK_PATH = Path("content", "Packs", "myPack")
@@ -323,7 +332,10 @@ def test_depth_one_pass(folder: str):
         InvalidAgentixAgentFileName,
         InvalidAgentixActionFileName,
         InvalidAgentixSkillFileName,
+        InvalidAgentixHuntPlanFileName,
+        InvalidAgentixFlowFileName,
         InvalidKnowledgeFileName,
+        InvalidPlatformJobFileName,
     ):
         # In Integration/script, InvalidIntegrationScriptFileType will be raised but is irrelevant for this test.
         # InvalidXDRCTemplatesFileName will be raised but it is irrelevant for this test.
@@ -331,6 +343,7 @@ def test_depth_one_pass(folder: str):
         # InvalidAgentixAgentFileName will be raised but it is irrelevant for this test.
         # InvalidAgentixActionFileName will be raised but it is irrelevant for this test.
         # InvalidAgentixSkillFileName will be raised but it is irrelevant for this test.
+        # InvalidAgentixFlowFileName will be raised but it is irrelevant for this test.
         pass
 
 
@@ -747,6 +760,120 @@ def test_agentix_skill_file_at_depth_one_invalid():
         _validate(DUMMY_PACK_PATH / AGENTIX_SKILLS_DIR / "TestSkill.yml")
 
 
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "TestHuntPlan.yml",
+        "TestHuntPlan_huntplan.md",
+    ],
+)
+def test_agentix_hunt_plan_file_valid(file_name: str):
+    """
+    Given:
+        A valid Agentix hunt plan file name: the item <HuntPlanName>.yml or its
+        <HuntPlanName>_huntplan.md related file.
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation passes
+    """
+    folder = "TestHuntPlan"
+    _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / folder / file_name)
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "WrongName.yml",
+        "WrongName_huntplan.md",
+        "TestHuntPlan.json",
+        "TestHuntPlan_huntplan.yml",
+        "TestHuntPlan_test.yml",
+        "TestHuntPlan_skill.md",
+        "agentix_hunt_plan.yml",
+    ],
+)
+def test_agentix_hunt_plan_file_invalid(file_name: str):
+    """
+    Given:
+        An Agentix hunt plan file whose name does not match its folder, or
+        uses another suffix than <folder>.yml / <folder>_huntplan.md
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidAgentixHuntPlanFileName
+    """
+    folder = "TestHuntPlan"
+    with pytest.raises(InvalidAgentixHuntPlanFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / folder / file_name)
+
+
+@pytest.mark.parametrize("file_name", ["TestHuntPlan.yml", "TestHuntPlan_huntplan.md"])
+def test_agentix_hunt_plan_file_at_depth_one_invalid(file_name: str):
+    """
+    Given:
+        An Agentix hunt plan file placed directly under AgentixHuntPlan (depth 1)
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidAgentixHuntPlanFileName
+    """
+    with pytest.raises(InvalidAgentixHuntPlanFileName):
+        _validate(DUMMY_PACK_PATH / AGENTIX_HUNT_PLAN_DIR / file_name)
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "TestFlow/TestFlow.yml",
+        "TestFlow/src/graph.py",
+        "TestFlow/src/nodes/triage.py",
+        "TestFlow/src/README.md",
+    ],
+)
+def test_agentix_flow_file_valid(rel_path: str):
+    """
+    Given:
+        A valid agentix flow file: the YAML, or LangGraph code under ``src/``
+        (subfolders allowed).
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation passes
+    """
+    _validate(DUMMY_PACK_PATH / AGENTIX_FLOWS_DIR / rel_path)
+
+
+@pytest.mark.parametrize(
+    "rel_path, exception",
+    [
+        ("TestFlow/graph.py", InvalidAgentixFlowFileName),
+        ("TestFlow/other.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow_flow.json", InvalidAgentixFlowFileName),
+        ("TestFlow/TestFlow.zip", InvalidSuffix),
+        ("TestFlow/src/a.zip", InvalidSuffix),
+        ("TestFlow.yml", InvalidAgentixFlowFileName),
+        ("TestFlow/not_src/foo.py", InvalidAgentixFlowFileName),
+        ("TestFlow/src/config.yml", InvalidAgentixFlowFileName),
+        ("TestFlow/src/nodes/config.yaml", InvalidSuffix),
+    ],
+)
+def test_agentix_flow_file_invalid(rel_path: str, exception):
+    """
+    Given:
+        An invalid agentix flow path: code or a JSON next to the YAML (there
+        is no companion JSON), a zip, a file at depth 1, code outside ``src/``,
+        or a YAML under ``src/``.
+    When:
+        Running validate_path
+    Then:
+        Make sure the expected exception is raised
+    """
+    with pytest.raises(exception):
+        _validate(DUMMY_PACK_PATH / AGENTIX_FLOWS_DIR / rel_path)
+
+
 def test_knowledge_file_valid():
     """
     Given:
@@ -793,6 +920,68 @@ def test_knowledge_file_at_depth_one_invalid():
     """
     with pytest.raises(InvalidKnowledgeFileName):
         _validate(DUMMY_PACK_PATH / KNOWLEDGE_DIR / "TestKnowledge.yml")
+
+
+def test_platform_job_file_valid():
+    """
+    Given:
+        A valid Platform Job file: PlatformJobs/<name>/<name>.yml
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation passes
+    """
+    folder = "CaseFollowup"
+    _validate(DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / folder / f"{folder}.yml")
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "WrongName.yml",
+        "CaseFollowup.json",
+        "CaseFollowup.md",
+    ],
+)
+def test_platform_job_file_invalid(file_name: str):
+    """
+    Given:
+        A Platform Job file whose name does not match its folder or is not .yml
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidPlatformJobFileName
+    """
+    with pytest.raises(InvalidPlatformJobFileName):
+        _validate(DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / "CaseFollowup" / file_name)
+
+
+def test_platform_job_yaml_suffix_invalid():
+    """
+    Given:
+        A Platform Job file with a `.yaml` suffix
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation fails (the generic suffix check rejects `.yaml`)
+    """
+    with pytest.raises(InvalidSuffix):
+        _validate(
+            DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / "CaseFollowup" / "CaseFollowup.yaml"
+        )
+
+
+def test_platform_job_file_at_depth_one_invalid():
+    """
+    Given:
+        A Platform Job file placed directly under the PlatformJobs folder (depth 1)
+    When:
+        Running validate_path
+    Then:
+        Make sure the validation raises InvalidPlatformJobFileName
+    """
+    with pytest.raises(InvalidPlatformJobFileName):
+        _validate(DUMMY_PACK_PATH / PLATFORM_JOBS_DIR / "CaseFollowup.yml")
 
 
 class TestAgentixActionsPathValidation:

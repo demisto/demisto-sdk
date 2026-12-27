@@ -32,8 +32,6 @@ mapping:
     required: true
   deprecated:
     type: bool
-  excludefromtightlycoupled:
-    type: bool
   is_content_private:
     type: bool
   beta:

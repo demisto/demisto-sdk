@@ -12,9 +12,11 @@ from demisto_sdk.commands.common.constants import (
 )
 from demisto_sdk.commands.common.handlers import DEFAULT_JSON_HANDLER as json
 from demisto_sdk.commands.common.logger import logger
+from demisto_sdk.commands.common.regional_rules import RegionalRules
 from demisto_sdk.commands.common.tools import (
     filter_out_falsy_values,
     get_approved_tags_from_branch,
+    get_content_item_supported_features,
 )
 from demisto_sdk.commands.content_graph.common import ContentType
 from demisto_sdk.commands.content_graph.objects.agentix_action import AgentixAction
@@ -22,6 +24,10 @@ from demisto_sdk.commands.content_graph.objects.agentix_action_test import (
     AgentixActionTest,
 )
 from demisto_sdk.commands.content_graph.objects.agentix_agent import AgentixAgent
+from demisto_sdk.commands.content_graph.objects.agentix_flow import AgentixFlow
+from demisto_sdk.commands.content_graph.objects.agentix_hunt_plan import (
+    AgentixHuntPlan,
+)
 from demisto_sdk.commands.content_graph.objects.agentix_skill import AgentixSkill
 from demisto_sdk.commands.content_graph.objects.base_content import BaseContent
 from demisto_sdk.commands.content_graph.objects.content_item import ContentItem
@@ -33,6 +39,7 @@ from demisto_sdk.commands.content_graph.objects.integration import (
 from demisto_sdk.commands.content_graph.objects.knowledge import Knowledge
 from demisto_sdk.commands.content_graph.objects.modeling_rule import ModelingRule
 from demisto_sdk.commands.content_graph.objects.pack import Pack
+from demisto_sdk.commands.content_graph.objects.platform_job import PlatformJob
 from demisto_sdk.commands.content_graph.objects.playbook import Playbook
 from demisto_sdk.commands.content_graph.objects.script import Script
 from demisto_sdk.commands.content_graph.objects.test_playbook import TestPlaybook
@@ -90,6 +97,30 @@ def is_autonomous_pack(pack: Optional[Pack]) -> bool:
         return False
     managed, source = get_platform_managed_and_source(pack)
     return managed is True and source == "autonomous"
+
+
+def get_colliding_regions(
+    item_a: ContentItem, item_b: ContentItem, rules: Optional[RegionalRules]
+) -> Optional[Set[str]]:
+    """The regions in which both items are active, or None when they never are.
+
+    `None` means the pair is legal; an empty set means they collide but the
+    regions could not be named.
+    """
+    if rules is None:
+        # Without the rules file, features cannot be mapped to regions, so
+        # non-overlap can never be proven. Fall back to the original,
+        # region-unaware behaviour of reporting every duplicate.
+        return set()
+
+    regions_a = rules.regions_for_features(get_content_item_supported_features(item_a))
+    regions_b = rules.regions_for_features(get_content_item_supported_features(item_b))
+    if not regions_a or not regions_b:
+        # Neither side maps to a known region (no region blocks declared, or
+        # the features are unknown), so we cannot prove they never overlap.
+        # Report, as the pre-region-aware validator always did.
+        return set()
+    return (regions_a & regions_b) or None
 
 
 def collect_all_inputs_in_use(content_item: Playbook) -> Set[str]:
@@ -359,7 +390,16 @@ def should_skip_rn_check(content_item: ContentItem) -> bool:
         return not is_pack_move(content_item)
     if isinstance(
         content_item,
-        (AgentixAction, AgentixActionTest, AgentixAgent, AgentixSkill, Knowledge),
+        (
+            AgentixAction,
+            AgentixActionTest,
+            AgentixAgent,
+            AgentixHuntPlan,
+            AgentixFlow,
+            AgentixSkill,
+            Knowledge,
+            PlatformJob,
+        ),
     ) or (isinstance(content_item, Script) and content_item.is_llm):
         return True
     return content_item.git_status is None

@@ -566,11 +566,7 @@ class GitUtil:
             # identify all files that were touched on this branch regardless of status
             # intersect these with all the committed files to identify the committed deleted files.
             # EXCEPT in private repo mode - we want to catch ALL deletions, not just those in changed files
-            is_private_repo = string_to_bool(
-                os.getenv("DEMISTO_SDK_PRIVATE_REPO_MODE", ""), default_when_empty=False
-            )
-
-            if not is_private_repo:
+            if not self._is_private_repo_mode():
                 all_branch_changed_files = self._get_all_changed_files(prev_ver)
                 committed = committed.intersection(all_branch_changed_files)
             else:
@@ -723,11 +719,7 @@ class GitUtil:
 
         # In private repos, ignore the graph's old commit and use actual branch changes
         # This prevents updating all packs that diverged since the old graph commit
-        is_private_repo = string_to_bool(
-            os.getenv("DEMISTO_SDK_PRIVATE_REPO_MODE", ""), default_when_empty=False
-        )
-
-        if is_private_repo:
+        if self._is_private_repo_mode():
             # Get only files changed in the current branch, not all diverged files
             changed_files = (
                 self.get_all_changed_files(prev_ver="", committed_only=True)
@@ -810,13 +802,9 @@ class GitUtil:
 
         # if remote does not exist we are checking against the commit sha1 or branch
         else:
-            is_private_repo = string_to_bool(
-                os.getenv("DEMISTO_SDK_PRIVATE_REPO_MODE", ""), default_when_empty=False
-            )
-
             # In private repos, always use merge-base to find common ancestor
             # This prevents including all diverged commits
-            if is_private_repo:
+            if self._is_private_repo_mode():
                 try:
                     merge_base = self.repo.git.merge_base(branch, current_hash).strip()
                     compare_from = merge_base
@@ -907,10 +895,14 @@ class GitUtil:
                     return DEMISTO_GIT_PRIMARY_BRANCH
         return ""
 
-    def handle_prev_ver(self, prev_ver: Optional[str] = None):
-        if string_to_bool(
+    @staticmethod
+    def _is_private_repo_mode() -> bool:
+        return string_to_bool(
             os.getenv("DEMISTO_SDK_PRIVATE_REPO_MODE", ""), default_when_empty=False
-        ):
+        )
+
+    def handle_prev_ver(self, prev_ver: Optional[str] = None):
+        if self._is_private_repo_mode():
             return "", prev_ver or "master"
         # check for sha1 in regex
         sha1_pattern = re.compile(r"\b[0-9a-f]{40}\b", flags=re.IGNORECASE)
@@ -1074,8 +1066,25 @@ class GitUtil:
 
         # if remote does not exist we are checking against the commit sha1
         else:
+            diff_operator = "..."
+            if self._is_private_repo_mode():
+                # A two-dot diff also reports files changed only on the base branch,
+                # so skip files that were not touched on the feature branch.
+                if not self.repo.git.diff(
+                    "--name-only",
+                    f"{branch}...{feature_branch_or_hash}",
+                    "--",
+                    file_path,
+                ):
+                    return ""
+                # In private repo mode the private packs are committed separately to each branch,
+                # so the merge-base lacks them and a three-dot diff reports every file as added.
+                diff_operator = ".."
             diff_line = self.repo.git.diff(
-                "--name-status", f"{branch}...{feature_branch_or_hash}", "--", file_path
+                "--name-status",
+                f"{branch}{diff_operator}{feature_branch_or_hash}",
+                "--",
+                file_path,
             )
 
         if not diff_line:

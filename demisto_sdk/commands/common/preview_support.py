@@ -37,3 +37,21 @@ def normalize_preview_text(text: str) -> str:
 
 def is_preview_support_level(support: str) -> bool:
     return (support or "").strip().casefold() == PREVIEW_SUPPORT_LEVEL
+
+
+def is_preview_content_item(content_item) -> bool:
+    """Whether the pack of the content item has the preview support level.
+
+    An integration's own ``support`` follows its ``supportlevelheader``, which can differ from
+    the pack, so the pack's support level is the one that decides.
+
+    Args:
+        content_item: A pack, or a content item that belongs to a pack.
+
+    Returns:
+        True when the pack's support level is ``preview``.
+    """
+    pack = getattr(content_item, "pack", None)
+    if pack is None or pack is content_item:
+        return is_preview_support_level(getattr(content_item, "support", ""))
+    return is_preview_support_level(getattr(pack, "support", ""))

@@ -1,4 +1,16 @@
 # Changelog
+## 1.39.19 (2026-12-27)
+### Feature
+* Added the `PA139` validation to `validate`, which verifies that packs supporting the `platform` marketplace declare a non-empty `supportedModules` field in `pack_metadata.json`. The `Base` and `CommonDashboards` packs are exempt. [#5598](https://github.com/demisto/demisto-sdk/pull/5598)
+
+### Fix
+* Fixed an issue where the *RN106* validation did not fail on missing release notes when running **validate** with the `--handling-private-repositories` flag. [#5599](https://github.com/demisto/demisto-sdk/pull/5599)
+* Updated the minimum supported `ruamel.yaml` version to 0.18.6, allowing demisto-sdk to be installed in environments that block earlier versions. [#5591](https://github.com/demisto/demisto-sdk/pull/5591)
+
+### Internal
+* Removed the derived packs mechanism. [#5593](https://github.com/demisto/demisto-sdk/pull/5593)
+
+
 ## 1.39.18 (2026-12-21)
 ### Breaking
 * Values from the `.demisto-sdk-conf` configuration file no longer override options that were explicitly passed on the command line or set through an environment variable. The precedence is now command line, then environment variable, then configuration file, then the option's default. [#5569](https://github.com/demisto/demisto-sdk/pull/5569)

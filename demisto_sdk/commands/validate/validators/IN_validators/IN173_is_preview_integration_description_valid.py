@@ -20,15 +20,15 @@ class IsPreviewIntegrationDescriptionValidValidator(BaseValidator[ContentTypes])
     error_code = "IN173"
     description = (
         "Validate that the YAML description of an integration with the 'preview' support level "
-        "starts with the Preview text."
+        "contains the Preview text."
     )
     rationale = (
         "Preview content has not reached GA quality, and the Legal-approved Preview text must be "
-        "the first thing users read in the integration description."
+        "part of the integration description, so users know the limits of the support."
     )
     error_message = (
         "Integration '{0}' has the 'preview' support level, so the 'description' in its YAML file "
-        "must start with the Preview text, followed by the integration's own description:\n"
+        "must contain the Preview text:\n"
         f"{PREVIEW_YAML_DESCRIPTION}"
     )
     related_field = "description"
@@ -37,7 +37,7 @@ class IsPreviewIntegrationDescriptionValidValidator(BaseValidator[ContentTypes])
     def obtain_invalid_content_items(
         self, content_items: Iterable[ContentTypes]
     ) -> List[ValidationResult]:
-        expected_start = normalize_preview_text(PREVIEW_YAML_DESCRIPTION)
+        expected_text = normalize_preview_text(PREVIEW_YAML_DESCRIPTION)
         return [
             ValidationResult(
                 validator=self,
@@ -46,7 +46,6 @@ class IsPreviewIntegrationDescriptionValidValidator(BaseValidator[ContentTypes])
             )
             for content_item in content_items
             if is_preview_content_item(content_item)
-            and not normalize_preview_text(content_item.description or "").startswith(
-                expected_start
-            )
+            and expected_text
+            not in normalize_preview_text(content_item.description or "")
         ]

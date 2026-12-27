@@ -19,14 +19,6 @@ ContentTypes = Pack
 CONNECTUS_SOURCE = "connectus"
 
 
-def is_unmanaged_connectus_pack(pack: Pack) -> bool:
-    """Whether the pack's source is connectus on platform, but it is not managed there."""
-    # get_platform_managed_and_source drops the source of unmanaged packs, so resolve it here.
-    source = pack.source if pack.source_platform is None else pack.source_platform
-    is_managed, _ = get_platform_managed_and_source(pack)
-    return source == CONNECTUS_SOURCE and not is_managed
-
-
 class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
     error_code = "MC104"
     description = (
@@ -59,5 +51,6 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
             if (pack.support or "").casefold() == XSOAR_SUPPORT
             and set(pack.marketplaces) == {MarketplaceVersions.PLATFORM}
             and pack.content_items.integration
-            and is_unmanaged_connectus_pack(pack)
+            and pack.source == CONNECTUS_SOURCE
+            and not get_platform_managed_and_source(pack)[0]
         ]

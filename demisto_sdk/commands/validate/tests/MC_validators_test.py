@@ -410,13 +410,8 @@ def test_MC104_new_xsoar_supported_pack_must_be_managed(
         pytest.param({"managed": True, "source": "agentix"}, 0, id="managed other"),
         pytest.param(
             {"managed": False, "source:platform": "connectus"},
-            1,
-            id="connectus for platform",
-        ),
-        pytest.param(
-            {"managed": False, "source": "connectus", "source:platform": "agentix"},
             0,
-            id="other source for platform",
+            id="source:platform is not checked",
         ),
         pytest.param(
             {"managed": True, "managed:platform": False, "source": "connectus"},
@@ -431,7 +426,7 @@ def test_MC104_fails_only_unmanaged_connectus_packs(
     """
     Given: a new xsoar-supported, platform-only pack with an integration.
     When: running MC104.
-    Then: it fails only when the platform source is connectus and the pack is not managed.
+    Then: it fails only when 'source' is connectus and the pack is not managed.
     """
     metadata = {"support": "xsoar", "marketplaces": ["platform"], **metadata}
     pack = create_pack_object(paths=list(metadata), values=list(metadata.values()))

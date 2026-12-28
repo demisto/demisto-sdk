@@ -5020,6 +5020,14 @@ def normalize_preview_text(text: str) -> str:
 
 
 def is_preview_support_level(support: str) -> bool:
+    """Whether a support level value is ``preview``, ignoring case and surrounding whitespace.
+
+    Args:
+        support: The support level, for example ``"preview"`` or ``"xsoar"``.
+
+    Returns:
+        True when the support level is ``preview``.
+    """
     return (support or "").strip().casefold() == PREVIEW_SUPPORT
 
 

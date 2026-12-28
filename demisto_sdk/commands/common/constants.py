@@ -1652,6 +1652,20 @@ class SupportLevelHeader(StrEnum):
 CONTRIBUTORS_LIST = [PARTNER_SUPPORT, DEVELOPER_SUPPORT, COMMUNITY_SUPPORT]
 SUPPORTED_CONTRIBUTORS_LIST = [DEVELOPER_SUPPORT, PARTNER_SUPPORT]
 XSOAR_AUTHOR = "Cortex XSOAR"
+
+# Fixed values of the Preview support tier. The wording is approved by Legal (epic CIAC-19127) and is also
+# used by the content-generator mode (content-configuration, "Preview Support Tier"), so it is only compared.
+PREVIEW_AUTHOR = "Palo Alto Networks (Preview)"
+PREVIEW_YAML_DESCRIPTION = (
+    "This connector provides early access to pre-GA functionality. Because it has not yet reached "
+    "General Availability (GA) standards, features are still evolving, support is limited, and "
+    "breaking changes may occur. Testing in a non-production environment is recommended."
+)
+PREVIEW_README_NOTICE = """\
+This connector is currently in Preview, providing early access to integrations built for \
+emerging use cases. Preview content has not yet reached General Availability (GA) quality \
+standards and differs from standard releases in the following ways:"""
+
 PACK_INITIAL_VERSION = "1.0.0"
 XSOAR_CONTEXT_STANDARD_URL = "https://xsoar.pan.dev/docs/integrations/context-standards"
 XSOAR_CONTEXT_AND_OUTPUTS_URL = (

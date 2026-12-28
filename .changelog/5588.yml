@@ -1,0 +1,4 @@
+changes:
+- description: Added the `PA138`, `IN173` and `RM118` validations to `validate`, which verify that packs with the `preview` support level use the Preview author, integration description and README notice.
+  type: feature
+pr_number: '5588'

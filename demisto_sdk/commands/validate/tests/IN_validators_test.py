@@ -15,6 +15,7 @@ from demisto_sdk.commands.common.constants import (
     GET_MAPPING_FIELDS_COMMAND_NAME,
     MAX_FETCH_PARAM,
     PARTNER_SUPPORT,
+    PREVIEW_YAML_DESCRIPTION,
     RELIABILITY_PARAM,
     SUPPORT_LEVEL_HEADER,
     XSOAR_SUPPORT,
@@ -181,6 +182,9 @@ from demisto_sdk.commands.validate.validators.IN_validators.IN171_is_param_suppo
 )
 from demisto_sdk.commands.validate.validators.IN_validators.IN172_is_command_names_contain_duplications import (
     IsCommandNamesContainDuplicationsValidator,
+)
+from demisto_sdk.commands.validate.validators.IN_validators.IN173_is_preview_integration_description_valid import (
+    IsPreviewIntegrationDescriptionValidValidator,
 )
 from TestSuite.repo import ChangeCWD
 
@@ -7288,3 +7292,64 @@ def test_IsCommandNamesContainDuplicationsValidator():
         results[0].message
         == "Duplicated command names found: test-cmd. Each command name must be unique within the integration."
     )
+
+
+@pytest.mark.parametrize(
+    "support, description, expected_failures",
+    [
+        ("preview", f"{PREVIEW_YAML_DESCRIPTION} Own description.", 0),
+        ("preview", PREVIEW_YAML_DESCRIPTION, 0),
+        (
+            "preview",
+            PREVIEW_YAML_DESCRIPTION.replace(" ", "\n", 3) + " Own description.",
+            0,
+        ),
+        ("preview", "Own description.", 1),
+        ("preview", f"Own description. {PREVIEW_YAML_DESCRIPTION}", 0),
+        (
+            "preview",
+            "Own description. "
+            + PREVIEW_YAML_DESCRIPTION.replace("This connector", "This integration"),
+            0,
+        ),
+        ("preview", f"{PREVIEW_YAML_DESCRIPTION[:-10]} Own description.", 1),
+        ("xsoar", "Own description.", 0),
+    ],
+)
+def test_IN173_is_preview_integration_description_valid(
+    support, description, expected_failures
+):
+    """
+    Given: an integration of a pack with a support level and a YAML description.
+    When: running IN173.
+    Then: only a preview integration whose description does not contain the Preview text fails.
+    """
+    with ChangeCWD(REPO.path):
+        integration = create_integration_object(
+            paths=["description"],
+            values=[description],
+            pack_info={"support": support},
+        )
+        results = IsPreviewIntegrationDescriptionValidValidator().obtain_invalid_content_items(
+            [integration]
+        )
+    assert len(results) == expected_failures
+
+
+def test_IN173_uses_the_pack_support_level():
+    """
+    Given: an integration whose YAML has the 'community' supportlevelheader, in a 'preview' pack.
+    When: running IN173.
+    Then: it fails, since the pack support level decides and not the integration's own header.
+    """
+    with ChangeCWD(REPO.path):
+        integration = create_integration_object(
+            paths=["description", "supportlevelheader"],
+            values=["Own description.", "community"],
+            pack_info={"support": "preview"},
+        )
+        assert integration.support == "community"
+        results = IsPreviewIntegrationDescriptionValidValidator().obtain_invalid_content_items(
+            [integration]
+        )
+    assert len(results) == 1

@@ -117,6 +117,7 @@ from demisto_sdk.commands.common.constants import (
     PLATFORM_JOBS_DIR,
     PLAYBOOKS_DIR,
     PRE_PROCESS_RULES_DIR,
+    PREVIEW_SUPPORT,
     RELEASE_NOTES_DIR,
     RELEASE_NOTES_REGEX,
     REPORTS_DIR,
@@ -869,7 +870,7 @@ def get_last_remote_release_version():
         exc_msg = str(exc)
         if isinstance(exc, requests.exceptions.ConnectionError):
             exc_msg = (
-                f'{exc_msg[exc_msg.find(">") + 3:-3]}.\n'
+                f"{exc_msg[exc_msg.find('>') + 3 : -3]}.\n"
                 f"This may happen if you are not connected to the internet."
             )
         logger.warning(
@@ -5001,3 +5002,40 @@ def get_content_item_supported_features(item) -> Optional[FrozenSet[str]]:
         return None
 
     return frozenset(features)
+
+
+def normalize_preview_text(text: str) -> str:
+    """Makes the comparison of the Preview text insensitive to wrapping, quote marks and wording.
+
+    Args:
+        text: The text to normalize.
+
+    Returns:
+        The text without leading ``>`` marks, with every whitespace run collapsed to one space,
+        and with "This connector" and "This integration" treated as the same.
+    """
+    without_quote_marks = re.sub(r"(?m)^[ \t]*>[ \t]?", "", text or "")
+    collapsed = " ".join(without_quote_marks.split())
+    return re.sub(r"\bThis (?:connector|integration)\b", "This integration", collapsed)
+
+
+def is_preview_support_level(support: str) -> bool:
+    return (support or "").strip().casefold() == PREVIEW_SUPPORT
+
+
+def is_preview_content_item(content_item) -> bool:
+    """Whether the pack of the content item has the preview support level.
+
+    An integration's own ``support`` follows its ``supportlevelheader``, which can differ from
+    the pack, so the pack's support level is the one that decides.
+
+    Args:
+        content_item: A pack, or a content item that belongs to a pack.
+
+    Returns:
+        True when the pack's support level is ``preview``.
+    """
+    pack = getattr(content_item, "pack", None)
+    if pack is None or pack is content_item:
+        return is_preview_support_level(getattr(content_item, "support", ""))
+    return is_preview_support_level(getattr(pack, "support", ""))

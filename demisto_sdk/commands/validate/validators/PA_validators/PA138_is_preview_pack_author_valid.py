@@ -2,10 +2,8 @@ from __future__ import annotations
 
 from typing import Iterable, List
 
-from demisto_sdk.commands.common.preview_support import (
-    PREVIEW_AUTHOR,
-    is_preview_support_level,
-)
+from demisto_sdk.commands.common.constants import PREVIEW_AUTHOR
+from demisto_sdk.commands.common.tools import is_preview_support_level
 from demisto_sdk.commands.content_graph.objects.pack import Pack
 from demisto_sdk.commands.validate.validators.base_validator import (
     BaseValidator,

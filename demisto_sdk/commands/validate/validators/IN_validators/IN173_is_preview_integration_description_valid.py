@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Iterable, List
 
-from demisto_sdk.commands.common.preview_support import (
-    PREVIEW_YAML_DESCRIPTION,
+from demisto_sdk.commands.common.constants import PREVIEW_YAML_DESCRIPTION
+from demisto_sdk.commands.common.tools import (
     is_preview_content_item,
     normalize_preview_text,
 )

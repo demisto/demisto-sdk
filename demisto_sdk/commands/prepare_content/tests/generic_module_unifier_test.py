@@ -252,3 +252,25 @@ def test_save_unified_generic_module_file_is_already_exist_force(repo, capsys):
         with open(saving_path) as f:
             saved_generic_module = json.load(f)
         assert saved_generic_module == GENERIC_MODULE
+
+
+def test_input_file_name_keeps_trailing_json_letters(monkeypatch, tmp_path):
+    """
+    Given
+    - A generic module file whose name ends with letters from ".json"
+      (e.g. "session.json").
+
+    When
+    - Running GenericModuleUnifier.__init__
+
+    Then
+    - Ensure only the ".json" suffix is removed, so the unified file is
+      named "session_unified.json" and not "sessi_unified.json".
+    """
+    monkeypatch.setattr(
+        "demisto_sdk.commands.prepare_content.generic_module_unifier.get_pack_name",
+        lambda file_path: "PackName",
+    )
+    unifier = GenericModuleUnifier(input=str(tmp_path / "session.json"))
+    assert unifier.input_file_name == "session"
+    assert unifier.dest_path.endswith("session_unified.json")

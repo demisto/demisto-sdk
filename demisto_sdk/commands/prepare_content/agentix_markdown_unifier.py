@@ -1,5 +1,4 @@
 import copy
-import re
 from pathlib import Path
 from typing import Optional
 
@@ -15,9 +14,6 @@ AGENTIX_SKILL_FILE_SUFFIX = "_skill.md"
 # AgentixHuntPlan: body lives in "<folder>_huntplan.md" and is unified into "content".
 AGENTIX_HUNT_PLAN_TARGET_FIELD = "content"
 AGENTIX_HUNT_PLAN_FILE_SUFFIX = "_huntplan.md"
-
-# Matches ``<action=action-id>`` tokens in a skill's Markdown body.
-ACTION_REFERENCE_REGEX = re.compile(r"<action=([^>]+)>")
 
 # AgentixAgent: system instructions live in "<folder>_systeminstructions.md"
 # and are unified into "systeminstructions".

@@ -66,7 +66,7 @@ def test_content(
     server_type: str = typer.Option(
         "XSOAR",
         "--server-type",
-        help="On which server type runs the tests: XSIAM, XSOAR, XSOAR SAAS",
+        help="On which server type runs the tests: XSIAM, XSOAR, XSOAR SAAS, PLATFORM",
     ),
     product_type: str = typer.Option(
         "XSOAR",

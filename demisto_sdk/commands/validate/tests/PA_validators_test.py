@@ -15,6 +15,7 @@ from demisto_sdk.commands.common.constants import (
     PACK_METADATA_SUPPORT,
     PACK_METADATA_TAGS,
     PACK_METADATA_USE_CASES,
+    PREVIEW_AUTHOR,
     ExecutionMode,
     GitStatuses,
     MarketplaceVersions,
@@ -115,6 +116,9 @@ from demisto_sdk.commands.validate.validators.PA_validators.PA134_supported_modu
 )
 from demisto_sdk.commands.validate.validators.PA_validators.PA135_pack_level_ignore_added import (
     PackLevelIgnoreAddedValidator,
+)
+from demisto_sdk.commands.validate.validators.PA_validators.PA138_is_preview_pack_author_valid import (
+    IsPreviewPackAuthorValidValidator,
 )
 from demisto_sdk.commands.validate.validators.PA_validators.PA139_platform_pack_must_have_supported_modules import (
     PlatformPackMustHaveSupportedModulesValidator,
@@ -2799,3 +2803,26 @@ def test_PA139_platform_pack_must_have_supported_modules(
     assert len(results) == expected_failures
     if expected_failures:
         assert pack_id in results[0].message
+
+
+@pytest.mark.parametrize(
+    "support, author, expected_failures",
+    [
+        ("preview", PREVIEW_AUTHOR, 0),
+        ("preview", "Cortex XSOAR", 1),
+        ("PREVIEW", "Someone", 1),
+        ("xsoar", "Cortex XSOAR", 0),
+        ("partner", "Someone", 0),
+    ],
+)
+def test_PA138_is_preview_pack_author_valid(support, author, expected_failures):
+    """
+    Given: a pack with a support level and an author.
+    When: running PA138.
+    Then: only a preview pack without the Preview author fails.
+    """
+    pack = create_pack_object(paths=["support", "author"], values=[support, author])
+    results = IsPreviewPackAuthorValidValidator().obtain_invalid_content_items([pack])
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert PREVIEW_AUTHOR in results[0].message

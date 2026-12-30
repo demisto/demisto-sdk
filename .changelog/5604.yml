@@ -1,0 +1,4 @@
+changes:
+- description: Fixed an issue where requests to Google container registries failed with a 401 error when using Workload Identity Federation credentials.
+  type: fix
+pr_number: '5604'

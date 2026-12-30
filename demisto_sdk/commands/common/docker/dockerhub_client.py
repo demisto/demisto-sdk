@@ -698,7 +698,10 @@ def get_gcloud_access_token() -> Optional[str]:
     try:
         logger.debug("Trying to retrieve a Google Cloud access token.")
         # Automatically obtain credentials from the environment
-        credentials, project_id = google.auth.default()
+        # Workload Identity Federation with impersonation fails without explicit scopes
+        credentials, project_id = google.auth.default(
+            scopes=["https://www.googleapis.com/auth/cloud-platform"]
+        )
         # Refresh the token if needed (ensures the token is valid)
         credentials.refresh(Request())
         # Extract the access token

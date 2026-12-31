@@ -18,6 +18,7 @@ from demisto_sdk.commands.prepare_content.agentix_markdown_unifier import (
 
 class Mcp(BaseModel):
     server_url: str
+    tags: list[str] = []
 
 
 class AgentixAgent(AgentixBase, content_type=ContentType.AGENTIX_AGENT):

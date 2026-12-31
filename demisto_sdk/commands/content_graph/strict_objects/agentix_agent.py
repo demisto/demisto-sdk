@@ -8,6 +8,7 @@ from demisto_sdk.commands.content_graph.strict_objects.common import BaseStrictM
 
 class Mcp(BaseStrictModel):
     server_url: str
+    tags: list[str] = []
 
 
 class AgentixAgent(AgentixBase):

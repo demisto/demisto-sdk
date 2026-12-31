@@ -1371,6 +1371,36 @@ def test_SchemaValidator_agentix_action_with_unknown_field__valid(pack: Pack):
     assert len(results) == 0
 
 
+def test_strict_agentix_agent_with_unknown_mcp_field__valid():
+    """
+    Given:
+        - An agentix agent with an MCP entry carrying tags.
+    When:
+        - Validating it against the strict schema.
+    Then:
+        - The validation should pass, as mcps is not declared in the strict schema.
+    """
+    from demisto_sdk.commands.content_graph.strict_objects.agentix_agent import (
+        AgentixAgent,
+    )
+
+    # given
+    data = {
+        "commonfields": {"id": "agent", "version": -1},
+        "name": "agent",
+        "description": "desc",
+        "color": "#000000",
+        "visibility": "public",
+        "mcps": [{"server_url": "https://example.com", "tags": ["namespace:Test"]}],
+    }
+
+    # when
+    agent = AgentixAgent.parse_obj(data)
+
+    # then
+    assert agent.name == "agent"
+
+
 class TestStandardizedIdAndNameFields:
     """
     Test class to validate the existence of standardized 'id' and 'name' fields

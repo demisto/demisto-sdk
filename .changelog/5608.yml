@@ -1,0 +1,4 @@
+changes:
+- description: Updated the **ST110** validation to no longer check the `mcps` field of AgentixAgent content items.
+  type: fix
+pr_number: '5608'

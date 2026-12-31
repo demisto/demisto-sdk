@@ -1374,11 +1374,11 @@ def test_SchemaValidator_agentix_action_with_unknown_field__valid(pack: Pack):
 def test_strict_agentix_agent_with_unknown_mcp_field__valid():
     """
     Given:
-        - An agentix agent with an unknown field inside an MCP entry.
+        - An agentix agent with an MCP entry carrying tags.
     When:
         - Validating it against the strict schema.
     Then:
-        - The validation should pass, as unknown MCP fields are ignored.
+        - The validation should pass, as mcps is not declared in the strict schema.
     """
     from demisto_sdk.commands.content_graph.strict_objects.agentix_agent import (
         AgentixAgent,
@@ -1398,7 +1398,7 @@ def test_strict_agentix_agent_with_unknown_mcp_field__valid():
     agent = AgentixAgent.parse_obj(data)
 
     # then
-    assert agent.mcps[0].server_url == "https://example.com"
+    assert agent.name == "agent"
 
 
 class TestStandardizedIdAndNameFields:

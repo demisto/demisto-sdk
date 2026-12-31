@@ -1,12 +1,8 @@
-from pydantic import BaseModel, Extra
+from pydantic import Extra
 
 from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import (
     AgentixBase,
 )
-
-
-class Mcp(BaseModel):
-    server_url: str
 
 
 class AgentixAgent(AgentixBase):
@@ -29,4 +25,3 @@ class AgentixAgent(AgentixBase):
     roles: list[str] = []
     sharedwithroles: list[str] = []
     knowledgeids: list[str] = []
-    mcps: list[Mcp] = []

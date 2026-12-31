@@ -51,8 +51,5 @@ class NewXsoarSupportedPackMustBeManagedValidator(BaseValidator[ContentTypes]):
             if (pack.support or "").casefold() == XSOAR_SUPPORT
             and set(pack.marketplaces) == {MarketplaceVersions.PLATFORM}
             and pack.content_items.integration
-            and (
-                not get_platform_managed_and_source(pack)[0]
-                or pack.source != REQUIRED_SOURCE
-            )
+            and get_platform_managed_and_source(pack) != (True, REQUIRED_SOURCE)
         ]

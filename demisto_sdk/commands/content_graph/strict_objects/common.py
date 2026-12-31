@@ -129,6 +129,13 @@ class BaseStrictModel(BaseModel, ABC):
         return value
 
 
+class BaseIgnoreExtraModel(BaseStrictModel, ABC):
+    """A strict model which ignores unknown fields instead of failing ST110 on them."""
+
+    class Config:
+        extra = Extra.ignore
+
+
 def create_model(model_name: str, base_models: tuple, **kwargs) -> BaseModel:
     """
     Wrapper for pydantic.create_model so type:ignore[call-overload] appears only once.

@@ -1,0 +1,4 @@
+changes:
+- description: Updated the **ST110** validation to also ignore unknown nested fields (such as `mcps.tags`) in AgentixAction, AgentixAgent, AgentixSkill, AgentixHuntPlan and Knowledge content items instead of failing on them.
+  type: fix
+pr_number: 'xxxx'

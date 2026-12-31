@@ -1,12 +1,11 @@
-from pydantic import Extra
+from pydantic import BaseModel, Extra
 
 from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import (
     AgentixBase,
 )
-from demisto_sdk.commands.content_graph.strict_objects.common import BaseStrictModel
 
 
-class Mcp(BaseStrictModel):
+class Mcp(BaseModel):
     server_url: str
 
 

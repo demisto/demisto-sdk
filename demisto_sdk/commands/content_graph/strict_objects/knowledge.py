@@ -4,8 +4,8 @@ from pydantic import Extra, Field
 
 from demisto_sdk.commands.common.constants import MarketplaceVersions
 from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import (
+    AgentixCommonFields,
     BaseOptionalVersionYaml,
-    CommonFields,
 )
 from demisto_sdk.commands.content_graph.strict_objects.common import (
     DESCRIPTION_DYNAMIC_MODEL,
@@ -26,7 +26,7 @@ class _StrictKnowledge(BaseStrictModel):
         extra = Extra.ignore
 
     supportedFeatures: Optional[SupportedFeaturesList] = None
-    common_fields: CommonFields = Field(..., alias="commonfields")  # type:ignore[valid-type]
+    common_fields: AgentixCommonFields = Field(..., alias="commonfields")
     name: str
     description: Optional[str] = None
     marketplaces: Optional[List[MarketplaceVersions]] = None

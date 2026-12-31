@@ -5,10 +5,12 @@ from pydantic import Extra, Field
 from demisto_sdk.commands.content_graph.strict_objects.base_strict_model import (
     AgentixBase,
 )
-from demisto_sdk.commands.content_graph.strict_objects.common import BaseStrictModel
+from demisto_sdk.commands.content_graph.strict_objects.common import (
+    BaseIgnoreExtraModel,
+)
 
 
-class AgentixActionArgument(BaseStrictModel):
+class AgentixActionArgument(BaseIgnoreExtraModel):
     name: str
     description: str
     type: str
@@ -20,7 +22,7 @@ class AgentixActionArgument(BaseStrictModel):
     isgeneratable: bool = False
 
 
-class AgentixActionOutput(BaseStrictModel):
+class AgentixActionOutput(BaseIgnoreExtraModel):
     description: str
     type: str
     content_item_output_name: str = Field(..., alias="underlyingoutputcontextpath")
@@ -28,7 +30,7 @@ class AgentixActionOutput(BaseStrictModel):
     disabled: bool = False
 
 
-class UnderlyingContentItem(BaseStrictModel):
+class UnderlyingContentItem(BaseIgnoreExtraModel):
     id: Optional[str] = None
     name: Optional[str] = None
     type: str

@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Any, List, Literal, Optional, Tuple, Union
 
 import more_itertools
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Extra, Field
 
 from demisto_sdk.commands.common.constants import (
     TYPE_JS,
@@ -39,6 +39,11 @@ CommonFields = create_model(
         ID_DYNAMIC_MODEL,
     ),
 )
+
+
+class AgentixCommonFields(CommonFields):  # type:ignore[valid-type,misc]
+    class Config:
+        extra = Extra.ignore
 
 
 class _Argument(BaseStrictModel):
@@ -244,7 +249,7 @@ class AlertsFilter(BaseStrictModel):
 
 class AgentixBase(BaseStrictModel):
     supportedFeatures: Optional[SupportedFeaturesList] = None
-    common_fields: CommonFields = Field(..., alias="commonfields")  # type:ignore[valid-type]
+    common_fields: AgentixCommonFields = Field(..., alias="commonfields")
     tags: Optional[list[str]] = None
     category: Optional[str] = None
     name: str

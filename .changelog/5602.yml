@@ -1,0 +1,4 @@
+changes:
+- description: Fix exact IP matching in `secrets` whitelist entries and support `*` and `?` wildcards.
+  type: fix
+pr_number: 5602

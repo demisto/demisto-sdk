@@ -1371,39 +1371,6 @@ def test_SchemaValidator_agentix_action_with_unknown_field__valid(pack: Pack):
     assert len(results) == 0
 
 
-def test_SchemaValidator_agentix_action_with_unknown_nested_fields__valid(pack: Pack):
-    """
-    Given:
-        - An agentix action with unknown fields inside its nested objects.
-    When:
-        - Running the SchemaValidator (ST110 validation).
-    Then:
-        - The validation should pass, as unknown nested fields are ignored for agentix actions.
-    """
-    from demisto_sdk.commands.content_graph.parsers.agentix_action import (
-        AgentixActionParser,
-    )
-
-    # given
-    agentix_action_data = load_yaml("agentix_action.yml")
-    agentix_action_data["commonfields"]["someunknownfield"] = "value"
-    agentix_action_data["underlyingcontentitem"]["someunknownfield"] = "value"
-    agentix_action_data["args"][0]["someunknownfield"] = "value"
-    agentix_action_data["outputs"][0]["someunknownfield"] = "value"
-    agentix_action = pack.create_agentix_action(
-        "TestAgentixActionUnknownNestedFields", agentix_action_data
-    )
-    parser = AgentixActionParser(
-        Path(agentix_action.path), list(MarketplaceVersions), pack_supported_modules=[]
-    )
-
-    # when
-    results = SchemaValidator().obtain_invalid_content_items([parser])
-
-    # then
-    assert len(results) == 0
-
-
 def test_strict_agentix_agent_with_unknown_mcp_field__valid():
     """
     Given:

@@ -1,6 +1,8 @@
 import pytest
 
+from demisto_sdk.commands.common.constants import GitStatuses
 from demisto_sdk.commands.validate.tests.test_tools import (
+    create_integration_object,
     create_modeling_rule_object,
     create_pack_object,
 )
@@ -10,6 +12,9 @@ from demisto_sdk.commands.validate.validators.MC_validators.MC101_managed_pack_h
 )
 from demisto_sdk.commands.validate.validators.MC_validators.MC103_manual_original_pack_id import (
     ManualOriginalPackIdValidator,
+)
+from demisto_sdk.commands.validate.validators.MC_validators.MC104_new_xsoar_supported_pack_must_be_managed import (
+    NewXsoarSupportedPackMustBeManagedValidator,
 )
 
 
@@ -135,3 +140,140 @@ def test_ManualOriginalPackIdValidator(
     assert len(results) == 1
     assert results[0].message.startswith("The original_pack_id key in ")
     assert expected_reason in results[0].message
+
+
+@pytest.mark.parametrize(
+    "support, marketplaces, has_integration, managed, managed_platform, expected_failures",
+    [
+        pytest.param("xsoar", ["platform"], True, False, None, 1, id="not managed"),
+        pytest.param(
+            "xsoar", ["xsoar", "platform"], True, False, None, 0, id="also on xsoar"
+        ),
+        pytest.param(
+            "xsoar",
+            ["marketplacev2", "platform"],
+            True,
+            False,
+            None,
+            0,
+            id="also on marketplacev2",
+        ),
+        pytest.param("xsoar", ["platform"], True, True, None, 0, id="managed"),
+        pytest.param(
+            "xsoar", ["platform"], True, False, True, 0, id="managed for platform"
+        ),
+        pytest.param("xsoar", ["platform"], False, False, None, 0, id="no integration"),
+        pytest.param("xsoar", ["xsoar"], True, False, None, 0, id="not on platform"),
+        pytest.param("partner", ["platform"], True, False, None, 0, id="partner"),
+        pytest.param("community", ["platform"], True, False, None, 0, id="community"),
+    ],
+)
+def test_MC104_new_xsoar_supported_pack_must_be_managed(
+    support: str,
+    marketplaces: list[str],
+    has_integration: bool,
+    managed: bool,
+    managed_platform: bool | None,
+    expected_failures: int,
+):
+    """
+    Given: a pack with the given support level, marketplaces, content and managed fields.
+    When: running MC104.
+    Then: only unmanaged, xsoar-supported, platform-only packs with an integration fail.
+    """
+    pack = create_pack_object(
+        paths=["support", "marketplaces", "managed", "managed:platform", "source"],
+        values=[support, marketplaces, managed, managed_platform, "connectus"],
+    )
+    if has_integration:
+        pack.content_items.integration.append(create_integration_object())
+
+    results = (
+        NewXsoarSupportedPackMustBeManagedValidator().obtain_invalid_content_items(
+            [pack]
+        )
+    )
+
+    assert len(results) == expected_failures
+    if expected_failures:
+        assert pack.object_id in results[0].message
+        assert "source: connectus" in results[0].message
+
+
+@pytest.mark.parametrize(
+    "metadata, expected_failures",
+    [
+        pytest.param({"source": "connectus"}, 1, id="connectus, managed missing"),
+        pytest.param({"managed": False, "source": "connectus"}, 1, id="connectus"),
+        pytest.param({"managed": True, "source": "connectus"}, 0, id="managed"),
+        pytest.param({}, 1, id="no managed and no source"),
+        pytest.param({"managed": True}, 1, id="managed, no source"),
+        pytest.param({"managed": False, "source": "agentix"}, 1, id="other source"),
+        pytest.param({"managed": True, "source": "agentix"}, 1, id="managed other"),
+        pytest.param(
+            {"managed": True, "source:platform": "connectus"},
+            0,
+            id="connectus for platform",
+        ),
+        pytest.param(
+            {"managed": True, "source": "connectus", "source:platform": "agentix"},
+            1,
+            id="other source for platform",
+        ),
+        pytest.param(
+            {"managed": True, "managed:platform": False, "source": "connectus"},
+            1,
+            id="unmanaged for platform",
+        ),
+    ],
+)
+def test_MC104_passes_only_managed_connectus_packs(
+    metadata: dict, expected_failures: int
+):
+    """
+    Given: a new xsoar-supported, platform-only pack with an integration.
+    When: running MC104.
+    Then: it passes only when the pack is managed and its platform source is connectus.
+    """
+    metadata = {"support": "xsoar", "marketplaces": ["platform"], **metadata}
+    pack = create_pack_object(paths=list(metadata), values=list(metadata.values()))
+    pack.content_items.integration.append(create_integration_object())
+
+    results = (
+        NewXsoarSupportedPackMustBeManagedValidator().obtain_invalid_content_items(
+            [pack]
+        )
+    )
+
+    assert len(results) == expected_failures
+
+
+@pytest.mark.parametrize(
+    "git_status, expected_should_run",
+    [
+        pytest.param(GitStatuses.ADDED, True, id="new pack"),
+        pytest.param(GitStatuses.MODIFIED, False, id="modified pack"),
+        pytest.param(GitStatuses.RENAMED, False, id="renamed pack"),
+        pytest.param(None, False, id="pack metadata unchanged"),
+    ],
+)
+def test_MC104_runs_only_on_new_packs(
+    git_status: GitStatuses | None, expected_should_run: bool
+):
+    """
+    Given: a pack whose pack_metadata.json has the given git status.
+    When: checking whether MC104 should run.
+    Then: it runs only on newly added packs, so existing packs are not affected.
+    """
+    pack = create_pack_object()
+    pack.git_status = git_status
+
+    assert (
+        NewXsoarSupportedPackMustBeManagedValidator().should_run(
+            pack,
+            ignorable_errors=[],
+            support_level_dict={},
+            running_execution_mode=None,
+        )
+        is expected_should_run
+    )
